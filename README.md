@@ -25,7 +25,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 </div>
 
 > [!WARNING]
-> **Versión 0.1, en desarrollo.** Compila y pasa sus pruebas, pero todavía no se ha probado en un teléfono real ni hay instalador para descargar. No la uses como tu único registro.
+> **Versión 0.1, en desarrollo.** Compila y pasa sus pruebas, pero ya abre en un teléfono real, pero falta probar la detección con avisos de bancos y no hay instalador para descargar. No la uses como tu único registro.
 
 ## Por qué
 
@@ -55,7 +55,8 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 ## Qué sigue
 
 - [x] Base de datos con cuentas, metas, monedas e inversiones
-- [ ] Probarla en un teléfono con avisos reales
+- [x] Instalarla en un teléfono real
+- [ ] Probar la detección con avisos reales de bancos
 - [ ] Categorías propias, cuentas y efectivo, y deshacer
 - [ ] Huella, búsqueda y respaldo
 - [ ] Primer instalador para descargar

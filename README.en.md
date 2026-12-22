@@ -18,7 +18,7 @@ Personal finance for Android. No accounts, no server, no ads.
 </div>
 
 > [!WARNING]
-> **Version 0.1, in development.** It builds and passes its tests, but it hasn't been tried on a real phone yet and there is no installer to download. Don't rely on it as your only record.
+> **Version 0.1, in development.** It builds and passes its tests, but detection hasn't been tried with real bank notifications yet and there is no installer to download. Don't rely on it as your only record.
 
 *Varo* is Mexican slang for money. The app is in Spanish and its rules target Mexican banks; translations and other countries are welcome.
 

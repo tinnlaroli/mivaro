@@ -1,11 +1,11 @@
-<!-- Logo que se ve mientras abre la app, en claro y en oscuro. El original está en docs/logo. -->
+<!-- Primer cuadro de la pantalla de carga: el bolsillo solo, donde lo toma lib/carga.dart para animarlo.
+     Mide 288dp porque así lo pide Android 12; lo visible cabe en su círculo de 192dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="112dp"
-    android:height="112dp"
-    android:viewportWidth="256"
-    android:viewportHeight="256">
-    <group android:scaleX="1" android:scaleY="1" android:translateX="0" android:translateY="-3.5">
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group android:scaleX="0.5625" android:scaleY="0.5625" android:translateX="72" android:translateY="51.1875">
         <path android:fillColor="@color/logo" android:pathData="M28 118A18 18 0 0 1 46 100L75.38 100A8 8 0 0 1 82.31 104L122.8 174.14A6 6 0 0 0 133.2 174.14L173.69 104A8 8 0 0 1 180.62 100L210 100A18 18 0 0 1 228 118L228 174A56 56 0 0 1 172 230L84 230A56 56 0 0 1 28 174Z"/>
-        <path android:fillColor="@color/moneda" android:pathData="M86 75.14a42 42 0 1 0 84 0a42 42 0 1 0 -84 0Z"/>
     </group>
 </vector>

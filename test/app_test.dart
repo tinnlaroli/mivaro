@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/carga.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/iconos.dart';
 import 'package:mivaro/main.dart';
@@ -59,6 +60,15 @@ void main() {
     final nombres = RegExp(r'to "([a-z-]+)"').allMatches(kt).map((m) => m[1]).toSet();
     expect(nombres, isNotEmpty);
     expect(nombres.difference(Iconos.porNombre.keys.toSet()), isEmpty);
+  });
+
+  testWidgets('la pantalla de carga da paso al inicio', (t) async {
+    await t.pumpWidget(const App());
+    await t.pump(const Duration(seconds: 1));
+    expect(find.bySemanticsLabel('Cargando'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.byType(LogoAnimado), findsNothing);
+    expect(find.text('Quedan').hitTestable(), findsOneWidget);
   });
 
   testWidgets('anotar un gasto con monto y categoría', (t) async {

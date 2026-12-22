@@ -7,6 +7,12 @@
 
 Una moneda entra a tu bolsillo. También se ve una persona, y la silueta forma una M con una V dentro. En el nombre, el punto de la "i" cae en la V.
 
+## En movimiento
+
+<img src="../capturas/carga.gif" alt="La moneda cae en el bolsillo, rebota y aparece el nombre" width="200">
+
+Es la pantalla de carga, en [`lib/carga.dart`](../../lib/carga.dart). Dura 1.75 segundos; si falta cargar, la moneda sigue saltando. Con "Quitar animaciones" activo, el logo aparece quieto.
+
 ## Cuál usar
 
 | Archivo | Para qué |

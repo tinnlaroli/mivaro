@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'carga.dart';
 import 'datos.dart';
 import 'iconos.dart';
 
@@ -83,7 +84,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: e == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: LogoAnimado())
           : ListView(padding: const EdgeInsets.only(bottom: 32), children: [
               _titulo('Detectar gastos'),
               _paso(e.numApps > 0, 'Apps de dinero', e.numApps == 0 ? 'Elige tus bancos' : 'Elegidas: ${e.numApps}', () async {
@@ -210,7 +211,7 @@ class _ElegirAppsState extends State<ElegirApps> {
           ),
         ),
         body: apps == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: LogoAnimado())
             : ListView(children: [
                 for (final a in apps!)
                   CheckboxListTile(

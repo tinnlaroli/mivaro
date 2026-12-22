@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'ajustes.dart';
 import 'anotar.dart';
+import 'carga.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'tema.dart';
@@ -22,12 +23,14 @@ class App extends StatelessWidget {
         locale: const Locale('es', 'MX'),
         supportedLocales: const [Locale('es', 'MX')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const Inicio(),
+        home: Arranque(hijo: (listo) => Inicio(alListo: listo)),
       );
 }
 
 class Inicio extends StatefulWidget {
-  const Inicio({super.key});
+  /// Avisa cuando ya hay algo que mostrar; `yaMismo` si se abrió directo a un formulario.
+  final void Function({bool yaMismo})? alListo;
+  const Inicio({super.key, this.alListo});
 
   @override
   State<Inicio> createState() => _InicioState();
@@ -70,7 +73,9 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
       // Se deja pendiente si ya hay un formulario abierto, para no perder lo escrito.
       if (_formulario) return;
       final ruta = await Nativo.ruta();
-      if (ruta == null || !mounted) return;
+      if (!mounted) return;
+      widget.alListo?.call(yaMismo: ruta != null);
+      if (ruta == null) return;
       if (ruta == 'nuevo') {
         anotar();
       } else if (ruta.startsWith('aviso:')) {
@@ -79,7 +84,9 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
         if (d != null) anotar(aviso: d);
       }
     } on PlatformException catch (x) {
-      if (mounted) setState(() => falla = x.message ?? 'No se pudieron leer los datos');
+      if (!mounted) return;
+      setState(() => falla = x.message ?? 'No se pudieron leer los datos');
+      widget.alListo?.call();
     }
   }
 
@@ -132,7 +139,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
       body: falla != null
           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(falla!, textAlign: TextAlign.center)))
           : e == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: LogoAnimado())
               : RefreshIndicator(
                   onRefresh: () async {
                     await Nativo.hacer('sincronizar');
