@@ -1,0 +1,11 @@
+<!-- Logo del icono de la app, dentro de la zona que ningún teléfono recorta. El original está en docs/logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.22" android:scaleY="0.22" android:translateX="25.84" android:translateY="25.07">
+        <path android:fillColor="#FAF8F4" android:pathData="M28 118A18 18 0 0 1 46 100L75.38 100A8 8 0 0 1 82.31 104L122.8 174.14A6 6 0 0 0 133.2 174.14L173.69 104A8 8 0 0 1 180.62 100L210 100A18 18 0 0 1 228 118L228 174A56 56 0 0 1 172 230L84 230A56 56 0 0 1 28 174Z"/>
+        <path android:fillColor="#C8A030" android:pathData="M86 75.14a42 42 0 1 0 84 0a42 42 0 1 0 -84 0Z"/>
+    </group>
+</vector>

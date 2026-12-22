@@ -1,3 +1,5 @@
 <resources>
     <color name="fondo">#141A17</color>
+    <color name="logo">#93CFAE</color>
+    <color name="moneda">#E3C467</color>
 </resources>

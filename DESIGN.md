@@ -73,6 +73,10 @@ Se usa en la calle, con una mano y con prisa. Por eso Material 3 manda en navega
 - Tres colores con significado fijo: gasto, entra, se mueve.
 - Una acción principal por pantalla, abajo, al alcance del pulgar.
 
+## Logo
+
+Una moneda que entra a un bolsillo; también es una persona, y su silueta es una M con una V dentro. Archivos, tamaños y reglas en [docs/logo](docs/logo/README.md). La moneda es el único lugar donde la mostaza forma parte de una palabra: es el punto de la "i" y, si no se distingue, el nombre se sigue leyendo.
+
 ## Colors
 
 Paleta "Botánica y confiable": verdes de planta, tierra y papel crema. Cálida, sin parecer banco.

@@ -2,7 +2,7 @@
     <shortcut
         android:shortcutId="nuevo"
         android:enabled="true"
-        android:icon="@drawable/ic_aviso"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/anotar">
         <intent
             android:action="nuevo"
