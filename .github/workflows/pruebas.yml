@@ -35,7 +35,15 @@ jobs:
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with: { channel: stable, flutter-version: 3.47.8, cache: true }
       - name: Verificar que Gradle sea el oficial
-        run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  android/gradle/wrapper/gradle-wrapper.jar" | sha256sum -c
+        # Compara con lo que publica Gradle para la versión declarada, así sirve también al actualizar.
+        run: |
+          cd android/gradle/wrapper
+          zip=$(sed -n 's#^distributionUrl=https\\://services.gradle.org/distributions/\(gradle-[0-9.]*-\(all\|bin\)\.zip\)$#\1#p' gradle-wrapper.properties)
+          test -n "$zip"
+          sitio=https://services.gradle.org/distributions
+          jar=$(curl -fsSL "$sitio/${zip%-*}-wrapper.jar.sha256")
+          echo "$jar  gradle-wrapper.jar" | sha256sum -c
+          grep -Fx "distributionSha256Sum=$(curl -fsSL "$sitio/$zip.sha256")" gradle-wrapper.properties
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test

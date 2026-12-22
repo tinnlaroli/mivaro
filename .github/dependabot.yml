@@ -7,6 +7,8 @@ updates:
   - package-ecosystem: gradle
     directory: /android
     schedule: { interval: monthly }
+    # Desde la 1.19 pide compilar con Android 37 y Flutter todavía usa el 36. Quitar cuando Flutter cambie.
+    ignore: [{ dependency-name: "androidx.core:core-ktx", versions: [">=1.19"] }]
     groups: { android: { patterns: ["*"] } }
   - package-ecosystem: pub
     directory: /
