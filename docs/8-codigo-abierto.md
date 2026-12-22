@@ -20,6 +20,7 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 | `CONTRIBUTING.md` | Cómo compilar, probar y proponer cambios |
 | `SECURITY.md` | Cómo avisar en privado de una falla |
 | `PRIVACY.md` | Qué lee, qué guarda y qué sale del teléfono |
+| `CODE_OF_CONDUCT.md` | Qué trato se espera |
 | Plantilla "Agregar un banco" | Texto del aviso con datos cambiados, paquete de la app y resultado esperado |
 | Plantilla de hoja de Google (falta) | Hoja vacía con Resumen y Grupos, para no depender de una hoja personal |
 

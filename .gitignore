@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Nunca se suben: llaves de firma, claves y ajustes de cada quien
+*.jks
+*.keystore
+key.properties
+.env*
+.claude/

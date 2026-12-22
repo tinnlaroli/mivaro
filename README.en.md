@@ -1,0 +1,51 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/horizontal-noche.svg">
+  <img src="docs/logo/horizontal.svg" alt="MiVaro" width="340">
+</picture>
+
+### Your bank notifies you. MiVaro logs it, if you say so.
+
+Personal finance for Android. No accounts, no server, no ads.
+
+[Español](README.md) · **English**
+
+<img src="docs/capturas/inicio.png" alt="Home: $4,320 left and an $85 expense to approve" width="30%">
+<img src="docs/capturas/anotar.png" alt="Logging a $45 food expense" width="30%">
+<img src="docs/capturas/inicio-oscuro.png" alt="Home in dark mode" width="30%">
+
+</div>
+
+> [!WARNING]
+> **Version 0.1, in development.** It builds and passes its tests, but it hasn't been tried on a real phone yet and there is no installer to download. Don't rely on it as your only record.
+
+*Varo* is Mexican slang for money. The app is in Spanish and its rules target Mexican banks; translations and other countries are welcome.
+
+## What it does today
+
+- **Reads your bank's notifications on the device** and suggests the expense. Nothing is saved without your approval.
+- **Only reads the apps you pick.** Other notifications are discarded without reading their text.
+- **Flags doubts:** possible duplicates, withdrawals, transfers between your own accounts and charges in dollars.
+- **Learns** when you correct a merchant.
+- **Works offline.** Copying to your own Google Sheet is optional.
+
+It never asks for bank passwords, moves money or gives investment advice.
+
+## Next
+
+Real-device testing, custom categories, accounts and cash, fingerprint lock, backups, a first installer, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
+
+If this is useful to you, **a star** helps others find it.
+
+## Contribute
+
+Adding your bank is the best way to help, no coding required: [share what its notification looks like](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), using made-up data. Issues and pull requests in English are fine. See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
+
+## Build
+
+You need Flutter, Java 17+ and the Android SDK, with `ANDROID_HOME` set. On Windows, run `./compilar.ps1`. The APK ends up in `build/app/outputs/flutter-apk/`.
+
+## License
+
+[GPL-3.0](LICENSE)

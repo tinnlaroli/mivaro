@@ -1,40 +1,92 @@
-# MiVaro
+<div align="center">
 
-**Finanzas personales de código abierto.** App nativa para Android que anota gastos en segundos y detecta los movimientos que avisa tu banco. Funciona sin internet, sin crear cuentas y sin servidor propio.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/horizontal-noche.svg">
+  <img src="docs/logo/horizontal.svg" alt="MiVaro" width="340">
+</picture>
 
-> **Versión 0.1, en desarrollo.** Compila y pasa sus pruebas, pero todavía no se ha probado en un teléfono real. No la uses como tu único registro.
+### Tu banco te avisa. MiVaro lo anota, si tú dices que sí.
 
-![Diseño propuesto para la versión 0.2](docs/mockups/pantallas.png)
+Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 
-*Diseño de la siguiente versión, con datos inventados. La 0.1 ya usa estos colores y letras, con menos pantallas.*
+[![Pruebas](https://github.com/tinnlaroli/mivaro/actions/workflows/pruebas.yml/badge.svg)](https://github.com/tinnlaroli/mivaro/actions/workflows/pruebas.yml)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-2D6B4A)](LICENSE)
+![Android 8 o superior](https://img.shields.io/badge/Android-8%2B-2D6B4A)
+[![Se aceptan aportes](https://img.shields.io/badge/aportes-bienvenidos-C8A030)](CONTRIBUTING.md)
+
+**Español** · [English](README.en.md)
+
+<img src="docs/capturas/inicio.png" alt="Inicio: quedan $4,320 y hay un gasto de $85 por aprobar" width="30%">
+<img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="30%">
+<img src="docs/capturas/inicio-oscuro.png" alt="Inicio en modo oscuro" width="30%">
+
+<sub>Pantallas de la versión en desarrollo, con datos inventados.</sub>
+
+</div>
+
+> [!WARNING]
+> **Versión 0.1, en desarrollo.** Compila y pasa sus pruebas, pero todavía no se ha probado en un teléfono real ni hay instalador para descargar. No la uses como tu único registro.
+
+## Por qué
+
+Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contraseña del banco o suben tus datos a su servidor. MiVaro usa algo que tu teléfono ya recibe: **la notificación del banco**. La lee ahí mismo, te propone el gasto y tú decides.
 
 ## Qué hace hoy
 
-- **Anotar rápido:** monto, categoría y listo. Se abre desde la app, el panel rápido o dejando presionado el icono.
-- **Detectar:** lee los avisos de las apps de dinero que elijas y pregunta antes de registrar. Nada se anota sin tu aprobación.
-- **Avisar de dudas:** posibles repetidos, retiros, pases entre cuentas y cobros en dólares.
-- **Aprender:** si corriges el concepto o la categoría de un comercio, la próxima vez los propone.
-- **Copiar a tu hoja de Google**, si quieres. Todo queda primero en el teléfono.
+- **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
+- **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
+- **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
+- **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
+- **Funciona sin internet.** Todo queda primero en tu teléfono.
+- **Se copia a tu hoja de Google,** solo si quieres.
+
+## Tus datos
+
+| | |
+|---|---|
+| Servidor propio, cuentas, anuncios o analítica | No hay |
+| Contraseñas del banco | Nunca las pide |
+| Notificaciones de otras apps | Las descarta sin leer su texto |
+| Texto de los avisos | No sale del teléfono y se borra 90 días después de que decides |
+| Mover dinero o recomendar inversiones | No lo hace |
+
+Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [seguridad](SECURITY.md).
 
 ## Qué sigue
 
-Categorías propias, cuentas y tarjetas, varias monedas, metas de ahorro, y seguimiento de bolsa, cripto y NFT. Está diseñado en [docs](docs/README.md) y ordenado por [etapas](docs/7-etapas.md).
+- [x] Base de datos con cuentas, metas, monedas e inversiones
+- [ ] Probarla en un teléfono con avisos reales
+- [ ] Categorías propias, cuentas y efectivo, y deshacer
+- [ ] Huella, búsqueda y respaldo
+- [ ] Primer instalador para descargar
+- [ ] Metas de ahorro, varias monedas y límites
+- [ ] Seguimiento de bolsa y cripto
 
-MiVaro no mueve dinero, no pide contraseñas del banco y no da consejos de inversión.
+El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
+
+## Ayuda con tu banco
+
+Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu banco](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), con datos inventados. Si programas, sigue la [guía](CONTRIBUTING.md#agregar-un-banco).
 
 ## Compilar
 
-Necesitas Flutter, Java 17 o superior y el SDK de Android, con `ANDROID_HOME` apuntando a él.
+Necesitas Flutter, Java 17 o superior y el SDK de Android, con `ANDROID_HOME` apuntando a él. En Windows:
 
 ```powershell
 ./compilar.ps1
 ```
 
-El instalador queda en `build/app/outputs/flutter-apk/app-release.apk`. Se firma con la llave de depuración de tu computadora: para actualizar sin desinstalar, compila siempre en la misma.
+Corre las pruebas y deja el instalador en `build/app/outputs/flutter-apk/app-release.apk`. Se firma con la llave de depuración de tu computadora: para actualizar sin desinstalar, compila siempre en la misma.
 
-Al instalarla fuera de Play Store, Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático.
+<details>
+<summary><b>Instalarla y dar permisos</b></summary>
 
-## Conectar una hoja de Google (opcional)
+Al instalarla fuera de Play Store, Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
+
+</details>
+
+<details>
+<summary><b>Conectar una hoja de Google (opcional)</b></summary>
 
 Todavía no hay una plantilla. La hoja debe tener una pestaña por mes ("Enero 2027"), con movimientos desde la fila 7:
 
@@ -50,9 +102,12 @@ En `B4` va el saldo con el que empieza el mes y en `F4` con el que termina.
 
 **El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
 
-## Pruebas
+</details>
 
-`compilar.ps1` corre las de pantallas y las del detector. Aparte:
+<details>
+<summary><b>Pruebas y estructura del código</b></summary>
+
+`compilar.ps1` corre las de pantallas, las del detector y las de la base de datos. Aparte:
 
 ```powershell
 node apps-script/prueba.js
@@ -62,17 +117,14 @@ node apps-script/prueba.js
 python docs/probar_esquema.py
 ```
 
-## Estructura
-
 - `lib/`: pantallas en Flutter. Colores y letras en `tema.dart`.
-- `android/app/src/main/kotlin/`: detección, base local, notificaciones y sincronización. Es nativo para funcionar con la app cerrada.
+- `android/app/src/main/kotlin/`: reglas (`dominio/`), base local y hoja (`datos/`), y detección, notificaciones y sincronización (`sistema/`). Es nativo para funcionar con la app cerrada.
+- `android/app/src/main/sqldelight/`: esquema de la base y sus consultas en SQL.
 - `apps-script/`: script de la hoja y su prueba.
-- `docs/`: requerimientos, base de datos, arquitectura, UML y pantallas.
+- `docs/`: [requerimientos, base de datos, arquitectura, UML y pantallas](docs/README.md).
 
-## Participar
-
-Lo que más ayuda es [agregar tu banco](CONTRIBUTING.md#agregar-un-banco). Lee también [privacidad](PRIVACY.md) y [seguridad](SECURITY.md).
+</details>
 
 ## Licencia
 
-[GPL-3.0](LICENSE). Las letras Quicksand y Manrope usan la [SIL Open Font License](assets/fuentes/).
+[GPL-3.0](LICENSE): puedes usarla, cambiarla y compartirla; si distribuyes una versión cambiada, publica su código. Las letras Quicksand y Manrope usan la [SIL Open Font License](assets/fuentes/).

@@ -1,0 +1,11 @@
+name: Una idea
+description: Algo que le falta a MiVaro
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes: { label: Qué quieres lograr, description: "Cuenta la situación antes que la solución. Revisa las etapas en docs/7-etapas.md por si ya está pensada." }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: Cómo te lo imaginas }
