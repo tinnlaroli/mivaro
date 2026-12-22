@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano de la cartera</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; padding: 28px; background: #fff; color: #000; font: 13px Arimo, Helvetica, Arial, sans-serif; }
+  .marco { overflow-x: auto; }
+  svg { width: 100%; min-width: 1100px; display: block; }
+  text { font: 13px Arimo, Helvetica, Arial, sans-serif; fill: #000; }
+  .t { font-size: 26px; letter-spacing: 3px; }
+  .h { font-weight: 700; }
+  .g { fill: #555; }
+</style>
+</head>
+<body>
+<div class="marco"><svg id="s" viewBox="0 0 1700 1060" role="img" aria-label="Plano con medidas de la pila de cuentas"></svg></div>
+<script>
+// Medidas en dp, las mismas de DESIGN.md y de mockups/index.html (.cuenta).
+const V = { H1: 132, S1: 18, S2: 14, S3: 10, OV: 68, I1: 24, R1: 16, R2: 6, W: 324 };
+V.E1 = V.H1 - V.OV;
+const s = document.getElementById("s");
+const nodo = (n, a, t) => {
+  const x = document.createElementNS("http://www.w3.org/2000/svg", n);
+  for (const k in a) x.setAttribute(k, a[k]);
+  if (t !== undefined) x.textContent = t;
+  s.append(x);
+  return x;
+};
+s.innerHTML = `<defs><marker id="f" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1.5 10 5 0 8.5z"/></marker>
+<pattern id="r" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="#999"/></pattern></defs>`;
+const linea = (x1, y1, x2, y2, w = 0.8, d = "") => nodo("line", { x1, y1, x2, y2, stroke: "#000", "stroke-width": w, "stroke-dasharray": d });
+const caja = (x, y, width, height, rx, fill = "#fff", w = 1.6, d = "") => nodo("rect", { x, y, width, height, rx, fill, stroke: "#000", "stroke-width": w, "stroke-dasharray": d });
+const txt = (x, y, t, c = "", a = "start") => nodo("text", { x, y, class: c, "text-anchor": a }, t);
+const flechas = { stroke: "#000", "stroke-width": 0.8, "marker-start": "url(#f)", "marker-end": "url(#f)" };
+const dimH = (x1, x2, y, y0, t) => {
+  linea(x1, y0, x1, y + 5); linea(x2, y0, x2, y + 5);
+  if (x2 - x1 > 34) nodo("line", { x1, y1: y, x2, y2: y, ...flechas });
+  else { nodo("line", { x1: x1 - 22, y1: y, x2: x1, y2: y, stroke: "#000", "stroke-width": 0.8, "marker-end": "url(#f)" }); nodo("line", { x1: x2 + 22, y1: y, x2, y2: y, stroke: "#000", "stroke-width": 0.8, "marker-end": "url(#f)" }); }
+  txt((x1 + x2) / 2, y + 19, t, "", "middle");
+};
+const dimV = (y1, y2, x, x0, t, lado = 1) => {
+  linea(x0, y1, x + 5 * lado, y1); linea(x0, y2, x + 5 * lado, y2);
+  if (y2 - y1 > 34) nodo("line", { x1: x, y1, x2: x, y2, ...flechas });
+  else { nodo("line", { x1: x, y1: y1 - 22, x2: x, y2: y1, stroke: "#000", "stroke-width": 0.8, "marker-end": "url(#f)" }); nodo("line", { x1: x, y1: y2 + 22, x2: x, y2, stroke: "#000", "stroke-width": 0.8, "marker-end": "url(#f)" }); }
+  txt(x + 9 * lado, (y1 + y2) / 2 + 4, t, "", lado > 0 ? "start" : "end");
+};
+const guia = (x, y, x2, y2, t) => { nodo("circle", { cx: x, cy: y, r: 2.5 }); linea(x, y, x2, y2); linea(x2, y2, x2 + 16, y2); txt(x2 + 21, y2 + 4, t); };
+
+caja(8, 8, 1684, 1044, 16, "#fff", 1.2);
+txt(44, 60, "PILA DE CUENTAS", "t");
+txt(44, 86, "UNIDADES: DP. ESCALA 2:1. HOJA 1 DE 1.", "g");
+["NOTAS", "1. No medir: manda la tabla.", "2. Cada franja visible es un botón.",
+ "3. La última cuenta se ve completa.", "4. HUG: su contenido. FLEX: lo que sobra.", "5. El efectivo usa R2 y lleva impresión."]
+  .forEach((t, i) => txt(44, 128 + i * 22, t, i ? "" : "h"));
+
+// Vista principal, 2:1.
+const k = 2, X = 430, Y = 200, W = V.W * k, paso = V.E1 * k, alto = V.H1 * k;
+for (let i = 0; i < 3; i++) {
+  const y = Y + i * paso, r = (i === 2 ? V.R2 : V.R1) * k;
+  caja(X, y, W, alto, r);
+  if (i === 2) { nodo("rect", { x: X + 14, y: y + 122, width: W - 28, height: alto - 136, fill: "url(#r)" }); caja(X + 11, y + 11, W - 22, alto - 22, 4, "none", 0.8); }
+  const ix = X + V.S1 * k, iy = y + V.S2 * k + 8, z = V.I1 * k;
+  caja(ix, iy, z, z, 0, "#fff", 1); linea(ix, iy, ix + z, iy + z); linea(ix + z, iy, ix, iy + z);
+  const nx = ix + z + V.S3 * k;
+  caja(nx, iy, 400, z, 0, "#eee", 1, "5 4"); txt(nx + 200, iy + 25, "NOMBRE, FLEX", "", "middle");
+  const sx = nx + 400 + V.S3 * k; caja(sx, iy, X + W - V.S1 * k - sx, z, 0, "#ddd", 1, "5 4"); txt((sx + X + W - V.S1 * k) / 2, iy + 25, "SALDO, HUG", "", "middle");
+}
+const fin = Y + 2 * paso + alto;
+dimH(X, X + W, fin + 60, fin + 6, "W");
+dimH(X, X + V.S1 * k, Y - 44, Y - 6, "");
+txt(X + 18, Y - 54, "S1", "", "middle");
+dimH(X + (V.S1 + V.I1) * k, X + (V.S1 + V.I1 + V.S3) * k, Y - 44, Y + 30, "");
+txt(X + (V.S1 + V.I1) * k + 10, Y - 54, "S3", "", "middle");
+dimV(Y, Y + paso, X + W + 40, X + W + 6, "E1");
+dimV(Y + paso, Y + 2 * paso, X + W + 40, X + W + 6, "E1");
+dimV(Y + 2 * paso, fin, X + W + 40, X + W + 6, "H1");
+dimV(Y + 2 * paso, Y + paso + alto, X - 40, X - 6, "OV", -1);
+dimV(Y, Y + V.S2 * k, X - 40, X - 6, "S2", -1);
+guia(X + W - 9, Y + 9, X + W + 60, Y - 46, "R1");
+guia(X + W - 4, fin - 4, X + W + 60, fin + 40, "R2");
+
+// Tabla.
+const filas = [["COD.", "VARIABLE", "VALOR"], ["W", "ancho", "FILL"], ["H1", "alto", V.H1], ["OV", "traslape", V.OV], ["E1", "franja visible = H1 − OV", V.E1], ["S1", "margen a los lados", V.S1], ["S2", "margen arriba", V.S2], ["S3", "espacio entre partes", V.S3], ["I1", "icono", V.I1], ["R1", "esquina de tarjeta", V.R1], ["R2", "esquina de efectivo", V.R2], ["T1", "mínimo para tocar", "48 ≤ E1"]];
+filas.forEach((f, i) => {
+  const y = 300 + i * 30;
+  [1290, 1345, 1530].forEach((x, j) => txt(x, y, f[j], i ? "" : "h"));
+  linea(1280, y + 10, 1672, y + 10, i ? 0.4 : 1.2);
+});
+
+// Altura total según el número de cuentas.
+txt(44, 830, "ALTO TOTAL SEGÚN CUENTAS", "h");
+txt(44, 852, "AT = H1 + (n − 1) × E1", "g");
+[1, 3, 6].forEach((n, j) => {
+  const x = 60 + j * 110;
+  const e = 0.27;
+  const base = 1015;
+  const at = V.H1 + (n - 1) * V.E1;
+  for (let i = 0; i < n; i++) caja(x, base - at * e + i * V.E1 * e, 80, V.H1 * e, 3, "#fff", 1);
+  txt(x + 40, 1036, `n = ${n}: ${at}`, "", "middle");
+});
+txt(1660, 1036, "DESIGN.MD, CARTERA", "g", "end");
+</script>
+</body>
+</html>

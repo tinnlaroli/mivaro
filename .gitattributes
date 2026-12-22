@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat eol=crlf
+*.jar binary
+*.ttf binary
+*.png binary
+docs/diagramas.html linguist-generated

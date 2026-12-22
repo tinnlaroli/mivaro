@@ -1,0 +1,272 @@
+# 3. Base de datos
+
+SQLite dentro del teléfono: 19 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [esquema.sql](esquema.sql) y el paso desde la versión actual en [migracion-1-a-2.sql](migracion-1-a-2.sql).
+
+Los diagramas omiten columnas de control. `sync`, `rev` y `error` están en todas las tablas que se copian.
+
+## Movimientos y catálogos
+
+```mermaid
+erDiagram
+  MONEDA ||--o{ CUENTA : "se lleva en"
+  GRUPO |o--o{ CATEGORIA : "se sugiere"
+  CATEGORIA ||--o{ MOV : clasifica
+  GRUPO |o--o{ MOV : agrupa
+  CUENTA |o--o{ MOV : "paga o recibe"
+  CUENTA |o--o{ PASE : "sale de / llega a"
+  CUENTA ||--o{ CORTE : "se cuenta"
+  MONEDA {
+    text codigo PK "MXN, USD"
+    text simbolo
+    int decimales
+  }
+  CATEGORIA {
+    text id PK
+    text nombre UK
+    int ingreso "0 gasto, 1 ingreso"
+    text icono
+    text grupo_id FK
+    int orden
+    int activa
+    int revisar
+  }
+  GRUPO {
+    text id PK
+    text nombre UK
+    text icono
+    int activo
+  }
+  CUENTA {
+    text id PK
+    text nombre UK
+    text tipo "débito, crédito, efectivo, ahorro, inversión, préstamo"
+    text moneda FK
+    text digitos "hasta 4"
+    int activa
+  }
+  MOV {
+    text id PK
+    text fecha
+    text concepto
+    int ingreso
+    text categoria_id FK
+    text grupo_id FK
+    text cuenta_id FK "vacío = sin asignar"
+    text moneda FK
+    int centavos "mayor que 0"
+    text moneda_original FK
+    int monto_original
+  }
+  PASE {
+    text id PK
+    text fecha
+    text de FK
+    text a FK
+    int sale
+    text moneda_sale FK
+    int llega
+    text moneda_llega FK
+    text motivo "retiro, cambio, entre, asignar, pago, divisas"
+  }
+  CORTE {
+    text id PK
+    text cuenta_id FK
+    int momento
+    int contado
+    int esperado
+  }
+```
+
+## Planear y ahorrar
+
+```mermaid
+erDiagram
+  CATEGORIA ||--o{ LIMITE : tope
+  CATEGORIA ||--o{ FIJO : clasifica
+  CUENTA |o--o{ FIJO : "se paga con"
+  FIJO ||--o{ FIJO_VEZ : "ya atendido"
+  META ||--o{ APORTE : recibe
+  CUENTA ||--o{ APORTE : "aparta en"
+  LIMITE {
+    text id PK
+    text categoria_id FK
+    text moneda FK
+    int centavos
+  }
+  FIJO {
+    text id PK
+    text concepto
+    int ingreso
+    int centavos
+    text cada "semana, quincena, mes, año"
+    text desde
+  }
+  FIJO_VEZ {
+    text fijo_id PK, FK
+    text fecha PK
+  }
+  META {
+    text id PK
+    text nombre
+    text moneda FK
+    int objetivo "opcional"
+    text limite "opcional"
+  }
+  APORTE {
+    text id PK
+    text meta_id FK
+    text cuenta_id FK
+    text fecha
+    int centavos "negativo = sacar"
+  }
+```
+
+## Inversiones y precios
+
+```mermaid
+erDiagram
+  CUENTA ||--o{ OPERACION : "se hace desde"
+  ACTIVO ||--o{ OPERACION : "de"
+  ACTIVO ||--o{ PRECIO : "vale"
+  MONEDA ||--o{ ACTIVO : "cotiza en"
+  MONEDA ||--o{ TIPO_CAMBIO : convierte
+  ACTIVO {
+    text id PK
+    text tipo "acción, ETF, cripto, NFT, fondo, bono, otro"
+    text simbolo
+    text nombre
+    text moneda FK
+    text fuente "manual u otra"
+    text fuente_id
+  }
+  OPERACION {
+    text id PK
+    text fecha
+    text cuenta_id FK
+    text activo_id FK
+    text tipo "compra, venta, dividendo, entrada, salida"
+    int cantidad "cienmillonésimas"
+    int centavos "con comisión"
+    int comision
+  }
+  PRECIO {
+    text activo_id PK, FK
+    text fecha PK
+    real valor
+    text origen
+  }
+  TIPO_CAMBIO {
+    text de PK, FK
+    text a PK, FK
+    text fecha PK
+    real valor
+    text origen
+  }
+```
+
+## Detección
+
+```mermaid
+erDiagram
+  CUENTA |o--o{ APP : "se propone"
+  APP |o..o{ AVISO : envia
+  MOV |o--o| AVISO : "nace de"
+  PASE |o--o| AVISO : "nace de"
+  CATEGORIA ||--o{ REGLA : "se propone"
+  APP {
+    text paquete PK
+    text nombre
+    text cuenta_id FK
+  }
+  AVISO {
+    int id PK
+    text clave UK
+    text app
+    text texto "vacío a los 90 días"
+    text tipo "gasto, ingreso, retiro"
+    text moneda FK
+    int centavos
+    text lugar
+    text duda
+    text estado
+    text motivo "ajeno, repetido"
+    text mov_id FK
+    text pase_id FK
+  }
+  REGLA {
+    text lugar PK
+    text concepto
+    text categoria_id FK
+    text grupo_id FK
+  }
+```
+
+Línea punteada: relación que resuelve la app; un aviso se conserva aunque se deje de leer esa app.
+
+## Qué guarda cada tabla
+
+| Tabla | Para qué | ¿Se copia? |
+|---|---|---|
+| `moneda` | Monedas disponibles y sus decimales | No; trae una lista inicial |
+| `categoria`, `grupo` | Catálogos que administra la persona | Sí |
+| `cuenta` | Tarjetas, efectivo, ahorro, inversión y deudas | Sí |
+| `mov` | Gastos e ingresos | Sí, en la pestaña de su mes |
+| `pase` | Dinero que cambia de lugar o de moneda | Sí |
+| `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Sí |
+| `limite` | Tope mensual por categoría | Sí |
+| `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Sí |
+| `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Sí |
+| `activo`, `operacion` | Qué se tiene invertido y cómo se llegó ahí | Sí |
+| `precio`, `tipo_cambio` | Últimos valores de referencia | No; se vuelven a descargar. Los escritos a mano sí van en el respaldo |
+| `aviso`, `app`, `regla` | Detección y lo aprendido | No; van en el respaldo, sin el texto de los avisos |
+
+Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posicion`.
+
+## Qué es catálogo y qué no
+
+| Lista | Cómo vive | Por qué |
+|---|---|---|
+| Categorías, grupos, cuentas, metas, activos, apps | Tabla | Cada persona tiene las suyas |
+| Monedas | Tabla con lista inicial | Son datos, no lógica |
+| Gasto o ingreso, tipo de cuenta, tipo de operación, motivo, estado | `CHECK` en la columna | El código actúa distinto con cada uno; agregar uno siempre pide programar |
+
+## Decisiones
+
+- **Gastos, pases y operaciones van en tablas distintas.** Así un retiro o una inversión no puede contarse como gasto por error.
+- **El saldo se calcula, no se guarda.** Con miles de movimientos es inmediato y nunca se desajusta.
+- **Dinero y cantidades en enteros; precios en decimales.** Un saldo debe ser exacto. Un valor de mercado es una estimación y se muestra como tal.
+- **La cantidad guarda 8 decimales,** como Bitcoin. Las monedas con más decimales se redondean ahí.
+- **Categoría desconocida en la hoja: se crea marcada `revisar`.** Se ve y se corrige o se une a otra, sin detener la sincronización. Lo mismo para grupos y cuentas.
+- **Lo usado se oculta; lo no usado se puede borrar.** La base lo impide si hay movimientos.
+- **Cada movimiento guarda su grupo.** La categoría solo lo sugiere.
+- **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
+- **La cola de subida es la propia fila** (`sync`). No hay otra tabla que pueda quedar desfasada.
+- **Al bajar la hoja se actualiza fila por fila.** Hoy se borra y se vuelve a insertar; con los enlaces eso los rompería.
+
+## Lo que la base impide
+
+| Regla | Cómo |
+|---|---|
+| Montos en cero o negativos | `CHECK (centavos > 0)` |
+| Un gasto con categoría de ingreso | Llave foránea `(categoria_id, ingreso)` |
+| Un monto en pesos en una cuenta de dólares | Llave foránea `(cuenta_id, moneda)` |
+| Borrar una categoría o cuenta con movimientos | Llave foránea |
+| Mover dinero a la misma cuenta | `CHECK (de IS NOT a)` |
+| Un pase en la misma moneda donde llega otro monto | `CHECK` entre `sale` y `llega` |
+| Una compra de inversión sin cantidad o sin monto | `CHECK` por tipo de operación |
+| Descartar un aviso sin decir por qué | `CHECK` entre `estado` y `motivo` |
+| Registrar dos veces la misma notificación | `clave` única |
+
+**No lo impide la base, lo revisa el dominio:** vender más de lo que se tiene, archivar una cuenta con dinero y apartar más de lo disponible. Dependen de una suma.
+
+## Fuera de la base
+
+Las preferencias (moneda principal, funciones activas, bloqueo, ocultar montos) van en `SharedPreferences`. La clave de la hoja y las de fuentes de precios se cifran con una llave del Android Keystore y no van en el respaldo.
+
+## Comprobación
+
+```powershell
+python docs/probar_esquema.py
+```
+
+Crea la base, revisa saldos, monedas, metas, inversiones y restricciones, y migra una base hecha con las tablas de la versión actual.

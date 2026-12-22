@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nuevo"
+        android:enabled="true"
+        android:icon="@drawable/ic_aviso"
+        android:shortcutShortLabel="@string/anotar">
+        <intent
+            android:action="nuevo"
+            android:targetPackage="io.github.tinnlaroli.mivaro"
+            android:targetClass="io.github.tinnlaroli.mivaro.MainActivity">
+            <extra android:name="ruta" android:value="nuevo"/>
+        </intent>
+    </shortcut>
+</shortcuts>

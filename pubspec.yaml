@@ -1,0 +1,29 @@
+name: mivaro
+description: "Finanzas personales de código abierto para Android."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Licencia SIL OFL 1.1: ver los archivos -OFL.txt junto a cada letra.
+  fonts:
+    - family: Quicksand
+      fonts:
+        - asset: assets/fuentes/Quicksand.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fuentes/Manrope.ttf

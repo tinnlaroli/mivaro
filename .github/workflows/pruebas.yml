@@ -1,0 +1,31 @@
+name: Pruebas
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node apps-script/prueba.js
+      - run: python3 docs/probar_esquema.py
+      - name: Buscar claves y correos
+        run: |
+          if git grep -nIE 'macros/s/AKfy[A-Za-z0-9_-]+|[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|yahoo|icloud)\.|docs\.google\.com/spreadsheets/d/|BEGIN [A-Z ]*PRIVATE KEY' -- ':!.github/workflows/pruebas.yml'; then
+            echo "Hay datos que no deben publicarse"; exit 1
+          fi
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.47.8, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug --target-platform android-arm64
+      - run: ./gradlew :app:testDebugUnitTest
+        working-directory: android

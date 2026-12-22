@@ -1,0 +1,51 @@
+package io.github.tinnlaroli.mivaro
+
+import android.content.Context
+
+/** Ajustes en el almacenamiento privado de la app (sin copia de seguridad en la nube). */
+class Ajustes(ctx: Context) {
+    private val p = ctx.applicationContext.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+
+    var url: String
+        get() = p.getString("url", "")!!
+        set(v) = p.edit().putString("url", v).apply()
+    var clave: String
+        get() = p.getString("clave", "")!!
+        set(v) = p.edit().putString("clave", v).apply()
+    var apps: Set<String>
+        get() = p.getStringSet("apps", null)?.toSet() ?: emptySet()
+        set(v) = p.edit().putStringSet("apps", v).putBoolean("appsElegidas", true).apply()
+    val appsElegidas get() = p.getBoolean("appsElegidas", false)
+    var nombre: String
+        get() = p.getString("nombre", "")!!
+        set(v) = p.edit().putString("nombre", v).apply()
+    var ultimaSync: Long
+        get() = p.getLong("ultimaSync", 0)
+        set(v) = p.edit().putLong("ultimaSync", v).apply()
+    var error: String
+        get() = p.getString("error", "")!!
+        set(v) = p.edit().putString("error", v).apply()
+    var yaPidioAvisar: Boolean
+        get() = p.getBoolean("yaPidioAvisar", false)
+        set(v) = p.edit().putBoolean("yaPidioAvisar", v).apply()
+
+    val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
+
+    /** El código es "https://script.google.com/macros/s/…/exec#clave". */
+    fun conectar(codigo: String) {
+        val partes = codigo.trim().split('#', limit = 2)
+        require(
+            partes.size == 2 && partes[1].length >= 20 &&
+                Regex("""https://script\.google\.com/macros/s/[\w-]+/exec""").matches(partes[0])
+        ) { "Ese código no es válido. Cópialo completo desde Apps Script." }
+        url = partes[0]
+        clave = partes[1]
+        error = ""
+    }
+
+    fun desconectar() {
+        url = ""
+        clave = ""
+        error = ""
+    }
+}

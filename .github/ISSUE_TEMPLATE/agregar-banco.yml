@@ -1,0 +1,23 @@
+name: Agregar un banco
+description: Comparte cómo avisa tu banco, con datos inventados
+labels: [banco]
+body:
+  - type: input
+    id: app
+    attributes: { label: App, description: Nombre de la app y país }
+    validations: { required: true }
+  - type: textarea
+    id: aviso
+    attributes: { label: Texto del aviso, description: "Cambia nombres, montos, cuentas y referencias por otros inventados." }
+    validations: { required: true }
+  - type: dropdown
+    id: tipo
+    attributes: { label: Qué fue, options: [Gasto, Entró dinero, Retiro, Entre mis cuentas] }
+    validations: { required: true }
+  - type: checkboxes
+    id: datos
+    attributes:
+      label: Datos
+      options:
+        - label: Cambié todos los datos personales
+          required: true

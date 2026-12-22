@@ -1,0 +1,160 @@
+---
+name: MiVaro
+description: Control de gastos, ahorro e inversiones en Android, claro como un recibo.
+colors:
+  primario: "#2D6B4A"
+  en-primario: "#FFFFFF"
+  secundario: "#587C68"
+  ahorro: "#C8A030"
+  ahorro-texto: "#75590C"
+  ahorro-suave: "#F5EACB"
+  egreso: "#C98268"
+  egreso-texto: "#98492D"
+  egreso-suave: "#F6E4DC"
+  mueve-texto: "#456453"
+  mueve-suave: "#E2EBE5"
+  primario-suave: "#DBE8DF"
+  fondo: "#FAF8F4"
+  superficie: "#FFFFFF"
+  tinta: "#1E2421"
+  gris: "#525E58"
+  linea: "#E3DDD2"
+  borde: "#7C887F"
+  noche-primario: "#93CFAE"
+  noche-en-primario: "#0E2418"
+  noche-secundario: "#A9C8B6"
+  noche-ahorro: "#E3C467"
+  noche-egreso: "#EBB19B"
+  noche-fondo: "#141A17"
+  noche-superficie: "#1D2521"
+  noche-tinta: "#E9EEEA"
+  noche-gris: "#AEBBB3"
+  noche-linea: "#313C36"
+  noche-borde: "#7D8B83"
+typography:
+  monto: { fontFamily: Manrope, fontSize: 46sp, fontWeight: 700, lineHeight: 1.1, fontFeature: "tnum, lnum" }
+  headline: { fontFamily: Quicksand, fontSize: 26sp, fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.015em" }
+  title: { fontFamily: Quicksand, fontSize: 21sp, fontWeight: 700, letterSpacing: "-0.015em" }
+  title-small: { fontFamily: Quicksand, fontSize: 17sp, fontWeight: 700, letterSpacing: "-0.015em" }
+  body: { fontFamily: Manrope, fontSize: 15sp, fontWeight: 400, lineHeight: 1.4 }
+  label: { fontFamily: Manrope, fontSize: 13.5sp, fontWeight: 400 }
+rounded:
+  vale: 0dp
+  billete: 6dp
+  control: 12dp
+  tarjeta: 16dp
+  hoja: 28dp
+spacing:
+  xs: 4dp
+  sm: 8dp
+  md: 12dp
+  margen: 18dp
+  seccion: 22dp
+components:
+  boton: { backgroundColor: "{colors.primario}", textColor: "{colors.en-primario}", rounded: "{rounded.control}", height: 52dp }
+  ficha: { backgroundColor: "{colors.fondo}", textColor: "{colors.tinta}", rounded: "{rounded.control}", height: 48dp }
+  ficha-elegida: { backgroundColor: "{colors.primario}", textColor: "{colors.en-primario}", rounded: "{rounded.control}", height: 48dp }
+  vale: { backgroundColor: "{colors.superficie}", textColor: "{colors.tinta}", rounded: "{rounded.vale}" }
+  cuenta: { backgroundColor: "{colors.primario}", textColor: "{colors.en-primario}", rounded: "{rounded.tarjeta}", height: 132dp }
+---
+
+# Design System: MiVaro
+
+## Overview
+
+**Creative North Star: "El sobre del dinero"**
+
+La app se siente como el sobre donde alguien guarda billetes, tarjetas y recibos: cada cosa tiene forma propia y se reconoce sin leer. Lo que espera respuesta es un vale; el dinero son tarjetas apiladas y un billete; lo ya anotado es una lista tranquila.
+
+Se usa en la calle, con una mano y con prisa. Por eso Material 3 manda en navegación, controles y gestos, y la identidad vive en color, letra y dos piezas propias.
+
+**Key Characteristics:**
+- El monto es lo más grande de cada pantalla.
+- Tres colores con significado fijo: gasto, entra, se mueve.
+- Una acción principal por pantalla, abajo, al alcance del pulgar.
+
+## Colors
+
+Paleta "Botánica y confiable": verdes de planta, tierra y papel crema. Cálida, sin parecer banco.
+
+- **Primario** (#2D6B4A): acciones, selección, marca y dinero que entra.
+- **Secundario** (#587C68): tarjetas y dinero que cambia de lugar.
+- **Ahorro** (#C8A030): metas y dudas que piden atención.
+- **Egreso** (#C98268): gasto y límite pasado.
+- **Fondo** (#FAF8F4), **Superficie** (#FFFFFF), **Tinta** (#1E2421), **Gris** (#525E58).
+
+En la app viven en `lib/tema.dart`: `ColorScheme` más la extensión `Tonos`. No se usa el color del fondo de pantalla del teléfono, porque cambiaría el significado.
+
+### Contraste
+
+Medido sobre el fondo crema. AA pide 4.5 para texto y 3 para iconos y bordes.
+
+| Color | Contraste | Uso |
+|---|---|---|
+| Primario | 5.97 | Texto, iconos y botones |
+| Secundario | 4.40 | Relleno con texto blanco. Como texto, `mueve-texto` (6.19) |
+| Ahorro | 2.32 | Solo relleno, junto a un texto. Como texto, `ahorro-texto` (6.21) |
+| Egreso | 2.88 | Solo relleno, junto a un texto. Como texto, `egreso-texto` (5.95) |
+
+### Named Rules
+**La regla del relleno.** Mostaza y terracota llenan barras, talones e iconos; nunca escriben. Para escribir está su tono oscuro.
+
+**La regla del significado.** Gasto, entra y se mueve siempre llevan signo, texto o icono además del color.
+
+**La regla de lo aproximado.** Un valor convertido o de mercado lleva "aprox." y su fecha. Ganar o perder en una inversión se dice con palabras y en tinta: todavía no entró ni salió dinero.
+
+## Typography
+
+**Quicksand** para marca, barra superior y encabezados. **Manrope** para todo lo demás, montos incluidos. Las dos van dentro de la app para que funcione sin internet.
+
+- Los montos usan cifras tabulares de Manrope (`tnum`), para alinear decimales. Quicksand no las tiene, así que **nunca** escribe un monto.
+- Son letras variables: en Flutter el grosor se pide con el eje `wght` (`grosor()` en `lib/tema.dart`).
+- Tamaños en `sp`. Un solo monto grande por pantalla; con letra grande se reduce para caber y los botones en pareja pasan a una columna.
+
+## Layout
+
+Una columna con margen de 18dp. 22dp antes de cada sección y 8dp después. Filas de 60dp o más. Contenido de borde a borde, respetando barras del sistema y teclado. En pantallas de 600dp o más, la barra inferior pasa a lateral.
+
+Navegación: Inicio, Movimientos y Mes; Patrimonio se suma si hay metas, inversiones u otra moneda. Ajustes va en la barra superior.
+
+## Elevation & Depth
+
+Plano por defecto; la profundidad se da con tonos. Solo dos sombras: el botón Anotar y el borde superior de cada tarjeta apilada.
+
+## Shapes
+
+Controles de 12dp, tarjetas de 16dp, billete de 6dp. El vale no tiene esquinas redondas: talón de color a la izquierda, línea punteada y borde perforado a la derecha.
+
+## Components
+
+### Vale
+Un movimiento que espera respuesta. Es la única pieza con esa forma. Talón de 46dp con el icono de la categoría; monto, lugar, origen, duda si la hay, y dos acciones.
+
+### Cartera
+Tarjetas de 132dp de alto encimadas 68dp: asoman 64dp, suficiente para nombre y saldo. El efectivo va al frente y parece un billete, en mostaza claro. Medidas en `docs/mockups/plano-cuentas.html`.
+
+### Botones y fichas
+Botón de 52dp cuyo texto dice qué hará y con cuánto: "Guardar gasto de $45". Fichas de 48dp. Apagado: 38% de opacidad y la razón cerca.
+
+### Aviso con Deshacer
+`SnackBar` de 6 segundos después de guardar, borrar o decidir. Con TalkBack se queda hasta cerrarlo.
+
+### Motion
+Un solo momento con carácter: **al registrar, el talón se corta** y el vale entra a la lista mientras el saldo cuenta hasta su nuevo valor (320 ms, `Curves.easeOutCubic`). Al llegar, una vibración corta.
+- Anotar crece desde su botón: transformación de contenedor, 250 ms.
+- Elegir una cuenta la saca de la pila: 200 ms.
+- Con "Quitar animaciones" activo, todo cambia al instante.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** usar Material Symbols Rounded para iconos; el emoji de la categoría solo se guarda en la hoja.
+- **Do** dar 48dp o más a todo lo que se toca.
+- **Do** describir cada monto para TalkBack: "gasto de 45 pesos".
+- **Do** preferir Deshacer a preguntar "¿estás seguro?".
+
+### Don't:
+- **Don't** usar la forma del vale para algo que no espera respuesta.
+- **Don't** usar el primario como adorno.
+- **Don't** mostrar un estado solo con color.
+- **Don't** animar la entrada de cada pantalla.
