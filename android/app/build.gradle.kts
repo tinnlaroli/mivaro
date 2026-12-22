@@ -59,11 +59,11 @@ flutter {
 }
 
 dependencies {
-    implementation("androidx.work:work-runtime:2.10.1")
-    implementation("androidx.core:core-ktx:1.16.0")
+    implementation("androidx.work:work-runtime:2.12.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("app.cash.sqldelight:android-driver:2.4.1")
     testImplementation("junit:junit:4.13.2")
     // En la computadora: SQLite real en memoria y el JSON que en el teléfono pone Android.
     testImplementation("app.cash.sqldelight:sqlite-driver:2.4.1")
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
 }
