@@ -1,12 +1,11 @@
-"""Comprueba esquema.sql y la migración con una base en memoria: python docs/probar_esquema.py"""
-import re
+"""Comprueba Esquema.sq y la migración con una base en memoria: python docs/probar_esquema.py"""
 import sqlite3
 from pathlib import Path
 
-AQUI = Path(__file__).parent
-ESQUEMA = (AQUI / "esquema.sql").read_text(encoding="utf-8")
-PREPARAR, COPIAR = (AQUI / "migracion-1-a-2.sql").read_text(encoding="utf-8").split("\n-- PREPARAR\n")[1].split("\n-- COPIAR\n")
-KOTLIN = AQUI.parent / "android/app/src/main/kotlin/io/github/tinnlaroli/mivaro/Datos.kt"
+APP = Path(__file__).parent.parent / "android/app/src"
+ESQUEMA = (APP / "main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq").read_text(encoding="utf-8")
+PREPARAR, COPIAR = (APP / "main/resources/migracion-1-a-2.sql").read_text(encoding="utf-8").split("\n-- PREPARAR\n")[1].split("\n-- COPIAR\n")
+VERSION_1 = (APP / "test/resources/esquema-1.sql").read_text(encoding="utf-8")
 E8 = 100_000_000
 
 
@@ -98,24 +97,20 @@ print("Esquema: bien,", db.execute("SELECT COUNT(*) FROM sqlite_master WHERE typ
 
 # 6. Migración, partiendo de las tablas que crea la app 0.1
 db = abrir()
-for sql in re.findall(r"(CREATE (?:TABLE|INDEX) [^\"]+)\"", KOTLIN.read_text(encoding="utf-8")):
-    db.execute(sql)
-if db.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='det'").fetchone()[0]:
-    db.executemany("INSERT INTO mov(id,fecha,concepto,categoria,grupo,ingreso,centavos,sync,rev) VALUES(?,'2027-01-01','x',?,?,?,700,1,3)",
-                   [("a", "Envío", "", 1), ("b", "Comida", "Casa", 0), ("c", "Comida", "", 0)])
-    for i, (e, tipo, cat) in enumerate([("pendiente", "GASTO", "Comida"), ("sin_leer", "GASTO", ""), ("aprobado", "INGRESO", "Envío"), ("ignorado", "RETIRO", "")]):
-        db.execute("INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES(?,'B','t',5,?,?,'',?,'',?,?)",
-                   (str(i), tipo, 0 if e == "sin_leer" else 100, cat, int(i == 0), e))
-    db.execute("INSERT INTO regla VALUES('didi','Didi','Transporte',NULL),('pan',NULL,'Comida','Casa')")
-    db.executescript(PREPARAR + ESQUEMA + COPIAR)
-    assert db.execute("SELECT m.id,c.nombre,g.nombre,m.moneda,m.centavos,m.sync,m.rev FROM mov m JOIN categoria c ON c.id=m.categoria_id LEFT JOIN grupo g ON g.id=m.grupo_id ORDER BY m.id").fetchall() == [
-        ("a", "Envío", None, "MXN", 700, 1, 3), ("b", "Comida", "Casa", "MXN", 700, 1, 3), ("c", "Comida", None, "MXN", 700, 1, 3)]
-    assert db.execute("SELECT estado,motivo,moneda FROM aviso ORDER BY id").fetchall() == [
-        ("pendiente", None, "USD"), ("no_entendido", None, "MXN"), ("registrado", None, "MXN"), ("descartado", "sin_motivo", "MXN")]
-    assert db.execute("SELECT r.concepto,c.nombre,g.nombre FROM regla r JOIN categoria c ON c.id=r.categoria_id LEFT JOIN grupo g ON g.id=r.grupo_id ORDER BY lugar").fetchall() == [
-        ("Didi", "Transporte", None), ("pan", "Comida", "Casa")]
-    assert db.execute("SELECT COUNT(*) FROM categoria").fetchone()[0] == 3
-    assert not db.execute("PRAGMA foreign_key_check").fetchall()
-    print("Migración: bien")
-else:
-    print("Migración: no se probó, la app ya no crea la versión 1")
+db.executescript(VERSION_1)
+db.executemany("INSERT INTO mov(id,fecha,concepto,categoria,grupo,ingreso,centavos,sync,rev) VALUES(?,'2027-01-01','x',?,?,?,700,1,3)",
+               [("a", "Envío", "", 1), ("b", "Comida", "Casa", 0), ("c", "Comida", "", 0)])
+for i, (e, tipo, cat) in enumerate([("pendiente", "GASTO", "Comida"), ("sin_leer", "GASTO", ""), ("aprobado", "INGRESO", "Envío"), ("ignorado", "RETIRO", "")]):
+    db.execute("INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES(?,'B','t',5,?,?,'',?,'',?,?)",
+               (str(i), tipo, 0 if e == "sin_leer" else 100, cat, int(i == 0), e))
+db.execute("INSERT INTO regla VALUES('didi','Didi','Transporte',NULL),('pan',NULL,'Comida','Casa')")
+db.executescript(PREPARAR + ESQUEMA + COPIAR)
+assert db.execute("SELECT m.id,c.nombre,g.nombre,m.moneda,m.centavos,m.sync,m.rev FROM mov m JOIN categoria c ON c.id=m.categoria_id LEFT JOIN grupo g ON g.id=m.grupo_id ORDER BY m.id").fetchall() == [
+    ("a", "Envío", None, "MXN", 700, 1, 3), ("b", "Comida", "Casa", "MXN", 700, 1, 3), ("c", "Comida", None, "MXN", 700, 1, 3)]
+assert db.execute("SELECT estado,motivo,moneda FROM aviso ORDER BY id").fetchall() == [
+    ("pendiente", None, "USD"), ("no_entendido", None, "MXN"), ("registrado", None, "MXN"), ("descartado", "sin_motivo", "MXN")]
+assert db.execute("SELECT r.concepto,c.nombre,g.nombre FROM regla r JOIN categoria c ON c.id=r.categoria_id LEFT JOIN grupo g ON g.id=r.grupo_id ORDER BY lugar").fetchall() == [
+    ("Didi", "Transporte", None), ("pan", "Comida", "Casa")]
+assert db.execute("SELECT COUNT(*) FROM categoria").fetchone()[0] == 3
+assert not db.execute("PRAGMA foreign_key_check").fetchall()
+print("Migración: bien")

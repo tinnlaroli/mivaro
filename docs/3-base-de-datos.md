@@ -1,6 +1,6 @@
 # 3. Base de datos
 
-SQLite dentro del teléfono: 19 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [esquema.sql](esquema.sql) y el paso desde la versión actual en [migracion-1-a-2.sql](migracion-1-a-2.sql).
+SQLite dentro del teléfono: 19 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y el paso desde la versión 1 en [migracion-1-a-2.sql](../android/app/src/main/resources/migracion-1-a-2.sql).
 
 Los diagramas omiten columnas de control. `sync`, `rev` y `error` están en todas las tablas que se copian.
 
@@ -241,7 +241,7 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 - **Cada movimiento guarda su grupo.** La categoría solo lo sugiere.
 - **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
 - **La cola de subida es la propia fila** (`sync`). No hay otra tabla que pueda quedar desfasada.
-- **Al bajar la hoja se actualiza fila por fila.** Hoy se borra y se vuelve a insertar; con los enlaces eso los rompería.
+- **Al bajar la hoja se actualiza fila por fila.** Borrar todo y volver a insertarlo rompería los enlaces con los avisos.
 
 ## Lo que la base impide
 
@@ -269,4 +269,4 @@ Las preferencias (moneda principal, funciones activas, bloqueo, ocultar montos) 
 python docs/probar_esquema.py
 ```
 
-Crea la base, revisa saldos, monedas, metas, inversiones y restricciones, y migra una base hecha con las tablas de la versión actual.
+Crea la base, revisa saldos, monedas, metas, inversiones y restricciones, y migra una base hecha con las tablas de la versión 1. `LibroTest.kt` prueba lo mismo con el código de la app.

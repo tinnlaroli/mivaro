@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("app.cash.sqldelight")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -44,6 +45,15 @@ kotlin {
     }
 }
 
+// Genera una función de Kotlin por cada consulta de src/main/sqldelight y las revisa al compilar.
+sqldelight {
+    databases {
+        create("Base") {
+            packageName.set("io.github.tinnlaroli.mivaro.datos.sql")
+        }
+    }
+}
+
 flutter {
     source = "../.."
 }
@@ -51,5 +61,9 @@ flutter {
 dependencies {
     implementation("androidx.work:work-runtime:2.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
+    implementation("app.cash.sqldelight:android-driver:2.4.1")
     testImplementation("junit:junit:4.13.2")
+    // En la computadora: SQLite real en memoria y el JSON que en el teléfono pone Android.
+    testImplementation("app.cash.sqldelight:sqlite-driver:2.4.1")
+    testImplementation("org.json:json:20250517")
 }

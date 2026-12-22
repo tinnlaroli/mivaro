@@ -1,19 +1,14 @@
-package io.github.tinnlaroli.mivaro
+package io.github.tinnlaroli.mivaro.dominio.aviso.lectores
 
-enum class Tipo { GASTO, INGRESO, RETIRO }
-
-data class Aviso(
-    val tipo: Tipo,
-    val centavos: Long,
-    val lugar: String,
-    val enDolares: Boolean,
-    val categoria: String,
-    /** Dinero que solo cambia de cuenta: no es gasto ni ingreso. */
-    val entreMisCuentas: Boolean,
-)
+import io.github.tinnlaroli.mivaro.dominio.aviso.Lectura
+import io.github.tinnlaroli.mivaro.dominio.aviso.Tipo
+import io.github.tinnlaroli.mivaro.dominio.diario.CatalogoInicial
+import io.github.tinnlaroli.mivaro.dominio.dinero.DOLARES
+import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.dominio.dinero.PESOS
 
 /** Saca monto, tipo y lugar del texto de una notificación bancaria. No depende de Android. */
-object Lector {
+object LectorGeneral : Lector {
     /** Palabras completas. No usa \b porque con acentos cambia entre Android y Java. */
     private fun palabras(p: String) = Regex("(?<![\\p{L}\\d])(?:$p)(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
 
@@ -50,7 +45,9 @@ object Lector {
     ).map { Regex(it, RegexOption.IGNORE_CASE) }
     private val lugarVacio = Regex("""(?:otro banco|otra cuenta|una cuenta|tu .*|dinero|cajero.*|\$.*)""", RegexOption.IGNORE_CASE)
 
-    fun leer(texto: String, esAhorro: Boolean = false, miNombre: String = ""): Aviso? {
+    override fun acepta(app: String) = true
+
+    override fun leer(texto: String, miNombre: String): Lectura? {
         val t = texto.replace('\u00a0', ' ')
         if (rechazo.containsMatchIn(t) || anuncio.containsMatchIn(t)) return null
         val m = monto.find(t) ?: return null
@@ -66,14 +63,13 @@ object Lector {
 
         val lugar = buscarLugar(t)
         val categoria = when (tipo) {
-            Tipo.INGRESO -> Catalogo.OTRO_INGRESO
-            Tipo.RETIRO -> Catalogo.EFECTIVO
-            Tipo.GASTO -> Catalogo.adivinar(lugar.ifEmpty { t })
+            Tipo.INGRESO -> CatalogoInicial.OTRO_INGRESO
+            Tipo.RETIRO -> CatalogoInicial.EFECTIVO
+            Tipo.GASTO -> CatalogoInicial.adivinar(lugar.ifEmpty { t })
         }
-        // Lo que entra o sale de una app de ahorro casi siempre es dinero propio que cambia de lugar: se advierte.
-        val propio = esAhorro || tipo == Tipo.GASTO && esEnvio && miNombre.isNotBlank() && t.contains(miNombre.trim(), true)
+        val propio = tipo == Tipo.GASTO && esEnvio && miNombre.isNotBlank() && t.contains(miNombre.trim(), true)
         val moneda = m.groupValues[2].ifEmpty { m.value.take(3) }.uppercase()
-        return Aviso(tipo, centavos, lugar, moneda == "USD", categoria, propio)
+        return Lectura(tipo, Dinero(centavos, if (moneda == DOLARES) DOLARES else PESOS), lugar, categoria, propio)
     }
 
     fun tieneMonto(texto: String) = monto.containsMatchIn(texto)

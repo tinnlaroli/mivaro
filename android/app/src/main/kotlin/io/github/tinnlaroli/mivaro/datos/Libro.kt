@@ -1,0 +1,30 @@
+package io.github.tinnlaroli.mivaro.datos
+
+import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import io.github.tinnlaroli.mivaro.datos.sql.Base
+
+/** Base local y sus repositorios. Es la fuente de la app: la red nunca hace falta para leer ni para anotar. */
+class Libro(driver: SqlDriver) {
+    private val base = Base(driver)
+    val catalogos = Catalogos(base)
+    val movimientos = Movimientos(base, catalogos)
+    val avisos = Avisos(base, movimientos, catalogos)
+
+    companion object {
+        @Volatile private var unico: Libro? = null
+
+        /** Una sola conexión para la app, el servicio y las tareas. */
+        fun de(ctx: Context): Libro =
+            unico ?: synchronized(this) { unico ?: Libro(abrir(ctx.applicationContext)).also { unico = it } }
+
+        private fun abrir(ctx: Context) = AndroidSqliteDriver(
+            Esquema, ctx, "mivaro.db",
+            callback = object : AndroidSqliteDriver.Callback(Esquema) {
+                override fun onConfigure(db: SupportSQLiteDatabase) = db.setForeignKeyConstraintsEnabled(true)
+            },
+        )
+    }
+}

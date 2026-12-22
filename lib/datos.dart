@@ -104,23 +104,12 @@ class Estado {
         permisoAvisar = j['permisoAvisar'] as bool,
         error = j['error'] as String,
         nombre = j['nombre'] as String,
-        // Primero los de siempre y luego los que solo existan en los movimientos.
-        ingresos = _categorias(j, 'ingresos', 1),
-        egresos = _categorias(j, 'egresos', 0),
-        grupos = {
-          ...(j['grupos'] as List).cast<String>(),
-          for (final m in j['movimientos'] as List)
-            if ((m as Map)['grupo'] != '') m['grupo'] as String,
-        }.toList(),
+        ingresos = (j['ingresos'] as List).cast<String>(),
+        egresos = (j['egresos'] as List).cast<String>(),
+        grupos = (j['grupos'] as List).cast<String>(),
         grupoDe = (j['grupoDe'] as Map).cast<String, String>();
 
   bool get detecta => permisoLeer && permisoAvisar && numApps > 0;
-
-  static List<String> _categorias(Map<String, dynamic> j, String base, int ingreso) => {
-        ...(j[base] as List).cast<String>(),
-        for (final m in j['movimientos'] as List)
-          if ((m as Map)['ingreso'] == ingreso && m['categoria'] != '') m['categoria'] as String,
-      }.toList();
 
   static List<T> _lista<T>(dynamic l, T Function(Map<String, dynamic>) f) =>
       [for (final x in l as List) f(x as Map<String, dynamic>)];

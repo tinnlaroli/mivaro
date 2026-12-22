@@ -1,10 +1,11 @@
-package io.github.tinnlaroli.mivaro
+package io.github.tinnlaroli.mivaro.sistema
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
+import io.github.tinnlaroli.mivaro.MainActivity
 
 /** Botón "Anotar gasto" para el panel rápido del teléfono. */
 class Mosaico : TileService() {

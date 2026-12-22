@@ -1,0 +1,47 @@
+porEstado:
+SELECT a.id, a.app, a.texto, a.momento, a.tipo, a.moneda, a.centavos, a.lugar, c.nombre AS categoria,
+  g.nombre AS grupo, a.duda, a.estado
+FROM aviso a LEFT JOIN categoria c ON c.id = a.categoria_id LEFT JOIN grupo g ON g.id = a.grupo_id
+WHERE a.estado = ?
+ORDER BY a.momento DESC LIMIT 100;
+
+uno:
+SELECT a.id, a.app, a.texto, a.momento, a.tipo, a.moneda, a.centavos, a.lugar, c.nombre AS categoria,
+  g.nombre AS grupo, a.duda, a.estado
+FROM aviso a LEFT JOIN categoria c ON c.id = a.categoria_id LEFT JOIN grupo g ON g.id = a.grupo_id
+WHERE a.id = ?;
+
+idDe:
+SELECT id FROM aviso WHERE clave = ?;
+
+-- La misma notificación, vuelta a publicar con el mismo texto.
+yaVisto:
+SELECT COUNT(*) FROM aviso
+WHERE clave = :clave
+  OR (momento > :desde AND momento < :hasta AND texto = :texto AND clave >= :origen AND clave < :fin);
+
+mismoMonto:
+SELECT COUNT(*) FROM aviso
+WHERE centavos = :centavos AND momento > :desde AND momento < :hasta AND estado <> 'no_entendido';
+
+insertar:
+INSERT INTO aviso (clave, paquete, app, texto, momento, tipo, moneda, centavos, lugar, categoria_id, grupo_id, duda, estado)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+registrar:
+UPDATE aviso SET estado = 'registrado', motivo = NULL, decidido = :decidido, mov_id = :mov_id WHERE id = :id;
+
+descartar:
+UPDATE aviso SET estado = 'descartado', motivo = :motivo, decidido = :decidido
+WHERE id = :id AND estado IN ('pendiente', 'no_entendido');
+
+olvidarTextos:
+UPDATE aviso SET texto = NULL WHERE texto IS NOT NULL AND decidido < ?;
+
+reglaDe:
+SELECT r.concepto, c.nombre AS categoria, g.nombre AS grupo
+FROM regla r JOIN categoria c ON c.id = r.categoria_id LEFT JOIN grupo g ON g.id = r.grupo_id
+WHERE r.lugar = ?;
+
+aprender:
+INSERT OR REPLACE INTO regla (lugar, concepto, categoria_id, grupo_id) VALUES (?, ?, ?, ?);

@@ -1,0 +1,59 @@
+-- Lo que se ve en pantalla: con nombres y sin los que esperan borrarse.
+visibles:
+SELECT m.id, m.fecha, m.concepto, m.ingreso, c.nombre AS categoria, g.nombre AS grupo, m.moneda, m.centavos,
+  m.notas, m.sync, m.rev, m.error
+FROM mov m JOIN categoria c ON c.id = m.categoria_id LEFT JOIN grupo g ON g.id = m.grupo_id
+WHERE m.sync <> 2
+ORDER BY m.fecha DESC, m.rowid DESC;
+
+porSubir:
+SELECT m.id, m.fecha, m.concepto, m.ingreso, c.nombre AS categoria, g.nombre AS grupo, m.moneda, m.centavos,
+  m.notas, m.sync, m.rev, m.error
+FROM mov m JOIN categoria c ON c.id = m.categoria_id LEFT JOIN grupo g ON g.id = m.grupo_id
+WHERE m.sync <> 0
+ORDER BY m.rowid;
+
+cuantosPorSubir:
+SELECT COUNT(*) FROM mov WHERE sync <> 0;
+
+saldo:
+SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM saldo_cuenta WHERE moneda = ?;
+
+parecidos:
+SELECT COUNT(*) FROM mov WHERE centavos = :centavos AND ingreso = :ingreso AND fecha >= :desde AND sync <> 2;
+
+estadoDe:
+SELECT sync FROM mov WHERE id = ?;
+
+estados:
+SELECT id, sync FROM mov;
+
+insertar:
+INSERT INTO mov (id, fecha, concepto, ingreso, categoria_id, grupo_id, moneda, centavos, notas, sync, rev)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+cambiar:
+UPDATE mov SET fecha = :fecha, concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria_id,
+  grupo_id = :grupo_id, centavos = :centavos, notas = :notas, sync = 1, rev = rev + 1, error = ''
+WHERE id = :id;
+
+porBorrar:
+UPDATE mov SET sync = 2, rev = rev + 1, error = '' WHERE id = ?;
+
+-- Respuesta de la hoja. La revisión evita dar por subido algo que cambió durante el envío.
+subido:
+UPDATE mov SET sync = 0, error = '' WHERE id = ? AND rev = ?;
+
+borrado:
+DELETE FROM mov WHERE id = ? AND rev = ?;
+
+conError:
+UPDATE mov SET error = :error WHERE id = :id;
+
+bajar:
+UPDATE mov SET fecha = :fecha, concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria_id,
+  grupo_id = :grupo_id, centavos = :centavos, notas = :notas
+WHERE id = :id AND sync = 0;
+
+quitar:
+DELETE FROM mov WHERE id = ? AND sync = 0;

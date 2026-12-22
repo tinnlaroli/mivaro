@@ -1,9 +1,14 @@
-package io.github.tinnlaroli.mivaro
+package io.github.tinnlaroli.mivaro.sistema
 
 import android.app.Notification
 import android.content.Context
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import io.github.tinnlaroli.mivaro.datos.Ajustes
+import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.datos.Recibido
+import io.github.tinnlaroli.mivaro.dominio.aviso.lectores.LectorGeneral
+import io.github.tinnlaroli.mivaro.dominio.aviso.lectores.Lectores
 
 /** Lee solo las notificaciones de las apps de dinero elegidas en Ajustes; de las demás no lee el texto. */
 class Escucha : NotificationListenerService() {
@@ -24,7 +29,7 @@ class Escucha : NotificationListenerService() {
         val e = sbn.notification.extras
         val titulo = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val cuerpo = (e.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: e.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-        procesar(this, nombreDe(sbn.packageName), "$titulo\n$cuerpo".trim(), sbn.postTime, sbn.key)
+        procesar(this, sbn.packageName, nombreDe(sbn.packageName), "$titulo\n$cuerpo".trim(), sbn.postTime, sbn.key)
     }
 
     private fun nombreDe(paquete: String): String = try {
@@ -34,14 +39,12 @@ class Escucha : NotificationListenerService() {
     }
 
     companion object {
-        private val ahorro = Regex("finsus|cetes|supertasas", RegexOption.IGNORE_CASE)
-
-        fun procesar(ctx: Context, app: String, texto: String, momento: Long, origen: String) {
-            if (!Lector.tieneMonto(texto)) return
-            val datos = Datos.de(ctx)
-            val aviso = Lector.leer(texto, esAhorro = ahorro.containsMatchIn("$app $origen"), miNombre = Ajustes(ctx).nombre)
-            val id = datos.nuevoAviso(origen, app, texto.take(1000), momento, aviso) ?: return
-            if (aviso != null) datos.aviso(id)?.let { Avisar.preguntar(ctx, it) }
+        fun procesar(ctx: Context, paquete: String, app: String, texto: String, momento: Long, clave: String) {
+            if (!LectorGeneral.tieneMonto(texto)) return
+            val avisos = Libro.de(ctx).avisos
+            val lectura = Lectores.para("$app $paquete").leer(texto, Ajustes(ctx).nombre)
+            val id = avisos.recibir(Recibido(clave, paquete, app, texto.take(1000), momento), lectura) ?: return
+            if (lectura != null) avisos.uno(id)?.let { Avisar.preguntar(ctx, it) }
             Avisar.cambio()
         }
     }

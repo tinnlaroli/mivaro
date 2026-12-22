@@ -1,0 +1,33 @@
+categoriasActivas:
+SELECT c.nombre, c.ingreso, g.nombre AS grupo
+FROM categoria c LEFT JOIN grupo g ON g.id = c.grupo_id
+WHERE c.activa = 1 AND c.sync <> 2 AND c.nombre <> ''
+ORDER BY c.orden, c.nombre;
+
+gruposActivos:
+SELECT nombre FROM grupo WHERE activo = 1 AND sync <> 2 ORDER BY orden, nombre;
+
+idCategoria:
+SELECT id FROM categoria WHERE ingreso = ? AND nombre = ?;
+
+idGrupo:
+SELECT id FROM grupo WHERE nombre = ?;
+
+crearCategoria:
+INSERT INTO categoria (id, nombre, ingreso, grupo_id, orden, revisar) VALUES (?, ?, ?, ?, ?, ?);
+
+crearGrupo:
+INSERT INTO grupo (id, nombre, orden, revisar) VALUES (?, ?, ?, ?);
+
+-- Para completar las categorías que vienen de la versión 1, que no guardaba orden ni grupo sugerido.
+ordenarCategoria:
+UPDATE categoria SET orden = :orden, grupo_id = COALESCE(grupo_id, :grupo_id) WHERE id = :id;
+
+ordenarGrupo:
+UPDATE grupo SET orden = :orden WHERE id = :id;
+
+categoriasAlFinal:
+UPDATE categoria SET orden = 1000;
+
+gruposAlFinal:
+UPDATE grupo SET orden = 1000;

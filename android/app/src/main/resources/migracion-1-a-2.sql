@@ -1,5 +1,5 @@
 -- Pasa la base 0.1 (versión 1) a la versión 2 sin perder datos.
--- Orden, dentro de una sola transacción: PREPARAR, esquema.sql y luego COPIAR.
+-- Orden, dentro de una sola transacción: PREPARAR, Esquema.sq y luego COPIAR.
 -- La versión 1 solo manejaba pesos. Los nombres de categorías y grupos pasan a los catálogos.
 
 -- PREPARAR

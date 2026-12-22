@@ -16,4 +16,6 @@ Cada etapa termina con algo que se puede usar y comprobar. Primero lo diario; ah
 
 La etapa 1 va primero porque puede cambiar lo demás: si un banco no avisa con monto, para ese banco habría que anotar a mano.
 
-Las tablas de ahorro e inversiones se crean desde la etapa 2, aunque sus pantallas lleguen después. Así no hace falta otra migración.
+**Avance:** la etapa 2 está programada y pasa sus pruebas en la computadora; falta abrirla en un teléfono. La etapa 1 sigue pendiente.
+
+Las tablas de ahorro e inversiones ya existen desde la etapa 2, aunque sus pantallas lleguen después. Así no hace falta otra migración.

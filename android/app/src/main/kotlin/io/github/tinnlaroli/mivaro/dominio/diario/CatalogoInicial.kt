@@ -1,10 +1,10 @@
-package io.github.tinnlaroli.mivaro
+package io.github.tinnlaroli.mivaro.dominio.diario
 
 /**
- * Categorías y grupos de inicio. Las pantallas les suman los que ya existan en tus movimientos.
- * En la versión 0.2 serán catálogos editables dentro de la base.
+ * Categorías y grupos con los que empieza una base nueva, y las pistas para proponer una.
+ * Después de eso manda lo que haya en la base.
  */
-object Catalogo {
+object CatalogoInicial {
     const val SUELDO = "💼 Sueldo"
     const val VENTAS = "🛍️ Ventas"
     const val APOYO = "🎁 Regalos y apoyos"

@@ -7,8 +7,11 @@ flutter test --no-pub
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 # Evita el error "Unable to establish loopback connection" de Java en Windows.
+$temporal = 'C:\Users\Public\mivaro-tmp' # sin espacios en la ruta
+New-Item -ItemType Directory -Force $temporal | Out-Null
 $antes = $env:JAVA_TOOL_OPTIONS
-$env:JAVA_TOOL_OPTIONS = '-Djdk.net.unixdomain.tmpdir=C:\Users\Public'
+# La carpeta temporal también cambia porque SQLDelight se la pasa a su propio proceso de Java.
+$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\Public -Djava.io.tmpdir=$temporal"
 $ndk = '28.2.13676358' # la versión que pide Flutter en FlutterExtension.kt
 try {
     Set-Location android

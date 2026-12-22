@@ -1,0 +1,251 @@
+package io.github.tinnlaroli.mivaro
+
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.tinnlaroli.mivaro.datos.Esquema
+import io.github.tinnlaroli.mivaro.datos.HojaAppsScript
+import io.github.tinnlaroli.mivaro.datos.HojaRechazo
+import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.datos.Recibido
+import io.github.tinnlaroli.mivaro.datos.RespuestaHoja
+import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
+import io.github.tinnlaroli.mivaro.dominio.aviso.lectores.Lectores
+import io.github.tinnlaroli.mivaro.dominio.diario.CatalogoInicial
+import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
+import io.github.tinnlaroli.mivaro.dominio.diario.Sync
+import io.github.tinnlaroli.mivaro.dominio.dinero.DOLARES
+import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.util.Properties
+
+/** La base de verdad, en memoria: consultas, migración, avisos y la copia en la hoja. */
+class LibroTest {
+    private val db = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })
+    private val libro by lazy { Esquema.create(db); Libro(db) }
+    private val dia = 86_400_000L
+    private val hoy = System.currentTimeMillis()
+    private val fecha: LocalDate = LocalDate.now()
+
+    private fun texto(sql: String): String? =
+        db.executeQuery(null, sql, { c -> QueryResult.Value(if (c.next().value) c.getString(0) else null) }, 0).value
+
+    private fun gasto(centavos: Long = 8500, categoria: String = CatalogoInicial.COMIDA, id: String = "", grupo: String = "") =
+        Movimiento(id, fecha, "Tacos", categoria, false, Dinero(centavos), grupo = grupo)
+
+    private fun avisar(texto: String, momento: Long = hoy, clave: String = "n", app: String = "Banco"): Long? =
+        libro.avisos.recibir(Recibido(clave, "com.banco", app, texto, momento), Lectores.para(app).leer(texto))
+
+    private fun hoja(vararg m: Movimiento, hechos: Set<String> = emptySet(), errores: Map<String, String> = emptyMap()) =
+        RespuestaHoja(hechos, errores, m.toList())
+
+    // ---------- movimientos ----------
+
+    @Test fun guardarEditarYBorrar() {
+        val m = libro.movimientos
+        val sueldo = m.guardar(gasto(500000, CatalogoInicial.SUELDO).copy(ingreso = true))
+        val id = m.guardar(gasto().copy(concepto = "  "))
+        assertEquals(Dinero(491500), m.saldo())
+        assertEquals("Sin concepto", m.todos().first { it.id == id }.concepto)
+        m.guardar(gasto(10000, id = id, grupo = "Fiesta"))
+        val editado = m.todos().first { it.id == id }
+        assertEquals(listOf(10000L, "Fiesta", 2L), listOf(editado.monto.centavos, editado.grupo, editado.rev))
+        m.borrar(sueldo)
+        assertEquals(Dinero(-10000), m.saldo())
+        assertEquals(1, m.todos().size)
+        assertEquals("lo borrado también se sube", 2L, m.cuantosPorSubir())
+        assertThrows(IllegalArgumentException::class.java) { m.guardar(gasto(0)) }
+    }
+
+    @Test fun saldoSinMovimientos() = assertEquals(Dinero(0), libro.movimientos.saldo())
+
+    @Test fun ordenDelMasNuevoAlMasViejo() {
+        val ids = listOf(0L, 5L, 0L).map { libro.movimientos.guardar(gasto().copy(fecha = fecha.minusDays(it))) }
+        assertEquals(listOf(ids[2], ids[0], ids[1]), libro.movimientos.todos().map { it.id })
+    }
+
+    @Test fun categoriaNuevaQuedaDisponible() {
+        assertEquals(CatalogoInicial.egresos, libro.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
+        assertEquals(CatalogoInicial.grupos, libro.catalogos.grupos())
+        repeat(2) { libro.movimientos.guardar(gasto(categoria = "Mascotas")) }
+        assertEquals(1, libro.catalogos.categorias().count { it.nombre == "Mascotas" })
+        assertEquals("0", texto("SELECT revisar FROM categoria WHERE nombre='Mascotas'"))
+    }
+
+    @Test fun noSumaMonedasDistintas() {
+        assertThrows(IllegalArgumentException::class.java) { Dinero(1) + Dinero(1, DOLARES) }
+        assertEquals(Dinero(3), Dinero(1) + Dinero(2))
+    }
+
+    // ---------- avisos ----------
+
+    @Test fun registrarUnaSolaVez() {
+        val id = avisar("Compraste con tarjeta $85.00\nComercio: DIDI RIDES")!!
+        val a = libro.avisos.en(EstadoAviso.PENDIENTE).single()
+        assertEquals(listOf("DIDI RIDES", CatalogoInicial.TRANSPORTE, "🚕 Salidas y transporte", ""), listOf(a.lugar, a.categoria, a.grupo, a.duda))
+        assertTrue(libro.avisos.registrar(id))
+        assertFalse(libro.avisos.registrar(id))
+        libro.avisos.descartar(id)
+        assertEquals(EstadoAviso.REGISTRADO, libro.avisos.uno(id)!!.estado)
+        val m = libro.movimientos.todos().single()
+        assertEquals(listOf("DIDI RIDES", "Detectado de Banco", Dinero(8500)), listOf(m.concepto, m.notas, m.monto))
+        assertEquals(m.id, texto("SELECT mov_id FROM aviso"))
+        libro.movimientos.guardar(m.copy(concepto = "Taxi"))
+        assertEquals("editar no rompe el enlace", m.id, texto("SELECT mov_id FROM aviso"))
+    }
+
+    @Test fun mismaNotificacionNoSeRepite() {
+        val t = "Pagaste $120 en Tacos El Güero"
+        assertNotNull(avisar(t))
+        assertNull(avisar(t))
+        assertNull("actualizada un minuto después", avisar(t, hoy + 60_000))
+        val otra = avisar(t, hoy + 60_000, clave = "otra")!!
+        assertEquals("Puede estar repetido: hay otro por el mismo monto", libro.avisos.uno(otra)!!.duda)
+        assertEquals("", libro.avisos.uno(avisar(t, hoy + 3 * dia)!!)!!.duda)
+    }
+
+    @Test fun repetidoDeAlgoYaAnotado() {
+        libro.movimientos.guardar(gasto(12000))
+        assertTrue(libro.avisos.uno(avisar("Pagaste $120 en Tacos")!!)!!.duda.startsWith("Puede estar repetido"))
+        assertEquals("", libro.avisos.uno(avisar("Recibiste de otro banco $120", clave = "b", momento = hoy + 2 * 3_600_000)!!)!!.duda)
+    }
+
+    @Test fun dolaresPidenElMontoEnPesos() {
+        val id = avisar("Has pagado $20.49 USD a Hostinger")!!
+        assertTrue(libro.avisos.uno(id)!!.enDolares)
+        assertFalse(libro.avisos.registrar(id))
+        assertTrue(libro.avisos.registrar(id, gasto(37000)))
+        assertEquals(Dinero(-37000), libro.movimientos.saldo())
+    }
+
+    @Test fun recuerdaLaCorreccion() {
+        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        libro.avisos.registrar(id, gasto(12000, "Antojos", grupo = "Fiesta").copy(concepto = "Cena"))
+        val a = libro.avisos.uno(avisar("Pagaste $90 en TACOS EL GÜERO".replace("Ü", "ü"), clave = "b")!!)!!
+        assertEquals(listOf("Cena", "Antojos", "Fiesta"), listOf(a.lugar, a.categoria, a.grupo))
+    }
+
+    @Test fun ingresoRetiroYAhorro() {
+        libro.avisos.registrar(avisar("Recibiste de otro banco $2,000")!!)
+        val retiro = avisar("Retiraste en cajero $500", clave = "r")!!
+        assertTrue(libro.avisos.uno(retiro)!!.duda.startsWith("Es retiro"))
+        libro.avisos.registrar(retiro)
+        assertEquals(Dinero(150000), libro.movimientos.saldo())
+        assertEquals(listOf("Retiro de efectivo", "Movimiento de Banco"), libro.movimientos.todos().map { it.concepto })
+        assertTrue(libro.avisos.uno(avisar("Transferencia enviada por $1,300", clave = "f", app = "Finsus")!!)!!.duda.startsWith("Parece un pase"))
+    }
+
+    @Test fun loNoEntendidoSeMuestraYSePuedeAnotar() {
+        val id = avisar("Tu saldo es $900")!!
+        assertEquals(id, libro.avisos.en(EstadoAviso.NO_ENTENDIDO).single().id)
+        assertFalse(libro.avisos.registrar(id))
+        libro.avisos.descartar(id)
+        assertEquals("sin_motivo", texto("SELECT motivo FROM aviso"))
+        assertTrue(libro.avisos.registrar(id, gasto()))
+    }
+
+    @Test fun elTextoSeOlvidaALos90Dias() {
+        val decidido = avisar("Pagaste $120 en Tacos", hoy - dia)!!
+        val pendiente = avisar("Pagaste $130 en Tacos", hoy - dia, clave = "b")!!
+        libro.avisos.descartar(decidido)
+        avisar("Pagaste $1 en Tacos", hoy + 89 * dia, clave = "c")
+        assertFalse(libro.avisos.uno(decidido)!!.texto.isEmpty())
+        avisar("Pagaste $2 en Tacos", hoy + 91 * dia, clave = "d")
+        assertEquals("", libro.avisos.uno(decidido)!!.texto)
+        assertFalse(libro.avisos.uno(pendiente)!!.texto.isEmpty())
+    }
+
+    // ---------- hoja ----------
+
+    @Test fun subirYBajar() {
+        val m = libro.movimientos
+        val aviso = avisar("Pagaste $120 en Tacos El Güero")!!
+        libro.avisos.registrar(aviso)
+        val a = m.todos().single().id
+        val b = m.guardar(gasto(200))
+        val c = m.guardar(gasto(300))
+        m.borrar(c)
+        val enviados = m.porSubir()
+        m.guardar(gasto(999, id = b)) // cambia mientras viajaba
+        m.aplicar(
+            enviados,
+            hoja(gasto(12000, "Comda", a), gasto(200, id = b), gasto(400, id = "nuevo", grupo = "Casa"), hechos = setOf(a, b, c)),
+        )
+        val quedan = m.todos().associateBy { it.id }
+        assertEquals(setOf(a, b, "nuevo"), quedan.keys)
+        assertEquals("gana lo cambiado aquí", listOf(999L, Sync.SUBIR), quedan[b]!!.let { listOf(it.monto.centavos, it.sync) })
+        assertEquals("Comda", quedan[a]!!.categoria)
+        assertEquals("1", texto("SELECT revisar FROM categoria WHERE nombre='Comda'"))
+        assertEquals("bajar no rompe el enlace", a, texto("SELECT mov_id FROM aviso"))
+        assertEquals(listOf(b), m.porSubir().map { it.id })
+        m.aplicar(emptyList(), hoja())
+        assertEquals("lo quitado en la hoja se quita aquí, salvo lo que falta subir", listOf(b), m.todos().map { it.id })
+        assertEquals("la decisión se conserva", EstadoAviso.REGISTRADO, libro.avisos.uno(aviso)!!.estado)
+    }
+
+    @Test fun elErrorQuedaEnSuMovimiento() {
+        val m = libro.movimientos
+        val id = m.guardar(gasto())
+        m.aplicar(m.porSubir(), hoja(errores = mapOf(id to "La pestaña está llena")))
+        assertEquals(listOf("La pestaña está llena", Sync.SUBIR), m.todos().single().let { listOf(it.error, it.sync) })
+    }
+
+    @Test fun contratoConLaHoja() {
+        val c = HojaAppsScript.escribir("k", listOf(gasto(id = "a").copy(sync = Sync.BORRAR))).getJSONArray("cambios").getJSONObject(0)
+        assertEquals(setOf("id", "borrar", "fecha", "concepto", "categoria", "grupo", "ingreso", "centavos", "notas"), c.keys().asSequence().toSet())
+        assertTrue(c.getBoolean("borrar"))
+        val r = HojaAppsScript.leer(JSONObject("""{"ok":true,"hechos":["a"],"errores":{"b":"causa"},"movimientos":[
+            {"id":"x","fecha":"2027-01-15","concepto":"Taxi","categoria":"T","ingreso":false,"centavos":8500,"notas":"","grupo":"","cuenta":""}]}"""))
+        assertEquals(setOf("a"), r.hechos)
+        assertEquals(mapOf("b" to "causa"), r.errores)
+        assertEquals(Sync.LISTO, r.movimientos.single().sync)
+        assertThrows(HojaRechazo::class.java) { HojaAppsScript.leer(JSONObject("""{"ok":false,"error":"clave"}""")) }
+    }
+
+    @Test fun contratoConLasPantallas() {
+        libro.movimientos.guardar(movimientoDe(JSONObject(
+            """{"id":"","fecha":"2027-01-15","concepto":"Pan","categoria":"🍗 Comida","ingreso":false,"centavos":500,"notas":"","grupo":""}""")))
+        val m = libro.movimientos.todos().single().aJson()
+        assertEquals(setOf("id", "fecha", "concepto", "categoria", "ingreso", "centavos", "notas", "grupo", "sync", "error"), m.keys().asSequence().toSet())
+        assertEquals(listOf<Any>(0, 1, 500L), listOf(m["ingreso"], m["sync"], m["centavos"]))
+        val a = libro.avisos.uno(avisar("Has pagado $20.49 USD a Hostinger")!!)!!.aJson()
+        assertEquals(listOf<Any>("GASTO", 1, 2049L), listOf(a["tipo"], a["dolares"], a["centavos"]))
+        assertEquals(
+            setOf("id", "app", "texto", "momento", "tipo", "centavos", "lugar", "categoria", "grupo", "dolares", "aviso"), a.keys().asSequence().toSet())
+    }
+
+    // ---------- migración ----------
+
+    @Test fun migraLaVersion1() {
+        val v1 = LibroTest::class.java.getResource("/esquema-1.sql")!!.readText().lines().filterNot { it.startsWith("--") }.joinToString("\n")
+        (v1.split(';') + listOf(
+            "INSERT INTO mov VALUES('a','2026-12-01','Nómina','💼 Sueldo',1,500000,'nota','',0,4,'')",
+            "INSERT INTO mov VALUES('b','2026-12-02','Tacos','🍗 Comida',0,12000,'','Fiesta',1,2,'falló')",
+            "INSERT INTO mov VALUES('c','2026-12-03','Croquetas','Mascotas',0,3000,'','',2,1,'')",
+            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('k','B','t',5,'GASTO',100,'X','🍗 Comida','',1,'pendiente')",
+            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('l','B','t',6,'RETIRO',100,'','💸 Efectivo','',0,'ignorado')",
+            "INSERT INTO regla VALUES('tacos el güero','Cena','🍗 Comida','Fiesta')",
+        )).filter { it.isNotBlank() }.forEach { db.execute(null, it, 0) }
+        Esquema.migrate(db, 1, Esquema.version)
+        val l = Libro(db)
+        assertEquals(Dinero(488000), l.movimientos.saldo())
+        val b = l.movimientos.todos().first { it.id == "b" }
+        assertEquals(listOf("🍗 Comida", "Fiesta", Sync.SUBIR, 2L, "falló"), listOf(b.categoria, b.grupo, b.sync, b.rev, b.error))
+        assertEquals("lo borrado sin subir se conserva", 2L, l.movimientos.cuantosPorSubir())
+        assertTrue(l.avisos.en(EstadoAviso.PENDIENTE).single().enDolares)
+        assertEquals(CatalogoInicial.egresos + "Mascotas", l.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
+        assertEquals("🛒 Casa y comida", l.catalogos.categorias().first { it.nombre == "🍗 Comida" }.grupo)
+        val t = "Pagaste $90 en Tacos El Güero"
+        val id = l.avisos.recibir(Recibido("n", "p", "Banco", t, hoy), Lectores.para("Banco").leer(t))!!
+        assertEquals("Cena", l.avisos.uno(id)!!.lugar)
+        assertNull(texto("SELECT 1 FROM sqlite_master WHERE substr(name, -3) = '_v1'"))
+        assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+}

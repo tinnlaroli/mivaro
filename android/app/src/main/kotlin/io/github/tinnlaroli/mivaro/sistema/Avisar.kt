@@ -1,4 +1,4 @@
-package io.github.tinnlaroli.mivaro
+package io.github.tinnlaroli.mivaro.sistema
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -11,7 +11,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import org.json.JSONObject
+import io.github.tinnlaroli.mivaro.MainActivity
+import io.github.tinnlaroli.mivaro.R
+import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
+import io.github.tinnlaroli.mivaro.dominio.aviso.Tipo
+import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
 import java.util.Locale
 
 /** Notificación propia que pide aprobar cada movimiento detectado. */
@@ -24,35 +29,31 @@ object Avisar {
     @Volatile var alCambiar: (() -> Unit)? = null
     fun cambio() { alCambiar?.invoke() }
 
-    private fun pesos(centavos: Long): String = String.format(Locale.US, "$%,.2f", centavos / 100.0)
+    private fun pesos(d: Dinero): String = String.format(Locale.US, "$%,.2f", d.centavos / 100.0)
 
-    fun preguntar(ctx: Context, d: JSONObject) {
-        val id = d.getLong("id")
-        val que = when (d.getString("tipo")) {
-            Tipo.INGRESO.name -> "ingreso"
-            Tipo.RETIRO.name -> "retiro"
-            else -> "gasto"
+    fun preguntar(ctx: Context, a: Aviso) {
+        val que = when (a.tipo) {
+            Tipo.INGRESO -> "ingreso"
+            Tipo.RETIRO -> "retiro"
+            Tipo.GASTO -> "gasto"
         }
-        val dolares = d.getInt("dolares") == 1
-        val detalle = listOf(d.getString("lugar"), d.getString("categoria"), d.getString("app"))
-            .filter { it.isNotEmpty() }.joinToString(" · ")
-        val aviso = d.getString("aviso")
+        val detalle = listOf(a.lugar, a.categoria, a.app).filter { it.isNotEmpty() }.joinToString(" · ")
         val b = base(ctx)
-            .setContentTitle("¿Registrar $que de ${pesos(d.getLong("centavos"))}${if (dolares) " USD" else ""}?")
+            .setContentTitle("¿Registrar $que de ${pesos(a.monto)}${if (a.enDolares) " USD" else ""}?")
             .setContentText(detalle)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(if (aviso.isEmpty()) detalle else "$detalle\n⚠️ $aviso"))
-            .setContentIntent(editar(ctx, id))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (a.duda.isEmpty()) detalle else "$detalle\n⚠️ ${a.duda}"))
+            .setContentIntent(editar(ctx, a.id))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         // En dólares no se puede registrar directo: falta el monto en pesos.
-        if (!dolares) b.addAction(0, "Registrar", accion(ctx, REGISTRAR, id))
-        b.addAction(0, "Editar", editar(ctx, id)).addAction(0, "Ignorar", accion(ctx, IGNORAR, id))
-        mostrar(ctx, id, b)
+        if (!a.enDolares) b.addAction(0, "Registrar", accion(ctx, REGISTRAR, a.id))
+        b.addAction(0, "Editar", editar(ctx, a.id)).addAction(0, "Ignorar", accion(ctx, IGNORAR, a.id))
+        mostrar(ctx, a.id, b)
     }
 
-    fun registrado(ctx: Context, id: Long, d: JSONObject) = mostrar(
-        ctx, id,
-        base(ctx).setContentTitle("Registrado: ${pesos(d.getLong("centavos"))}")
-            .setContentText("Quedan ${pesos(Datos.de(ctx).saldo())}")
+    fun registrado(ctx: Context, a: Aviso) = mostrar(
+        ctx, a.id,
+        base(ctx).setContentTitle("Registrado: ${pesos(a.monto)}")
+            .setContentText("Quedan ${pesos(Libro.de(ctx).movimientos.saldo())}")
             .setSilent(true).setTimeoutAfter(6000),
     )
 
@@ -95,16 +96,16 @@ object Avisar {
 class Respuesta : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         val id = i.getLongExtra("aviso", -1)
-        val datos = Datos.de(ctx)
-        val d = datos.aviso(id) ?: return
+        val avisos = Libro.de(ctx).avisos
+        val a = avisos.uno(id) ?: return
         Avisar.quitar(ctx, id)
         if (i.action == Avisar.REGISTRAR) {
-            if (datos.aprobar(id)) {
-                Avisar.registrado(ctx, id, d)
+            if (avisos.registrar(id)) {
+                Avisar.registrado(ctx, a)
                 Sincronizar.pedirla(ctx)
             }
         } else {
-            datos.ignorar(id)
+            avisos.descartar(id)
         }
         Avisar.cambio()
     }

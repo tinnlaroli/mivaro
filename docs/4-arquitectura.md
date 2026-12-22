@@ -40,7 +40,7 @@ flowchart TB
 
 ## Carpetas
 
-Reparte lo que hoy está en 9 archivos de Kotlin y 4 de Flutter.
+Es el destino. En Kotlin ya existen `dominio/`, `datos/` y `sistema/` con lo que la app hace hoy; lo demás llega con su etapa. Flutter sigue en 5 archivos.
 
 ```text
 android/.../mivaro/
@@ -50,9 +50,10 @@ android/.../mivaro/
     ahorro/    Meta, Limite, Fijo
     inversion/ Activo, Operacion, CostoPromedio
     aviso/     Aviso, Decision, Dudas, lectores/ (uno por banco)
-  datos/     *.sq, Repositorio*, HojaRemota, precios/, Respaldo, Preferencias
+  datos/     Libro, Movimientos, Avisos, Catalogos, HojaRemota, precios/, Respaldo, Preferencias
   sistema/   Escucha, Notificador, Respuesta, Sincronizar, ActualizarPrecios, Recordar, Mosaico, Candado
   Puente.kt  MainActivity.kt
+android/app/src/main/sqldelight/   Esquema.sq y las consultas
 lib/
   tema/      colores, letra y movimiento de DESIGN.md
   datos/     puente y modelos
@@ -66,25 +67,25 @@ lib/
 
 | Patrón | Dónde | Qué resuelve | Hoy |
 |---|---|---|---|
-| **Capas** | Presentación, dominio, datos | Cambiar una pantalla o la hoja sin tocar las reglas | Parcial: `Datos.kt` mezcla reglas y SQL |
+| **Capas** | Presentación, dominio, datos | Cambiar una pantalla o la hoja sin tocar las reglas | Hecho en Kotlin |
 | **MVVM** | Un `ChangeNotifier` por pantalla | Probar la lógica de la pantalla sin dibujarla | Falta: todo vive en los `State` |
 | **Observador** | Base → puente → pantallas | Un gasto aprobado desde la notificación aparece solo | Hecho con `Avisar.alCambiar` |
-| **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Falta: una clase para todo |
-| **Fachada** | `Puente` | Una sola entrada para Flutter, con pocas acciones claras | Parcial: está dentro de `MainActivity` |
-| **Estrategia** | `LectorAhorro`, `LectorGeneral` y uno por banco si hace falta | Agregar un banco sin tocar a los demás | Falta: todo está en un `Lector` |
+| **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Hechos los tres que se usan: `Movimientos`, `Avisos` y `Catalogos` |
+| **Fachada** | `Puente` | Una sola entrada para Flutter, con pocas acciones claras | Hecho |
+| **Estrategia** | `LectorAhorro`, `LectorGeneral` y uno por banco si hace falta | Agregar un banco sin tocar a los demás | Hecho |
 | **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Falta |
-| **Objeto de valor** | `Dinero(centavos, moneda)`, `Cantidad` | Sumar pesos con dólares no compila o falla de inmediato | Falta: hoy es un entero suelto |
-| **Cadena de reglas** | `Dudas`: pase, dólares, repetido, retiro | Orden claro de advertencias; cada una se prueba sola | Parcial: un `when` |
+| **Objeto de valor** | `Dinero(centavos, moneda)`, `Cantidad` | Sumar pesos con dólares no compila o falla de inmediato | Hecho `Dinero`; falta `Cantidad` |
+| **Cadena de reglas** | `Dudas`: pase, dólares, repetido, retiro | Orden claro de advertencias; cada una se prueba sola | Hecho |
 | **Comando con deshacer** | `Decision`: aplicar y revertir | Deshacer retira justo lo que se creó | Falta |
-| **Máquina de estados** | Estados de `aviso` | Solo se permiten cambios válidos; tocar dos veces no duplica | Parcial: dos comprobaciones |
+| **Máquina de estados** | Estados de `aviso` | Solo se permiten cambios válidos; tocar dos veces no duplica | Parcial: falta el camino de regreso, para deshacer |
 | **Bandeja de salida** | Columnas `sync` y `rev` | Nada se pierde sin internet | Hecho |
 | **Operación idempotente** | `id` único en la hoja | Reintentar no duplica | Hecho |
-| **Adaptador** | `HojaRemota` | Aísla el formato de Apps Script y permite una hoja falsa en pruebas | Falta |
-| **Instancia única** | `Base` | Una sola conexión a SQLite para app, servicio y tareas | Hecho |
+| **Adaptador** | `HojaRemota` | Aísla el formato de Apps Script y permite una hoja falsa en pruebas | Hecho |
+| **Instancia única** | `Libro` | Una sola conexión a SQLite para app, servicio y tareas | Hecho |
 
 **Lo que no se usará:** BLoC, inyección con Hilt, Room, módulos de Gradle separados ni guardar cada evento. Agregan más piezas de las que quitan. Las dependencias se pasan por constructor.
 
-**Cambio por el nuevo tamaño:** con 19 tablas ya no conviene escribir las consultas a mano. Se usará **SQLDelight**: el esquema sigue siendo SQL, con sus `CHECK` y llaves compuestas, y cada consulta se revisa al compilar. Room no permite declarar `CHECK`.
+**Cambio por el nuevo tamaño:** con 19 tablas ya no conviene escribir las consultas a mano. Se usa **SQLDelight**: el esquema sigue siendo SQL, con sus `CHECK` y llaves compuestas, y cada consulta se revisa al compilar. Room no permite declarar `CHECK`.
 
 ## Precios y tipos de cambio
 
