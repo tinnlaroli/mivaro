@@ -18,6 +18,12 @@ jobs:
           if git grep -nIE 'macros/s/AKfy[A-Za-z0-9_-]+|[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|yahoo|icloud)\.|docs\.google\.com/spreadsheets/d/|BEGIN [A-Z ]*PRIVATE KEY' -- ':!.github/workflows/pruebas.yml'; then
             echo "Hay datos que no deben publicarse"; exit 1
           fi
+      - name: Buscar emojis
+        run: |
+          if git grep -nIP '[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}]'; then
+            echo "MiVaro usa iconos de Phosphor, no emojis"; exit 1
+          fi
+        env: { LC_ALL: C.UTF-8 }
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 30

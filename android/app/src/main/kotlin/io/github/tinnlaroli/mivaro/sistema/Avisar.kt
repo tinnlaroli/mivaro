@@ -41,7 +41,7 @@ object Avisar {
         val b = base(ctx)
             .setContentTitle("¿Registrar $que de ${pesos(a.monto)}${if (a.enDolares) " USD" else ""}?")
             .setContentText(detalle)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(if (a.duda.isEmpty()) detalle else "$detalle\n⚠️ ${a.duda}"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (a.duda.isEmpty()) detalle else "$detalle\n${a.duda}"))
             .setContentIntent(editar(ctx, a.id))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         // En dólares no se puede registrar directo: falta el monto en pesos.

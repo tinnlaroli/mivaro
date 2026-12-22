@@ -152,12 +152,13 @@ Un solo momento con carácter: **al registrar, el talón se corta** y el vale en
 ## Do's and Don'ts
 
 ### Do:
-- **Do** usar Material Symbols Rounded para iconos; el emoji de la categoría solo se guarda en la hoja.
+- **Do** usar solo Phosphor Fill para iconos, desde `lib/iconos.dart`. El de cada categoría se guarda aparte de su nombre.
 - **Do** dar 48dp o más a todo lo que se toca.
 - **Do** describir cada monto para TalkBack: "gasto de 45 pesos".
 - **Do** preferir Deshacer a preguntar "¿estás seguro?".
 
 ### Don't:
+- **Don't** usar emojis: ni en pantallas, ni en notificaciones, ni en capturas. La hoja puede tener los suyos.
 - **Don't** usar la forma del vale para algo que no espera respuesta.
 - **Don't** usar el primario como adorno.
 - **Don't** mostrar un estado solo con color.

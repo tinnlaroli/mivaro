@@ -102,6 +102,8 @@ En `B4` va el saldo con el que empieza el mes y en `F4` con el que termina.
 
 **El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
 
+La app no usa emojis, pero si las categorías de tu hoja los tienen, los respeta. Si ya habías pegado el script, reemplázalo por el actual y vuelve a implementarlo.
+
 </details>
 
 <details>
@@ -127,4 +129,4 @@ python docs/probar_esquema.py
 
 ## Licencia
 
-[GPL-3.0](LICENSE): puedes usarla, cambiarla y compartirla; si distribuyes una versión cambiada, publica su código. Las letras Quicksand y Manrope usan la [SIL Open Font License](assets/fuentes/).
+[GPL-3.0](LICENSE): puedes usarla, cambiarla y compartirla; si distribuyes una versión cambiada, publica su código. Las letras Quicksand y Manrope usan la SIL Open Font License, y los iconos de [Phosphor](https://phosphoricons.com), la MIT. Sus textos están en [`assets/fuentes`](assets/fuentes/).

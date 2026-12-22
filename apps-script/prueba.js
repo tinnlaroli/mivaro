@@ -6,6 +6,7 @@ const vm = require('vm');
 class Hoja {
   constructor(nombre, filas = []) {
     this.nombre = nombre;
+    this.listas = {};
     this.c = Array.from({ length: 300 }, () => Array(10).fill(''));
     filas.forEach((f, i) => f.forEach((v, j) => { this.c[6 + i][j] = v; }));
   }
@@ -32,6 +33,7 @@ class Hoja {
     if (typeof f === 'string') { c = f.charCodeAt(0) - 64; f = Number(f.slice(1)); }
     const h = this;
     return {
+      getDataValidation: () => h.listas[c] ? { getCriteriaValues: () => [h.listas[c]] } : null,
       getValues: () => h.c.slice(f - 1, f - 1 + n).map(x => x.slice(c - 1, c - 1 + m)),
       setValues(v) {
         assert.strictEqual(v.length, n);
@@ -55,10 +57,10 @@ const dia = s => new Date(s + 'T00:00:00');
 const ss = {
   hojas: [
     new Hoja('Resumen'),
-    new Hoja('Noviembre', [[dia('2026-11-02'), 'Pollo', '🍗 Comida', '', 100, '', '', '']]),
+    new Hoja('Noviembre', [[dia('2026-11-02'), 'Pollo', '\u{1F357} Comida', '', 100, '', '', '']]),
     new Hoja('Diciembre', [
-      [dia('2026-12-01'), 'Sueldo', '💼 Sueldo', 500, '', '', '', ''],
-      [dia('2026-12-10'), 'Taxi', '🚌 Transporte y viajes', '', 50.5, '', '', ''],
+      [dia('2026-12-01'), 'Sueldo', '\u{1F4BC} Sueldo', 500, '', '', '', ''],
+      [dia('2026-12-10'), 'Taxi', '\u{1F68C} Transporte y viajes', '', 50.5, '', '', ''],
     ]),
   ],
   getName: () => 'Mis cuentas',
@@ -85,7 +87,7 @@ const ctx = vm.createContext({
 vm.runInContext(fs.readFileSync(__dirname + '/Codigo.gs', 'utf8'), ctx);
 const enviar = (cambios, clave = 'secreta', extras) =>
   JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify({ clave, cambios, extras }) } }));
-const mov = (o) => ({ borrar: false, fecha: '2026-12-05', concepto: 'Pan', categoria: '🍗 Comida', ingreso: false, centavos: 4550, notas: '', grupo: '', ...o });
+const mov = (o) => ({ borrar: false, fecha: '2026-12-05', concepto: 'Pan', categoria: '\u{1F357} Comida', ingreso: false, centavos: 4550, notas: '', grupo: '', ...o });
 const conceptos = r => r.movimientos.map(m => m.concepto).join();
 
 assert.strictEqual(enviar([], 'mala').ok, false);
@@ -127,6 +129,14 @@ r = enviar([mov({ id: 'e', concepto: 'Desde Android', fecha: '2026-12-20' })]);
 assert.strictEqual(cuentaDe(r, 'e'), 'Efectivo', 'Android no borra la cuenta');
 r = enviar([{ id: 'd', borrar: true }]);
 assert.strictEqual(cuentaDe(r, 'e'), 'Efectivo', 'al subir filas la cuenta va con su movimiento');
+
+// La app no usa emojis, pero respeta los de la hoja.
+const categoriaDe = (resp, id) => resp.movimientos.find(m => m.id === id).categoria;
+r = enviar([mov({ id: 'f', categoria: 'Comida' }), mov({ id: 'g', categoria: 'Mascotas' })]);
+assert.strictEqual(categoriaDe(r, 'f'), '\u{1F357} Comida', 'como en las demás filas');
+assert.strictEqual(categoriaDe(r, 'g'), 'Mascotas');
+ss.getSheetByName('Diciembre').listas[3] = ['\u{1F48A} Salud'];
+assert.strictEqual(categoriaDe(enviar([mov({ id: 'g', categoria: 'Salud' })]), 'g'), '\u{1F48A} Salud', 'como en la lista desplegable');
 
 const extra = (id, datos = { x: 1 }) => ({ id, tipo: 'cuenta', datos });
 r = enviar([], undefined, [extra('Banco'), extra('Efectivo')]);

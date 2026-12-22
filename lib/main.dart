@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'ajustes.dart';
 import 'anotar.dart';
 import 'datos.dart';
+import 'iconos.dart';
 import 'tema.dart';
 
 void main() => runApp(const App());
@@ -123,11 +124,11 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
         title: const Text('MiVaro'),
-        actions: [IconButton(onPressed: abrirAjustes, icon: const Icon(Icons.settings_outlined), tooltip: 'Ajustes')],
+        actions: [IconButton(onPressed: abrirAjustes, icon: const Icon(Iconos.ajustes), tooltip: 'Ajustes')],
       ),
       floatingActionButton: e == null
           ? null
-          : FloatingActionButton.extended(onPressed: anotar, icon: const Icon(Icons.add), label: const Text('Anotar')),
+          : FloatingActionButton.extended(onPressed: anotar, icon: const Icon(Iconos.agregar), label: const Text('Anotar')),
       body: falla != null
           ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(falla!, textAlign: TextAlign.center)))
           : e == null
@@ -155,7 +156,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
           child: Text(diaBonito(m.fecha), style: Theme.of(context).textTheme.labelLarge),
         ));
       }
-      filas.add(_fila(m));
+      filas.add(_fila(e, m));
     }
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -163,13 +164,13 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
       children: [
         _saldo(e),
         if (!e.detecta)
-          _nota(Icons.notifications_off_outlined, 'Falta activar la detección de gastos', 'Activar', abrirAjustes),
+          _nota(Iconos.sinAvisos, 'Falta activar la detección de gastos', 'Activar', abrirAjustes),
         if (!e.conectado)
-          _nota(Icons.table_chart_outlined, 'Falta conectar la hoja de Google', 'Conectar', abrirAjustes),
+          _nota(Iconos.hoja, 'Falta conectar la hoja de Google', 'Conectar', abrirAjustes),
         if (e.pendientes.isNotEmpty) _titulo('Por aprobar (${e.pendientes.length})'),
-        for (final d in e.pendientes) _pendiente(d),
+        for (final d in e.pendientes) _pendiente(e, d),
         if (e.sinLeer.isNotEmpty) _sinLeer(e),
-        _resumenMes(delMes),
+        _resumenMes(e, delMes),
         if (delMes.isEmpty)
           const Padding(padding: EdgeInsets.all(24), child: Text('No hay movimientos en este mes.', textAlign: TextAlign.center)),
         ...filas,
@@ -191,11 +192,11 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
   Widget _saldo(Estado e) {
     final t = Theme.of(context);
     final (icono, texto) = switch (e) {
-      Estado(conectado: false) => (Icons.phone_android, 'Guardado en el teléfono'),
-      Estado(:final error) when error.isNotEmpty => (Icons.cloud_off, error),
-      Estado(porSubir: 1) => (Icons.cloud_upload_outlined, '1 movimiento por subir a la hoja'),
-      Estado(:final porSubir) when porSubir > 0 => (Icons.cloud_upload_outlined, '$porSubir movimientos por subir a la hoja'),
-      _ => (Icons.cloud_done_outlined, 'Al día con la hoja'),
+      Estado(conectado: false) => (Iconos.telefono, 'Guardado en el teléfono'),
+      Estado(:final error) when error.isNotEmpty => (Iconos.nubeFalla, error),
+      Estado(porSubir: 1) => (Iconos.nubeSubir, '1 movimiento por subir a la hoja'),
+      Estado(:final porSubir) when porSubir > 0 => (Iconos.nubeSubir, '$porSubir movimientos por subir a la hoja'),
+      _ => (Iconos.nubeLista, 'Al día con la hoja'),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -217,7 +218,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
     );
   }
 
-  Widget _pendiente(Detectado d) {
+  Widget _pendiente(Estado e, Detectado d) {
     final t = Theme.of(context);
     return Card.filled(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -231,7 +232,18 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
               child: Text('${d.ingreso ? '+' : ''}${pesos(d.centavos)}${d.dolares ? ' USD' : ''}', style: t.textTheme.titleMedium!.monto),
             ),
           ]),
-          Text('${d.categoria} · ${d.app} · ${diaBonito(iso(d.momento))}', style: t.textTheme.bodySmall),
+          Row(children: [
+            if (d.categoria.isNotEmpty) ...[
+              Icon(Iconos.de(e.iconos[d.categoria]), size: 16, color: t.colorScheme.primary),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
+              child: Text(
+                [d.categoria, d.app, diaBonito(iso(d.momento))].where((s) => s.isNotEmpty).join(' · '),
+                style: t.textTheme.bodySmall,
+              ),
+            ),
+          ]),
           if (d.aviso.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -251,9 +263,8 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
     );
   }
 
-  Widget _sinLeer(Estado e) => ExpansionTile(
-        title: Text('Avisos con monto que no entendí (${e.sinLeer.length})'),
-        shape: const Border(),
+  Widget _sinLeer(Estado e) => Plegable(
+        titulo: Text('Avisos con monto que no entendí (${e.sinLeer.length})'),
         children: [
           for (final d in e.sinLeer)
             ListTile(
@@ -261,7 +272,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
               subtitle: Text('${d.app} · ${diaBonito(iso(d.momento))}'),
               onTap: () => anotar(aviso: d),
               trailing: IconButton(
-                icon: const Icon(Icons.close),
+                icon: const Icon(Iconos.cerrar),
                 tooltip: 'Ignorar',
                 onPressed: () => hacer(() => Nativo.ignorar(d.id), 'Ignorado'),
               ),
@@ -269,7 +280,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
         ],
       );
 
-  Widget _resumenMes(List<Mov> l) {
+  Widget _resumenMes(Estado e, List<Mov> l) {
     final t = Theme.of(context);
     int suma(Iterable<Mov> x) => x.fold(0, (a, m) => a + m.centavos);
     final gastos = l.where((m) => !m.ingreso);
@@ -284,7 +295,7 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
       Row(children: [
         IconButton(
           onPressed: () => setState(() => mes = DateTime(mes.year, mes.month - 1)),
-          icon: const Icon(Icons.chevron_left),
+          icon: const Icon(Iconos.izquierda),
           tooltip: 'Mes anterior',
         ),
         Expanded(
@@ -296,29 +307,42 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
         ),
         IconButton(
           onPressed: () => setState(() => mes = DateTime(mes.year, mes.month + 1)),
-          icon: const Icon(Icons.chevron_right),
+          icon: const Icon(Iconos.derecha),
           tooltip: 'Mes siguiente',
         ),
       ]),
-      ExpansionTile(
-        shape: const Border(),
-        title: Text('Gastado ${pesos(suma(gastos))}', style: t.textTheme.titleMedium!.monto),
-        subtitle: Text('Entró ${pesos(suma(l.where((m) => m.ingreso)))}'),
+      Plegable(
+        titulo: Text('Gastado ${pesos(suma(gastos))}', style: t.textTheme.titleMedium!.monto),
+        detalle: Text('Entró ${pesos(suma(l.where((m) => m.ingreso)))}'),
         children: [
-          for (final c in orden) ListTile(dense: true, title: Text(c.key), trailing: Text(pesos(c.value), style: t.textTheme.bodyMedium!.monto)),
+          for (final c in orden) 
+            ListTile(
+              dense: true,
+              leading: _icono(e, c.key),
+              title: Text(c.key),
+              trailing: Text(pesos(c.value), style: t.textTheme.bodyMedium!.monto)),
         ],
       ),
     ]);
   }
 
-  Widget _fila(Mov m) {
+  Widget _icono(Estado e, String categoria) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: c.primary.withValues(alpha: .14), shape: BoxShape.circle),
+      child: Icon(Iconos.de(e.iconos[categoria]), size: 22, color: c.primary),
+    );
+  }
+
+  Widget _fila(Estado e, Mov m) {
     final t = Theme.of(context);
-    final (icono, categoria) = partir(m.categoria);
     return ListTile(
-      leading: Text(icono, style: const TextStyle(fontSize: 24)),
+      leading: _icono(e, m.categoria),
       title: Text(m.concepto),
       subtitle: Text(
-        m.error.isNotEmpty ? 'No se subió: ${m.error}' : '$categoria${m.porSubir ? ' · por subir' : ''}',
+        m.error.isNotEmpty ? 'No se subió: ${m.error}' : '${m.categoria}${m.porSubir ? ' · por subir' : ''}',
         style: m.error.isNotEmpty ? TextStyle(color: t.colorScheme.error) : null,
       ),
       trailing: Text(
@@ -328,4 +352,29 @@ class _InicioState extends State<Inicio> with WidgetsBindingObserver {
       onTap: () => anotar(mov: m),
     );
   }
+}
+
+/// Lista que se abre y se cierra, con la flecha del paquete de iconos.
+class Plegable extends StatefulWidget {
+  final Widget titulo;
+  final Widget? detalle;
+  final List<Widget> children;
+  const Plegable({super.key, required this.titulo, this.detalle, required this.children});
+
+  @override
+  State<Plegable> createState() => _PlegableState();
+}
+
+class _PlegableState extends State<Plegable> {
+  bool abierto = false;
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+        shape: const Border(),
+        title: widget.titulo,
+        subtitle: widget.detalle,
+        trailing: Icon(abierto ? Iconos.arriba : Iconos.abajo),
+        onExpansionChanged: (a) => setState(() => abierto = a),
+        children: widget.children,
+      );
 }

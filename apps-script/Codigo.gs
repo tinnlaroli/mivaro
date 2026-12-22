@@ -174,16 +174,36 @@ function guardar(ss, c) {
     if (fila > ULTIMA) throw new Error('La pestaña "' + h.getName() + '" ya está llena');
   }
   const monto = c.centavos / 100;
+  const categoria = comoEnHoja(ss, h, fila, 3, c.categoria), grupo = comoEnHoja(ss, h, fila, 8, c.grupo);
   const fecha = Utilities.parseDate(c.fecha, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
-  h.getRange(fila, 1, 1, 5).setValues([[fecha, texto(c.concepto), c.categoria, c.ingreso ? monto : '', c.ingreso ? '' : monto]]);
+  h.getRange(fila, 1, 1, 5).setValues([[fecha, texto(c.concepto), categoria, c.ingreso ? monto : '', c.ingreso ? '' : monto]]);
   h.getRange(fila, 6).setFormula(
     '=IF(AND(D' + fila + '="",E' + fila + '=""),"",$B$4+SUM(D$7:D' + fila + ')-SUM(E$7:E' + fila + '))');
-  h.getRange(fila, 7, 1, 4).setValues([[texto(c.notas), c.grupo || '', c.id, texto(cuenta)]]);
+  h.getRange(fila, 7, 1, 4).setValues([[texto(c.notas), grupo, c.id, texto(cuenta)]]);
   if (cuenta) h.getRange(PRIMERA - 1, COL_CUENTA).setValue('Cuenta');
   h.getRange(PRIMERA - 1, COL_ID).setValue('ID app');
   h.hideColumns(COL_ID);
   if (previo && !mismaHoja) quitarFila(previo.h, previo.fila);
   ordenar(h);
+}
+
+/**
+ * La app manda los nombres sin emojis. Si la hoja ya usa ese nombre con emoji, en su lista desplegable
+ * o en otra fila, se escribe igual para que las sumas por categoría sigan cuadrando.
+ */
+function comoEnHoja(ss, h, fila, col, nombre) {
+  const limpio = sinEmoji(nombre);
+  if (!limpio) return '';
+  const regla = h.getRange(fila, col).getDataValidation();
+  const lista = regla ? regla.getCriteriaValues()[0] : null;
+  const permitidos = Array.isArray(lista) ? lista : lista && lista.getValues ? lista.getValues().flat() : [];
+  const usados = hojasMes(ss).flatMap(x => filas(x).map(f => f.v[col - 1]));
+  return [...permitidos, ...usados].map(String).find(v => sinEmoji(v) === limpio) || nombre;
+}
+
+function sinEmoji(s) {
+  return String(s || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{E0020}-\u{E007F}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+    .replace(/\s+/g, ' ').trim();
 }
 
 /** Ordena por fecha solo si hace falta, para que el total que queda tenga sentido. */

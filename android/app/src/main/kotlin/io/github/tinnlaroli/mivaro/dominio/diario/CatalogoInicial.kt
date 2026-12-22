@@ -5,32 +5,43 @@ package io.github.tinnlaroli.mivaro.dominio.diario
  * Después de eso manda lo que haya en la base.
  */
 object CatalogoInicial {
-    const val SUELDO = "💼 Sueldo"
-    const val VENTAS = "🛍️ Ventas"
-    const val APOYO = "🎁 Regalos y apoyos"
-    const val RENDIMIENTOS = "📈 Rendimientos"
-    const val OTRO_INGRESO = "💵 Otros ingresos"
+    const val SUELDO = "Sueldo"
+    const val VENTAS = "Ventas"
+    const val APOYO = "Regalos y apoyos"
+    const val RENDIMIENTOS = "Rendimientos"
+    const val OTRO_INGRESO = "Otros ingresos"
 
-    const val COMIDA = "🍗 Comida"
-    const val TRANSPORTE = "🚌 Transporte y viajes"
-    const val CASA = "🏡 Casa y servicios"
-    const val SALDO = "📱 Saldo y recargas"
-    const val SALUD = "💊 Salud"
-    const val ESCUELA = "🎓 Escuela y trámites"
-    const val REPARACION = "🔧 Reparación y tecnología"
-    const val PERSONAL = "🎉 Personal y salidas"
-    const val EFECTIVO = "💸 Efectivo"
+    const val COMIDA = "Comida"
+    const val TRANSPORTE = "Transporte y viajes"
+    const val CASA = "Casa y servicios"
+    const val SALDO = "Saldo y recargas"
+    const val SALUD = "Salud"
+    const val ESCUELA = "Escuela y trámites"
+    const val REPARACION = "Reparación y tecnología"
+    const val PERSONAL = "Personal y salidas"
+    const val EFECTIVO = "Efectivo"
 
     val ingresos = listOf(SUELDO, VENTAS, APOYO, RENDIMIENTOS, OTRO_INGRESO)
     val egresos = listOf(COMIDA, TRANSPORTE, CASA, SALDO, SALUD, ESCUELA, REPARACION, PERSONAL, EFECTIVO)
-    val grupos = listOf("🛒 Casa y comida", "🚕 Salidas y transporte", "🎒 Escuela", "💊 Salud", "📦 Otros")
+    val grupos = listOf("Casa y comida", "Salidas y transporte", "Escuela", "Salud", "Otros")
+
+    /** Nombres de Phosphor; el dibujo de cada uno está en lib/iconos.dart. */
+    val iconos = mapOf(
+        SUELDO to "briefcase", VENTAS to "storefront", APOYO to "gift", RENDIMIENTOS to "trend-up", OTRO_INGRESO to "coins",
+        COMIDA to "fork-knife", TRANSPORTE to "bus", CASA to "house-line", SALDO to "device-mobile", SALUD to "pill",
+        ESCUELA to "graduation-cap", REPARACION to "wrench", PERSONAL to "confetti", EFECTIVO to "money",
+    )
+    val iconosGrupo = mapOf(
+        "Casa y comida" to "shopping-cart", "Salidas y transporte" to "taxi", "Escuela" to "backpack",
+        "Salud" to "pill", "Otros" to "package",
+    )
 
     fun grupoPara(categoria: String): String = when (categoria) {
-        COMIDA, CASA -> "🛒 Casa y comida"
-        TRANSPORTE, PERSONAL -> "🚕 Salidas y transporte"
-        ESCUELA -> "🎒 Escuela"
-        SALUD -> "💊 Salud"
-        in egresos -> "📦 Otros"
+        COMIDA, CASA -> "Casa y comida"
+        TRANSPORTE, PERSONAL -> "Salidas y transporte"
+        ESCUELA -> "Escuela"
+        SALUD -> "Salud"
+        in egresos -> "Otros"
         else -> ""
     }
 

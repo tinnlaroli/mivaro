@@ -89,7 +89,8 @@ class Estado {
   final bool conectado, permisoLeer, permisoAvisar;
   final String error, nombre;
   final List<String> ingresos, egresos, grupos;
-  final Map<String, String> grupoDe;
+  /// [iconos] y [iconosGrupo]: nombre visible → nombre del icono, ver iconos.dart.
+  final Map<String, String> grupoDe, iconos, iconosGrupo;
 
   Estado(Map<String, dynamic> j)
       : movimientos = _lista(j['movimientos'], Mov.deJson),
@@ -107,7 +108,9 @@ class Estado {
         ingresos = (j['ingresos'] as List).cast<String>(),
         egresos = (j['egresos'] as List).cast<String>(),
         grupos = (j['grupos'] as List).cast<String>(),
-        grupoDe = (j['grupoDe'] as Map).cast<String, String>();
+        grupoDe = (j['grupoDe'] as Map).cast<String, String>(),
+        iconos = (j['iconos'] as Map).cast<String, String>(),
+        iconosGrupo = (j['iconosGrupo'] as Map).cast<String, String>();
 
   bool get detecta => permisoLeer && permisoAvisar && numApps > 0;
 
@@ -145,10 +148,4 @@ String diaBonito(String fecha, {DateTime? hoy}) {
   if (fecha == iso(DateTime(h.year, h.month, h.day - 1))) return 'Ayer';
   final dia = _dias[d.weekday - 1];
   return '${dia[0].toUpperCase()}${dia.substring(1)} ${d.day} de ${meses[d.month - 1]}${d.year == h.year ? '' : ' de ${d.year}'}';
-}
-
-/// "🍗 Comida" → ("🍗", "Comida")
-(String, String) partir(String categoria) {
-  final i = categoria.indexOf(' ');
-  return i <= 0 ? ('•', categoria) : (categoria.substring(0, i), categoria.substring(i + 1));
 }
