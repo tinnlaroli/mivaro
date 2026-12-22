@@ -1,7 +1,6 @@
 // Dibuja las pantallas reales con datos inventados y las guarda en docs/capturas:
 //   flutter test --update-goldens tool/capturas.dart
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,9 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/main.dart';
 import 'package:mivaro/tema.dart';
-
-/// Letra con emojis a color. Cambia la ruta si no usas Windows.
-const _emojis = r'C:\Windows\Fonts\seguiemj.ttf';
 
 void main() {
   String dia(int atras) => iso(DateTime.now().subtract(Duration(days: atras)));
@@ -24,31 +20,36 @@ void main() {
 
   final estado = {
     'movimientos': [
-      mov(0, 'Tortillas y verdura', '🍗 Comida', 12000),
-      mov(0, 'Taxi', '🚌 Transporte y viajes', 6500),
-      mov(1, 'Recarga', '📱 Saldo y recargas', 5000),
-      mov(1, 'Sueldo', '💼 Sueldo', 650000, ingreso: 1),
-      mov(2, 'Farmacia', '💊 Salud', 18450),
+      mov(0, 'Tortillas y verdura', 'Comida', 12000),
+      mov(0, 'Taxi', 'Transporte y viajes', 6500),
+      mov(1, 'Recarga', 'Saldo y recargas', 5000),
+      mov(1, 'Sueldo', 'Sueldo', 650000, ingreso: 1),
+      mov(2, 'Farmacia', 'Salud', 18450),
     ],
     'pendientes': [
       {
         'id': 1, 'app': 'Banco', 'texto': '', 'momento': DateTime.now().millisecondsSinceEpoch, 'tipo': 'GASTO',
-        'centavos': 8500, 'lugar': 'Didi', 'categoria': '🚌 Transporte y viajes', 'grupo': '', 'dolares': 0, 'aviso': '',
+        'centavos': 8500, 'lugar': 'Didi', 'categoria': 'Transporte y viajes', 'grupo': '', 'dolares': 0, 'aviso': '',
       },
     ],
     'sinLeer': <Object>[], 'saldo': 432000, 'porSubir': 0, 'numApps': 2, 'ultimaSync': 1, 'conectado': true,
     'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
-    'ingresos': ['💼 Sueldo', '🛍️ Ventas'],
+    'ingresos': ['Sueldo', 'Ventas'],
     'egresos': [
-      '🍗 Comida', '🚌 Transporte y viajes', '🏡 Casa y servicios', '📱 Saldo y recargas', '💊 Salud',
-      '🎓 Escuela y trámites', '🔧 Reparación y tecnología', '🎉 Personal y salidas', '💸 Efectivo',
+      'Comida', 'Transporte y viajes', 'Casa y servicios', 'Saldo y recargas', 'Salud',
+      'Escuela y trámites', 'Reparación y tecnología', 'Personal y salidas', 'Efectivo',
     ],
-    'grupos': ['🛒 Casa y comida', '🚕 Salidas y transporte'],
-    'grupoDe': {'🍗 Comida': '🛒 Casa y comida'},
+    'grupos': ['Casa y comida', 'Salidas y transporte'],
+    'grupoDe': {'Comida': 'Casa y comida'},
+    'iconos': {
+      'Comida': 'fork-knife', 'Transporte y viajes': 'bus', 'Casa y servicios': 'house-line', 'Saldo y recargas': 'device-mobile',
+      'Salud': 'pill', 'Escuela y trámites': 'graduation-cap', 'Reparación y tecnología': 'wrench',
+      'Personal y salidas': 'confetti', 'Efectivo': 'money', 'Sueldo': 'briefcase', 'Ventas': 'storefront',
+    },
+    'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
   };
 
   setUpAll(() async {
-    Future<ByteData> archivo(String ruta) async => ByteData.sublistView(await File(ruta).readAsBytes());
     for (final f in jsonDecode(await rootBundle.loadString('FontManifest.json')) as List) {
       final letra = FontLoader((f as Map)['family'] as String);
       for (final a in f['fonts'] as List) {
@@ -56,7 +57,6 @@ void main() {
       }
       await letra.load();
     }
-    await (FontLoader('Emojis')..addFont(archivo(_emojis))).load();
   });
 
   Future<void> abrir(WidgetTester t, Brightness b) async {
@@ -68,11 +68,9 @@ void main() {
       const MethodChannel('mivaro'),
       (c) async => c.method == 'estado' ? jsonEncode(estado) : null,
     );
-    final base = tema(b);
-    final letra = base.textTheme.apply(fontFamilyFallback: ['Emojis']);
     await t.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: base.copyWith(textTheme: letra),
+      theme: tema(b),
       locale: const Locale('es', 'MX'),
       supportedLocales: const [Locale('es', 'MX')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -106,7 +104,7 @@ void main() {
     await t.tap(find.text('Anotar'));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('monto')), '45');
-    await t.tap(find.text('🍗 Comida').last);
+    await t.tap(find.text('Comida').last);
     FocusManager.instance.primaryFocus?.unfocus();
     await t.pumpAndSettle();
     await guardar(t, 'anotar');

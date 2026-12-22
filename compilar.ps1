@@ -15,7 +15,7 @@ $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\Users\Public -Djava.io.
 $ndk = '28.2.13676358' # la versión que pide Flutter en FlutterExtension.kt
 try {
     Set-Location android
-    .\gradlew.bat :app:testDebugUnitTest :app:assembleRelease '-Ptarget-platform=android-arm64' `
+    .\gradlew.bat :app:testDebugUnitTest :app:assembleRelease '-Ptarget-platform=android-arm64' '-Ptree-shake-icons=true' `
         "-Pflutter.androidSdkRoot=$env:ANDROID_HOME" "-Pflutter.installedNdkVersions=$ndk" --console=plain
     $codigo = $LASTEXITCODE
 } finally {

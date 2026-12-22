@@ -112,7 +112,7 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
   "clave": "…",
   "cambios": [
     { "id": "uuid", "borrar": false, "fecha": "2027-01-15", "concepto": "Taxi",
-      "categoria": "🚌 Transporte y viajes", "grupo": "🚕 Salidas y transporte",
+      "categoria": "Transporte y viajes", "grupo": "Salidas y transporte",
       "ingreso": false, "centavos": 8500, "notas": "", "cuenta": "Efectivo" }
   ],
   "extras": [

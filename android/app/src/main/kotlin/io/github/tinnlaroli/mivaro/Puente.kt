@@ -62,6 +62,7 @@ class Puente(private val actividad: MainActivity) {
 
     private fun estado(): JSONObject {
         val categorias = libro.catalogos.categorias()
+        val grupos = libro.catalogos.grupos()
         fun nombres(ingreso: Boolean) = JSONArray(categorias.filter { it.ingreso == ingreso }.map { it.nombre })
         fun avisos(e: EstadoAviso) = JSONArray(libro.avisos.en(e).map { it.aJson() })
         return JSONObject()
@@ -73,8 +74,10 @@ class Puente(private val actividad: MainActivity) {
             .put("nombre", ajustes.nombre).put("numApps", ajustes.apps.size)
             .put("permisoLeer", actividad.packageName in NotificationManagerCompat.getEnabledListenerPackages(actividad))
             .put("permisoAvisar", NotificationManagerCompat.from(actividad).areNotificationsEnabled())
-            .put("ingresos", nombres(true)).put("egresos", nombres(false)).put("grupos", JSONArray(libro.catalogos.grupos()))
+            .put("ingresos", nombres(true)).put("egresos", nombres(false)).put("grupos", JSONArray(grupos.map { it.nombre }))
             .put("grupoDe", JSONObject(categorias.associate { it.nombre to it.grupo }))
+            .put("iconos", JSONObject(categorias.associate { it.nombre to it.icono }))
+            .put("iconosGrupo", JSONObject(grupos.associate { it.nombre to it.icono }))
     }
 
     private fun subir(): Any? {

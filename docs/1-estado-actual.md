@@ -9,7 +9,7 @@ Hay una versión 0.1.0 que compila y genera instalador. **Nunca se ha usado en u
 | Pantallas (Flutter) | Saldo, pendientes, movimientos por mes, formulario y ajustes | `lib/` |
 | Detector (Kotlin) | Lee avisos de las apps elegidas y saca monto, tipo y lugar | `Escucha.kt`, `dominio/aviso/lectores/` |
 | Aprobación | Notificación con Registrar, Editar e Ignorar | `Avisar.kt` |
-| Datos | Base SQLite versión 2 en el teléfono; recuerda correcciones por comercio y migra la versión 1 | `datos/`, `sqldelight/` |
+| Datos | Base SQLite versión 3 en el teléfono; recuerda correcciones por comercio y migra las versiones 1 y 2 | `datos/`, `sqldelight/` |
 | Sincronización | Sube cambios y baja la hoja cuando hay internet | `Sincronizar.kt`, `apps-script/Codigo.gs` |
 | Acceso rápido | Botón en el panel rápido y al dejar presionado el icono | `Mosaico.kt` |
 

@@ -13,6 +13,7 @@ import io.github.tinnlaroli.mivaro.dominio.aviso.lectores.Lectores
 import io.github.tinnlaroli.mivaro.dominio.diario.CatalogoInicial
 import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
 import io.github.tinnlaroli.mivaro.dominio.diario.Sync
+import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 import io.github.tinnlaroli.mivaro.dominio.dinero.DOLARES
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
 import org.json.JSONObject
@@ -73,7 +74,8 @@ class LibroTest {
 
     @Test fun categoriaNuevaQuedaDisponible() {
         assertEquals(CatalogoInicial.egresos, libro.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
-        assertEquals(CatalogoInicial.grupos, libro.catalogos.grupos())
+        assertEquals(CatalogoInicial.grupos, libro.catalogos.grupos().map { it.nombre })
+        assertTrue((libro.catalogos.categorias().map { it.icono } + libro.catalogos.grupos().map { it.icono }).none { it.isEmpty() })
         repeat(2) { libro.movimientos.guardar(gasto(categoria = "Mascotas")) }
         assertEquals(1, libro.catalogos.categorias().count { it.nombre == "Mascotas" })
         assertEquals("0", texto("SELECT revisar FROM categoria WHERE nombre='Mascotas'"))
@@ -89,7 +91,7 @@ class LibroTest {
     @Test fun registrarUnaSolaVez() {
         val id = avisar("Compraste con tarjeta $85.00\nComercio: DIDI RIDES")!!
         val a = libro.avisos.en(EstadoAviso.PENDIENTE).single()
-        assertEquals(listOf("DIDI RIDES", CatalogoInicial.TRANSPORTE, "🚕 Salidas y transporte", ""), listOf(a.lugar, a.categoria, a.grupo, a.duda))
+        assertEquals(listOf("DIDI RIDES", CatalogoInicial.TRANSPORTE, "Salidas y transporte", ""), listOf(a.lugar, a.categoria, a.grupo, a.duda))
         assertTrue(libro.avisos.registrar(id))
         assertFalse(libro.avisos.registrar(id))
         libro.avisos.descartar(id)
@@ -211,7 +213,7 @@ class LibroTest {
 
     @Test fun contratoConLasPantallas() {
         libro.movimientos.guardar(movimientoDe(JSONObject(
-            """{"id":"","fecha":"2027-01-15","concepto":"Pan","categoria":"🍗 Comida","ingreso":false,"centavos":500,"notas":"","grupo":""}""")))
+            """{"id":"","fecha":"2027-01-15","concepto":"Pan","categoria":"Comida","ingreso":false,"centavos":500,"notas":"","grupo":""}""")))
         val m = libro.movimientos.todos().single().aJson()
         assertEquals(setOf("id", "fecha", "concepto", "categoria", "ingreso", "centavos", "notas", "grupo", "sync", "error"), m.keys().asSequence().toSet())
         assertEquals(listOf<Any>(0, 1, 500L), listOf(m["ingreso"], m["sync"], m["centavos"]))
@@ -226,26 +228,58 @@ class LibroTest {
     @Test fun migraLaVersion1() {
         val v1 = LibroTest::class.java.getResource("/esquema-1.sql")!!.readText().lines().filterNot { it.startsWith("--") }.joinToString("\n")
         (v1.split(';') + listOf(
-            "INSERT INTO mov VALUES('a','2026-12-01','Nómina','💼 Sueldo',1,500000,'nota','',0,4,'')",
-            "INSERT INTO mov VALUES('b','2026-12-02','Tacos','🍗 Comida',0,12000,'','Fiesta',1,2,'falló')",
+            "INSERT INTO mov VALUES('a','2026-12-01','Nómina','\uD83D\uDCBC Sueldo',1,500000,'nota','',0,4,'')",
+            "INSERT INTO mov VALUES('b','2026-12-02','Tacos','\uD83C\uDF57 Comida',0,12000,'','Fiesta',1,2,'falló')",
             "INSERT INTO mov VALUES('c','2026-12-03','Croquetas','Mascotas',0,3000,'','',2,1,'')",
-            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('k','B','t',5,'GASTO',100,'X','🍗 Comida','',1,'pendiente')",
-            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('l','B','t',6,'RETIRO',100,'','💸 Efectivo','',0,'ignorado')",
-            "INSERT INTO regla VALUES('tacos el güero','Cena','🍗 Comida','Fiesta')",
+            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('k','B','t',5,'GASTO',100,'X','\uD83C\uDF57 Comida','',1,'pendiente')",
+            "INSERT INTO det(clave,app,texto,momento,tipo,centavos,lugar,categoria,grupo,dolares,estado) VALUES('l','B','t',6,'RETIRO',100,'','\uD83D\uDCB8 Efectivo','',0,'ignorado')",
+            "INSERT INTO regla VALUES('tacos el güero','Cena','\uD83C\uDF57 Comida','Fiesta')",
         )).filter { it.isNotBlank() }.forEach { db.execute(null, it, 0) }
         Esquema.migrate(db, 1, Esquema.version)
         val l = Libro(db)
         assertEquals(Dinero(488000), l.movimientos.saldo())
         val b = l.movimientos.todos().first { it.id == "b" }
-        assertEquals(listOf("🍗 Comida", "Fiesta", Sync.SUBIR, 2L, "falló"), listOf(b.categoria, b.grupo, b.sync, b.rev, b.error))
+        assertEquals(listOf("Comida", "Fiesta", Sync.SUBIR, 2L, "falló"), listOf(b.categoria, b.grupo, b.sync, b.rev, b.error))
         assertEquals("lo borrado sin subir se conserva", 2L, l.movimientos.cuantosPorSubir())
         assertTrue(l.avisos.en(EstadoAviso.PENDIENTE).single().enDolares)
         assertEquals(CatalogoInicial.egresos + "Mascotas", l.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
-        assertEquals("🛒 Casa y comida", l.catalogos.categorias().first { it.nombre == "🍗 Comida" }.grupo)
+        val comida = l.catalogos.categorias().first { it.nombre == "Comida" }
+        assertEquals(listOf("Casa y comida", "fork-knife"), listOf(comida.grupo, comida.icono))
         val t = "Pagaste $90 en Tacos El Güero"
         val id = l.avisos.recibir(Recibido("n", "p", "Banco", t, hoy), Lectores.para("Banco").leer(t))!!
         assertEquals("Cena", l.avisos.uno(id)!!.lugar)
         assertNull(texto("SELECT 1 FROM sqlite_master WHERE substr(name, -3) = '_v1'"))
         assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+
+    @Test fun laVersion3SeparaElEmojiSinPerderNada() {
+        val tacos = libro.movimientos.guardar(gasto())
+        val perro = libro.movimientos.guardar(gasto(300, "Mascotas"))
+        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        // Como quedaba en la versión 2: el emoji dentro del nombre y sin icono.
+        listOf(
+            "UPDATE categoria SET icono = ''", "UPDATE grupo SET icono = ''",
+            "UPDATE categoria SET nombre = '\uD83C\uDF57 Comida' WHERE nombre = 'Comida'",
+            "UPDATE grupo SET nombre = '\uD83D\uDED2 Casa y comida' WHERE nombre = 'Casa y comida'",
+            "INSERT INTO categoria (id, nombre, ingreso) VALUES ('doble', '\uD83D\uDC36 Mascotas', 0)",
+            "INSERT INTO limite (id, categoria_id, moneda, centavos) SELECT 'l' || id, id, 'MXN', 100 FROM categoria WHERE nombre LIKE '%Mascotas'",
+        ).forEach { db.execute(null, it, 0) }
+        db.execute(null, "UPDATE mov SET categoria_id = 'doble' WHERE id = '$perro'", 0)
+        Esquema.migrate(db, 2, Esquema.version)
+        val porId = libro.movimientos.todos().associate { it.id to it.categoria }
+        assertEquals(mapOf(tacos to "Comida", perro to "Mascotas"), porId)
+        assertEquals("Casa y comida", libro.catalogos.categorias().first { it.nombre == "Comida" }.grupo)
+        assertEquals(CatalogoInicial.egresos + "Mascotas", libro.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
+        assertEquals("1", texto("SELECT COUNT(*) FROM limite"))
+        assertTrue(libro.avisos.registrar(id))
+        assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+
+    @Test fun laHojaPuedeSeguirConEmojis() {
+        val antes = libro.catalogos.categorias().size
+        libro.movimientos.aplicar(emptyList(), hoja(gasto(categoria = "\uD83C\uDF57 Comida", id = "x", grupo = "\uD83D\uDED2 Casa y comida")))
+        assertEquals(listOf("Comida", "Casa y comida"), libro.movimientos.todos().single().let { listOf(it.categoria, it.grupo) })
+        assertEquals("no se repite la categoría", antes, libro.catalogos.categorias().size)
+        assertEquals(listOf("Regalos", "Café & más", "\uD83C\uDF81"), listOf("\uD83C\uDF81 Regalos", "Café & más", "\uD83C\uDF81").map(::sinEmoji))
     }
 }

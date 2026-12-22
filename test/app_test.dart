@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mivaro/datos.dart';
+import 'package:mivaro/iconos.dart';
 import 'package:mivaro/main.dart';
 
 void main() {
@@ -12,22 +14,24 @@ void main() {
   Map<String, dynamic> estado() => {
         'movimientos': [
           {
-            'id': 'a', 'fecha': iso(DateTime.now()), 'concepto': 'Pollo', 'categoria': '🍗 Comida', 'ingreso': 0,
+            'id': 'a', 'fecha': iso(DateTime.now()), 'concepto': 'Pollo', 'categoria': 'Comida', 'ingreso': 0,
             'centavos': 12050, 'notas': '', 'grupo': 'Casa y comida', 'sync': 1, 'error': '',
           },
         ],
         'pendientes': [
           {
             'id': 7, 'app': 'Banco', 'texto': 'Compraste…', 'momento': DateTime.now().millisecondsSinceEpoch,
-            'tipo': 'GASTO', 'centavos': 8500, 'lugar': 'DIDI', 'categoria': '🚌 Transporte y viajes',
+            'tipo': 'GASTO', 'centavos': 8500, 'lugar': 'DIDI', 'categoria': 'Transporte y viajes',
             'grupo': 'Salidas y transporte', 'dolares': 0, 'aviso': '',
           },
         ],
         'sinLeer': [], 'saldo': 900000, 'porSubir': 1, 'numApps': 1, 'ultimaSync': 0,
         'conectado': true, 'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
-        'ingresos': ['💼 Sueldo'], 'egresos': ['🍗 Comida', '🚌 Transporte y viajes'],
+        'ingresos': ['Sueldo'], 'egresos': ['Comida', 'Transporte y viajes'],
         'grupos': ['Casa y comida', 'Salidas y transporte'],
-        'grupoDe': {'🍗 Comida': 'Casa y comida', '🚌 Transporte y viajes': 'Salidas y transporte', '💼 Sueldo': ''},
+        'grupoDe': {'Comida': 'Casa y comida', 'Transporte y viajes': 'Salidas y transporte', 'Sueldo': ''},
+        'iconos': {'Comida': 'fork-knife', 'Transporte y viajes': 'bus', 'Sueldo': 'briefcase'},
+        'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
       };
 
   setUp(() {
@@ -50,6 +54,13 @@ void main() {
     }
   });
 
+  test('cada icono del catálogo inicial existe en las pantallas', () {
+    final kt = File('android/app/src/main/kotlin/io/github/tinnlaroli/mivaro/dominio/diario/CatalogoInicial.kt').readAsStringSync();
+    final nombres = RegExp(r'to "([a-z-]+)"').allMatches(kt).map((m) => m[1]).toSet();
+    expect(nombres, isNotEmpty);
+    expect(nombres.difference(Iconos.porNombre.keys.toSet()), isEmpty);
+  });
+
   testWidgets('anotar un gasto con monto y categoría', (t) async {
     await t.pumpWidget(const App());
     await t.pumpAndSettle();
@@ -60,7 +71,7 @@ void main() {
     await t.pump();
     expect(llamadas.where((c) => c.method == 'guardar'), isEmpty);
     await t.enterText(find.byKey(const Key('monto')), '45.5');
-    await t.tap(find.text('🍗 Comida'));
+    await t.tap(find.widgetWithText(ChoiceChip, 'Comida'));
     await t.pumpAndSettle();
     await t.tap(find.text('Guardar'));
     await t.pumpAndSettle();

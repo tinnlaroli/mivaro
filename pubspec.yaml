@@ -19,7 +19,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Licencia SIL OFL 1.1: ver los archivos -OFL.txt junto a cada letra.
+  # Licencias junto a cada archivo: SIL OFL 1.1 las letras y MIT los iconos.
   fonts:
     - family: Quicksand
       fonts:
@@ -27,3 +27,6 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fuentes/Manrope.ttf
+    - family: Phosphor
+      fonts:
+        - asset: assets/fuentes/Phosphor-Fill.ttf

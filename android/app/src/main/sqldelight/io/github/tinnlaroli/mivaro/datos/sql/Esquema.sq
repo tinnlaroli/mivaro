@@ -1,4 +1,4 @@
--- Base local, versión 2. Una base por libro (ver 3-base-de-datos.md).
+-- Base local, versión 3. Una base por libro (ver 3-base-de-datos.md).
 -- Compatible con el SQLite de Android 8 (3.18): sin UPSERT, STRICT ni funciones de ventana.
 -- Requiere PRAGMA foreign_keys = ON en cada conexión.
 --
@@ -22,8 +22,8 @@ CREATE TABLE moneda (
 
 CREATE TABLE grupo (
   id      TEXT PRIMARY KEY NOT NULL,
-  nombre  TEXT NOT NULL UNIQUE,               -- igual que en la hoja
-  icono   TEXT NOT NULL DEFAULT '',
+  nombre  TEXT NOT NULL UNIQUE,               -- sin emojis; la hoja puede llevarlos
+  icono   TEXT NOT NULL DEFAULT '',            -- nombre en Phosphor
   orden   INTEGER NOT NULL DEFAULT 0,
   activo  INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
   revisar INTEGER NOT NULL DEFAULT 0 CHECK (revisar IN (0, 1)),
@@ -34,9 +34,9 @@ CREATE TABLE grupo (
 
 CREATE TABLE categoria (
   id       TEXT PRIMARY KEY NOT NULL,
-  nombre   TEXT NOT NULL,                     -- igual que en la hoja
+  nombre   TEXT NOT NULL,                     -- sin emojis; la hoja puede llevarlos
   ingreso  INTEGER NOT NULL CHECK (ingreso IN (0, 1)),
-  icono    TEXT NOT NULL DEFAULT '',
+  icono    TEXT NOT NULL DEFAULT '',            -- nombre en Phosphor
   grupo_id TEXT REFERENCES grupo(id),         -- el que se sugiere
   orden    INTEGER NOT NULL DEFAULT 0,
   activa   INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'datos.dart';
+import 'iconos.dart';
 
 /// Formulario único: gasto nuevo, edición, o revisar un movimiento detectado.
 /// Lo mínimo para guardar es el monto y tocar una categoría.
@@ -74,7 +75,7 @@ class _AnotarState extends State<Anotar> {
     final m = Mov(
       id: widget.mov?.id ?? '',
       fecha: iso(fecha),
-      concepto: concepto.text.trim().isEmpty ? partir(c).$2 : concepto.text.trim(),
+      concepto: concepto.text.trim().isEmpty ? c : concepto.text.trim(),
       categoria: c,
       ingreso: ingreso,
       centavos: centavos,
@@ -126,7 +127,7 @@ class _AnotarState extends State<Anotar> {
       appBar: AppBar(
         title: Text(widget.aviso != null ? 'Revisar movimiento' : widget.mov != null ? 'Editar' : 'Anotar'),
         actions: [
-          if (widget.mov != null) IconButton(onPressed: borrar, icon: const Icon(Icons.delete_outline), tooltip: 'Borrar'),
+          if (widget.mov != null) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Borrar'),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -172,7 +173,13 @@ class _AnotarState extends State<Anotar> {
             ),
           Wrap(spacing: 8, runSpacing: 4, children: [
             for (final c in categorias)
-              ChoiceChip(label: Text(c), selected: c == categoria, showCheckmark: false, onSelected: (_) => elegir(c)),
+              ChoiceChip(
+                avatar: Icon(Iconos.de(e.iconos[c]), color: t.colorScheme.primary),
+                label: Text(c),
+                selected: c == categoria,
+                showCheckmark: false,
+                onSelected: (_) => elegir(c),
+              ),
           ]),
           const SizedBox(height: 16),
           TextField(
@@ -194,6 +201,8 @@ class _AnotarState extends State<Anotar> {
                   initialDate: fecha,
                   firstDate: DateTime(2026, 8),
                   lastDate: DateTime(hoy.year + 1, 12, 31),
+                  switchToInputEntryModeIcon: const Icon(Iconos.editar),
+                  switchToCalendarEntryModeIcon: const Icon(Iconos.calendario),
                 );
                 if (d != null) setState(() => fecha = d);
               },
@@ -207,9 +216,13 @@ class _AnotarState extends State<Anotar> {
               label: const Text('Grupo'),
               initialSelection: grupo,
               requestFocusOnTap: false,
+              leadingIcon: grupo.isEmpty ? null : Icon(Iconos.de(e.iconosGrupo[grupo])),
+              trailingIcon: const Icon(Iconos.abajo),
+              selectedTrailingIcon: const Icon(Iconos.arriba),
               dropdownMenuEntries: [
                 const DropdownMenuEntry(value: '', label: 'Sin grupo'),
-                for (final g in {...e.grupos, if (grupo.isNotEmpty) grupo}) DropdownMenuEntry(value: g, label: g),
+                for (final g in {...e.grupos, if (grupo.isNotEmpty) grupo}) 
+                  DropdownMenuEntry(value: g, label: g, leadingIcon: Icon(Iconos.de(e.iconosGrupo[g]))),
               ],
               onSelected: (g) => setState(() {
                 grupo = g ?? '';

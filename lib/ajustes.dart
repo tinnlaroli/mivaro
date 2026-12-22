@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'datos.dart';
+import 'iconos.dart';
 
 class PantallaAjustes extends StatefulWidget {
   const PantallaAjustes({super.key});
@@ -68,11 +69,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
       );
 
   Widget _paso(bool listo, String titulo, String detalle, VoidCallback f) => ListTile(
-        leading: Icon(listo ? Icons.check_circle : Icons.radio_button_unchecked,
+        leading: Icon(listo ? Iconos.listo : Iconos.falta,
             color: listo ? Theme.of(context).colorScheme.primary : null),
         title: Text(titulo),
         subtitle: Text(detalle),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Iconos.derecha),
         onTap: f,
       );
 
@@ -122,7 +123,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingOb
               _titulo('Hoja de Google'),
               if (e.conectado) ...[
                 ListTile(
-                  leading: Icon(e.error.isEmpty ? Icons.cloud_done_outlined : Icons.cloud_off),
+                  leading: Icon(e.error.isEmpty ? Iconos.nubeLista : Iconos.nubeFalla),
                   title: Text(e.error.isEmpty ? 'Conectada' : e.error),
                   subtitle: Text(e.ultimaSync == 0 ? 'Todavía no se sincroniza' : 'Última vez: ${_hora(e.ultimaSync)}'),
                 ),

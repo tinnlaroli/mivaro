@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'iconos.dart';
+
 /// Colores con significado propio, además de los de Material. Ver DESIGN.md.
 /// Cada uno trae un tono de relleno (iconos, barras) y otro legible como texto.
 class Tonos extends ThemeExtension<Tonos> {
@@ -75,6 +77,11 @@ ThemeData tema(Brightness b) {
     fontFamily: 'Manrope',
     scaffoldBackgroundColor: c.surface,
     appBarTheme: AppBarTheme(backgroundColor: c.surface, scrolledUnderElevation: 0, titleTextStyle: letra.titleLarge),
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const Icon(Iconos.volver),
+      closeButtonIconBuilder: (_) => const Icon(Iconos.cerrar),
+    ),
+    segmentedButtonTheme: const SegmentedButtonThemeData(selectedIcon: Icon(Iconos.listo)),
     inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
     floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: c.primary, foregroundColor: c.onPrimary),
     extensions: [claro ? Tonos.claro : Tonos.oscuro],
