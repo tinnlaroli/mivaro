@@ -7,6 +7,7 @@ import datetime as dt
 import pathlib
 import random
 
+from openpyxl.worksheet.properties import PageSetupProperties
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
 from openpyxl.chart.shapes import GraphicalProperties
@@ -171,6 +172,11 @@ def crear(nombre, movimientos):
     # Orden: resumen, meses y al final las categorías.
     w.move_sheet("Categorías", offset=12)
     w.properties.creator = "MiVaro"
+    for hoja in w.worksheets:  # al imprimir, cada pestaña cabe a lo ancho
+        hoja.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+        hoja.page_setup.orientation = 'landscape' if hoja.title == 'Resumen' else 'portrait'
+        hoja.page_setup.fitToWidth = 1
+        hoja.page_setup.fitToHeight = 1 if hoja.title == 'Resumen' else 0
     w.save(pathlib.Path(__file__).parent / nombre)
 
 
