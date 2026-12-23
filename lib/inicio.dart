@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'animar.dart';
+import 'carga.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
@@ -48,12 +50,17 @@ class _SeccionInicioState extends State<SeccionInicio> {
               foregroundColor: tonos.enPanel,
               surfaceTintColor: Colors.transparent,
               titleSpacing: margen,
-              title: Text('MiVaro', style: TextStyle(color: tonos.enPanel)),
+              // Al anotar algo cambia el saldo y las monedas saltan.
+              title: LogoTitulo(color: tonos.enPanel, pulso: e.saldo),
               systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
               actions: [
                 IconButton(
                   onPressed: () => montosOcultos.value = !montosOcultos.value,
-                  icon: Icon(montosOcultos.value ? Iconos.ocultar : Iconos.ver),
+                  icon: AnimatedSwitcher(
+                    duration: dura(context, corta),
+                    transitionBuilder: (w, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: w)),
+                    child: Icon(montosOcultos.value ? Iconos.ocultar : Iconos.ver, key: ValueKey(montosOcultos.value)),
+                  ),
                   tooltip: montosOcultos.value ? 'Mostrar montos' : 'Ocultar montos',
                 ),
                 IconButton(onPressed: app.abrirAjustes, icon: const Icon(Iconos.ajustes), tooltip: 'Ajustes'),
@@ -62,26 +69,28 @@ class _SeccionInicioState extends State<SeccionInicio> {
             ),
             SliverList.list(children: [
               _panel(tonos, hoy, sinNada),
+              if (e.nueva case final v?) _version(v),
               if (!e.detecta) _preparar(),
-              if (vales.isNotEmpty) ...[
-                Seccion(e.pendientes.length == 1 ? '1 por aprobar' : '${e.pendientes.length} por aprobar'),
+              ListaViva(children: [
+                if (vales.isNotEmpty) Seccion(e.pendientes.length == 1 ? '1 por aprobar' : '${e.pendientes.length} por aprobar', key: const ValueKey('por aprobar')),
                 for (final d in vales)
                   Vale(
                     key: ValueKey(d.id),
                     e: e,
                     d: d,
                     alRegistrar: d.dolares ? null : () => app.hacer(() => Nativo.aprobar(d.id), Hecho('Registrado: ${dinero(d.centavos)}')),
-                    alEditar: () => app.anotar(aviso: d),
+                    alEditar: (c) => app.anotar(aviso: d, desde: c),
                     alIgnorar: () => app.ignorar(d),
                   ),
                 if (vales.length < e.pendientes.length)
                   Center(
+                    key: const ValueKey('ver todos'),
                     child: TextButton(
                       onPressed: () => setState(() => todosLosVales = true),
                       child: Text('Ver los ${e.pendientes.length}'),
                     ),
                   ),
-              ],
+              ]),
               if (e.sinLeer.isNotEmpty) _sinLeer(),
               if (sinNada)
                 Vacio(
@@ -93,24 +102,30 @@ class _SeccionInicioState extends State<SeccionInicio> {
                   ],
                 )
               else ...[
-                Seccion(mesBonito(hoy, anio: false), accion: 'Ver el mes', alTocar: () => app.ir(2)),
+                Seccion(mesBonito(hoy, anio: false), accion: 'Ver el mes', alTocar: () => app.ir(3)),
                 _mes(mes, hoy),
                 if (gastos.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  for (final g in gastos)
+                  ListaViva(children: [
+                    for (final g in gastos)
                     FilaGasto(
+                      key: ValueKey(g.key),
                       nombre: g.key,
                       icono: Iconos.de(e.iconos[g.key]),
                       gastado: g.value,
                       mayor: gastos.first.value,
                       limite: e.limites[g.key],
-                      alTocar: () => app.abrirCategoria(g.key, mes.mes),
+                      alTocar: (c) => app.abrirCategoria(g.key, mes.mes, desde: c),
                     ),
+                  ]),
                 ],
                 Seccion('Lo último', accion: 'Ver todo', alTocar: () => app.ir(1)),
-                for (final m in e.movimientos.take(5)) FilaMov(e, m, conFecha: true, alTocar: () => app.anotar(mov: m)),
+                ListaViva(children: [
+                  for (final m in e.movimientos.take(5))
+                    FilaMov(e, m, key: ValueKey(m.id), conFecha: true, alTocar: (c) => app.anotar(mov: m, desde: c)),
+                ]),
               ],
-              const SizedBox(height: 96),
+              SizedBox(height: 84 + MediaQuery.paddingOf(context).bottom),
             ]),
           ],
         ),
@@ -142,23 +157,17 @@ class _SeccionInicioState extends State<SeccionInicio> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Quedan', style: t.bodyLarge!.copyWith(color: c.enPanelSuave)),
             FittedBox(
-              child: TweenAnimationBuilder(
-                tween: IntTween(begin: e.saldo, end: e.saldo),
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 420),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text(
-                  dinero(v),
-                  semanticsLabel: dinero(e.saldo),
-                  style: t.displayMedium!.copyWith(color: c.enPanel, height: 1.15),
-                ),
-              ),
+              child: Cifra(e.saldo, style: t.displayMedium!.copyWith(color: c.enPanel, height: 1.15)),
             ),
             const SizedBox(height: 2),
-            Row(children: [
-              Icon(icono, size: 16, color: c.enPanelSuave),
-              const SizedBox(width: 6),
-              Expanded(child: Text(texto, style: t.bodySmall!.copyWith(color: c.enPanelSuave))),
-            ]),
+            Desliza(
+              de: texto,
+              child: Row(children: [
+                Icon(icono, size: 16, color: c.enPanelSuave),
+                const SizedBox(width: 6),
+                Expanded(child: Text(texto, style: t.bodySmall!.copyWith(color: c.enPanelSuave))),
+              ]),
+            ),
           ]),
         ),
         if (!sinNada) ...[
@@ -167,27 +176,52 @@ class _SeccionInicioState extends State<SeccionInicio> {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(children: [
+            child: Stack(children: [
+              // La marca se desliza hasta el plazo elegido.
+              Positioned.fill(
+                child: AnimatedAlign(
+                  duration: dura(context, media),
+                  curve: entrada,
+                  alignment: Alignment(_plazos.keys.toList().indexOf(plazo) - 1, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / _plazos.length,
+                    child: Container(decoration: BoxDecoration(color: c.enPanel.withValues(alpha: .14), borderRadius: BorderRadius.circular(12))),
+                  ),
+                ),
+              ),
+              Row(children: [
               for (final MapEntry(key: dias, value: nombre) in _plazos.entries)
                 Expanded(
                   child: Semantics(
                     selected: plazo == dias,
                     child: TextButton(
                       onPressed: () => setState(() => plazo = dias),
-                      style: TextButton.styleFrom(
-                        foregroundColor: plazo == dias ? c.enPanel : c.enPanelSuave,
-                        backgroundColor: plazo == dias ? c.enPanel.withValues(alpha: .14) : null,
-                      ),
+                      style: TextButton.styleFrom(foregroundColor: plazo == dias ? c.enPanel : c.enPanelSuave),
                       child: Text(nombre),
                     ),
                   ),
                 ),
+              ]),
             ]),
           ),
         ],
       ]),
     );
   }
+
+  Widget _version(VersionNueva v) => Padding(
+        padding: const EdgeInsets.fromLTRB(margen, 18, margen, 0),
+        child: Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            leading: Icon(Iconos.actualizar, color: Theme.of(context).colorScheme.primary),
+            title: Text('Ya salió MiVaro ${v.numero}'),
+            subtitle: const Text('Mira qué trae y actualiza desde aquí.'),
+            trailing: const Icon(Iconos.derecha),
+            onTap: app.verVersion,
+          ),
+        ),
+      );
 
   Widget _preparar() {
     final t = Theme.of(context);
@@ -219,16 +253,16 @@ class _SeccionInicioState extends State<SeccionInicio> {
               const SizedBox(width: 6),
               Flexible(child: Text(nombre, style: t.textTheme.bodyMedium)),
             ]),
-            FittedBox(child: Text(dinero(monto), style: t.textTheme.headlineMedium)),
+            FittedBox(child: Cifra(monto, style: t.textTheme.headlineMedium)),
           ]),
         );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: margen),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          dato('Gastado', mes.gastado, Iconos.salio, tonos.gastoTexto),
+          dato('Egresos', mes.gastado, Iconos.salio, tonos.gastoTexto),
           const SizedBox(width: 16),
-          dato('Entró', mes.entro, Iconos.entro, t.colorScheme.primary),
+          dato('Ingresos', mes.entro, Iconos.entro, t.colorScheme.primary),
         ]),
         if (igual > 0)
           Padding(

@@ -10,8 +10,9 @@ import io.github.tinnlaroli.mivaro.datos.sql.Base
 class Libro(driver: SqlDriver) {
     private val base = Base(driver)
     val catalogos = Catalogos(base)
-    val movimientos = Movimientos(base, catalogos)
-    val avisos = Avisos(base, movimientos, catalogos)
+    val cuentas = Cuentas(base)
+    val movimientos = Movimientos(base, catalogos, cuentas)
+    val avisos = Avisos(base, movimientos, catalogos, cuentas)
 
     companion object {
         @Volatile private var unico: Libro? = null

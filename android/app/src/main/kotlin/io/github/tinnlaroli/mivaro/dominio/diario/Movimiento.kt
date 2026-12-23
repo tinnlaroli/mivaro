@@ -19,4 +19,6 @@ data class Movimiento(
     val sync: Sync = Sync.SUBIR,
     val rev: Long = 0,
     val error: String = "",
+    /** Id de la tarjeta o cuenta; vacío = sin asignar. Solo vive en el teléfono: la hoja todavía no la lleva. */
+    val cuenta: String = "",
 )

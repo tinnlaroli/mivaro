@@ -1,13 +1,13 @@
 porEstado:
 SELECT a.id, a.app, a.texto, a.momento, a.tipo, a.moneda, a.centavos, a.lugar, c.nombre AS categoria,
-  g.nombre AS grupo, a.duda, a.estado
+  g.nombre AS grupo, a.duda, a.estado, a.cuenta_id AS cuenta
 FROM aviso a LEFT JOIN categoria c ON c.id = a.categoria_id LEFT JOIN grupo g ON g.id = a.grupo_id
 WHERE a.estado = ?
 ORDER BY a.momento DESC LIMIT 100;
 
 uno:
 SELECT a.id, a.app, a.texto, a.momento, a.tipo, a.moneda, a.centavos, a.lugar, c.nombre AS categoria,
-  g.nombre AS grupo, a.duda, a.estado
+  g.nombre AS grupo, a.duda, a.estado, a.cuenta_id AS cuenta
 FROM aviso a LEFT JOIN categoria c ON c.id = a.categoria_id LEFT JOIN grupo g ON g.id = a.grupo_id
 WHERE a.id = ?;
 
@@ -25,8 +25,8 @@ SELECT COUNT(*) FROM aviso
 WHERE centavos = :centavos AND momento > :desde AND momento < :hasta AND estado <> 'no_entendido';
 
 insertar:
-INSERT INTO aviso (clave, paquete, app, texto, momento, tipo, moneda, centavos, lugar, categoria_id, grupo_id, duda, estado)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO aviso (clave, paquete, app, texto, momento, tipo, moneda, centavos, lugar, categoria_id, grupo_id, duda, estado, cuenta_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 registrar:
 UPDATE aviso SET estado = 'registrado', motivo = NULL, decidido = :decidido, mov_id = :mov_id WHERE id = :id;
@@ -37,6 +37,9 @@ WHERE id = :id AND estado IN ('pendiente', 'no_entendido');
 
 olvidarTextos:
 UPDATE aviso SET texto = NULL WHERE texto IS NOT NULL AND decidido < ?;
+
+origenDe:
+SELECT paquete, app FROM aviso WHERE id = ?;
 
 reglaDe:
 SELECT r.concepto, c.nombre AS categoria, g.nombre AS grupo

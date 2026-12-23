@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'tema.dart';
@@ -24,8 +26,66 @@ class LineaSaldo extends StatefulWidget {
   State<LineaSaldo> createState() => _LineaSaldoState();
 }
 
-class _LineaSaldoState extends State<LineaSaldo> {
+class _LineaSaldoState extends State<LineaSaldo> with SingleTickerProviderStateMixin {
   int? tocado;
+
+  /// Primero traza la línea con la moneda al frente; después, cada cambio la transforma.
+  late final paso = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  bool trazada = false;
+  late List<double> alturas = _alturas(widget.puntos), antes = alturas;
+
+  /// De 0, lo más bajo, a 1, lo más alto.
+  static List<double> _alturas(List<(DateTime, int)> p) {
+    final v = [for (final x in p) x.$2], min = v.reduce(math.min), max = v.reduce(math.max);
+    return [for (final x in v) max == min ? .5 : (x - min) / (max - min)];
+  }
+
+  static double _en(List<double> l, double f) {
+    final x = f * (l.length - 1), i = x.floor().clamp(0, l.length - 1), j = math.min(i + 1, l.length - 1);
+    return l[i] + (l[j] - l[i]) * (x - i);
+  }
+
+  List<double> get _ahora {
+    if (!trazada || paso.isCompleted) return alturas;
+    final u = Curves.easeInOutCubic.transform(paso.value), n = alturas.length;
+    return [for (final (i, y) in alturas.indexed) ui.lerpDouble(_en(antes, n < 2 ? 0 : i / (n - 1)), y, u)!];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (trazada || paso.isAnimating) return;
+    if (quieto(context)) {
+      trazada = true;
+      paso.value = 1;
+    } else if (TickerMode.valuesOf(context).enabled) {
+      paso.forward().then((_) => trazada = true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(LineaSaldo o) {
+    super.didUpdateWidget(o);
+    final nuevas = _alturas(widget.puntos);
+    if (listEquals(nuevas, alturas)) return;
+    antes = _ahora;
+    alturas = nuevas;
+    tocado = null;
+    if (!trazada) return; // el trazo inicial sigue, ya con los puntos nuevos
+    if (quieto(context)) {
+      paso.value = 1;
+      return;
+    }
+    paso
+      ..duration = const Duration(milliseconds: 420)
+      ..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    paso.dispose();
+    super.dispose();
+  }
 
   void tocar(double x, double ancho) {
     final n = widget.puntos.length;
@@ -51,9 +111,17 @@ class _LineaSaldoState extends State<LineaSaldo> {
           onTapUp: (_) => setState(() => tocado = null),
           onTapCancel: () => setState(() => tocado = null),
           onHorizontalDragEnd: (_) => setState(() => tocado = null),
-          child: CustomPaint(
-            size: Size(c.maxWidth, widget.alto),
-            painter: _PintorLinea(p, tocado, t, Theme.of(context).textTheme.labelMedium!, MediaQuery.textScalerOf(context)),
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: paso,
+              builder: (context, _) => CustomPaint(
+                size: Size(c.maxWidth, widget.alto),
+                painter: _PintorLinea(
+                  p, _ahora, trazada ? 1 : Curves.easeInOutCubic.transform(paso.value), tocado, t,
+                  Theme.of(context).textTheme.labelMedium!, MediaQuery.textScalerOf(context),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -64,11 +132,15 @@ class _LineaSaldoState extends State<LineaSaldo> {
 class _PintorLinea extends CustomPainter {
   static const margen = 12.0;
   final List<(DateTime, int)> puntos;
+
+  /// Altura de cada punto, de 0 a 1, y cuánto de la línea ya se trazó.
+  final List<double> alturas;
+  final double trazo;
   final int? tocado;
   final Tonos t;
   final TextStyle letra;
   final TextScaler escala;
-  _PintorLinea(this.puntos, this.tocado, this.t, this.letra, this.escala);
+  _PintorLinea(this.puntos, this.alturas, this.trazo, this.tocado, this.t, this.letra, this.escala);
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -80,27 +152,30 @@ class _PintorLinea extends CustomPainter {
       max = math.max(max, v);
     }
     // El cero solo entra si el saldo lo cruza; así se nota el movimiento sin esconder los negativos.
-    final rango = math.max(max - min, 1);
-    double y(int v) => max == min ? (arriba + abajo) / 2 : abajo - (v - min) / rango * (abajo - arriba);
+    double y(double h) => abajo - h * (abajo - arriba);
     double x(int i) => puntos.length < 2 ? s.width / 2 : margen + i / (puntos.length - 1) * (s.width - 2 * margen);
 
     if (min < 0 && max > 0) {
+      final cero = y(-min / (max - min));
       final raya = Paint()
         ..color = t.enPanel.withValues(alpha: .35)
         ..strokeWidth = 1;
       for (var a = 0.0; a < s.width; a += 8) {
-        canvas.drawLine(Offset(a, y(0)), Offset(a + 4, y(0)), raya);
+        canvas.drawLine(Offset(a, cero), Offset(a + 4, cero), raya);
       }
     }
-    final linea = Path()..moveTo(x(0), y(puntos.first.$2));
+    final linea = Path()..moveTo(x(0), y(alturas.first));
     for (var i = 1; i < puntos.length; i++) {
-      linea.lineTo(x(i), y(puntos[i].$2));
+      linea.lineTo(x(i), y(alturas[i]));
     }
     final area = Path.from(linea)
       ..lineTo(x(puntos.length - 1), abajo + 6)
       ..lineTo(x(0), abajo + 6)
       ..close();
+    final hasta = trazo * (puntos.length - 1), frente = puntos.length < 2 ? x(0) : margen + trazo * (s.width - 2 * margen);
     canvas
+      ..save()
+      ..clipRect(Rect.fromLTRB(0, 0, trazo < 1 ? frente : s.width, s.height))
       ..drawPath(
         area,
         Paint()
@@ -115,14 +190,15 @@ class _PintorLinea extends CustomPainter {
           ..strokeWidth = 2.5
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
-      );
+      )
+      ..restore();
 
     String dia(DateTime d) => '${d.day} ${meses[d.month - 1].substring(0, 3)}';
     _escribir(canvas, dia(puntos.first.$1), Offset(margen, s.height), e, desde: Alignment.bottomLeft);
     _escribir(canvas, dia(puntos.last.$1), Offset(s.width - margen, s.height), e, desde: Alignment.bottomRight);
 
     final i = tocado?.clamp(0, puntos.length - 1) ?? puntos.length - 1;
-    final p = Offset(x(i), y(puntos[i].$2));
+    final p = trazo < 1 ? Offset(frente, y(_LineaSaldoState._en(alturas, hasta / math.max(1, puntos.length - 1)))) : Offset(x(i), y(alturas[i]));
     if (tocado != null) {
       canvas.drawLine(Offset(p.dx, arriba - 4), Offset(p.dx, abajo + 6), Paint()..color = t.enPanel.withValues(alpha: .5));
       final fuerte = e.copyWith(color: t.enPanel).grosor(700);
@@ -136,7 +212,7 @@ class _PintorLinea extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorLinea o) => o.puntos != puntos || o.tocado != tocado || o.t != t || o.letra != letra;
+  bool shouldRepaint(_PintorLinea o) => o.puntos != puntos || !listEquals(o.alturas, alturas) || o.trazo != trazo || o.tocado != tocado || o.t != t || o.letra != letra;
 }
 
 /// Meses que caben con columnas de 48dp, que es lo mínimo para tocarlas bien.
@@ -172,11 +248,14 @@ class Columnas extends StatelessWidget {
     final etiquetas = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final pie = etiquetas.scale(12) * 1.7;
     final angosta = datos.length > 12;
-    return SizedBox(
+    return Nace(
+      builder: (context, nacido) => SizedBox(
       height: alto,
       child: Stack(children: [
         for (final v in [if (raya != null) raya! else tope])
-          Positioned(
+          AnimatedPositioned(
+            duration: dura(context, media),
+            curve: Curves.easeOutCubic,
             left: 0, right: 0, bottom: pie + (alto - pie - 18) * v / tope,
             child: Row(children: [
               Expanded(child: Container(height: 1, color: raya != null ? c.onSurfaceVariant : c.outlineVariant)),
@@ -209,12 +288,12 @@ class Columnas extends StatelessWidget {
                         if (j > 0) const SizedBox(width: 2),
                         Flexible(
                           child: AnimatedContainer(
-                            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
+                            duration: dura(context, larga),
+                            curve: enFila(i, datos.length),
                             margin: EdgeInsets.symmetric(horizontal: angosta ? 1 : 0),
                             width: angosta ? 8 : 18,
                             // Un gasto chico deja al menos una marca; el cero no.
-                            height: v == 0 ? 0 : math.max(3, (alto - pie - 18) * v / tope),
+                            height: v == 0 || !nacido ? 0 : math.max(3, (alto - pie - 18) * v / tope),
                             decoration: BoxDecoration(
                               color: colores[j].withValues(alpha: elegida == null || elegida == i ? 1 : .38),
                               borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
@@ -246,6 +325,7 @@ class Columnas extends StatelessWidget {
             ),
         ]),
       ]),
+      ),
     );
   }
 }
@@ -271,7 +351,9 @@ class Mosaico extends StatelessWidget {
   final List<MapEntry<String, int>> partes;
   final IconData Function(String) icono;
   final String Function(String) nombre;
-  final ValueChanged<String> alTocar;
+
+  /// Recibe el cuadro tocado, su nombre y su color.
+  final void Function(BuildContext, String, Color) alTocar;
   final double alto;
   const Mosaico({
     super.key, required this.partes, required this.icono, required this.nombre, required this.alTocar, this.alto = 224,
@@ -310,12 +392,23 @@ class Mosaico extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Stack(children: [
+            // Con key por categoría, al cambiar de mes cada cuadro viaja a su nuevo tamaño.
             for (final (i, p) in l.indexed)
-              Positioned.fromRect(
+              AnimatedPositioned.fromRect(
+                key: ValueKey(p.key),
+                duration: dura(context, larga),
+                curve: entrada,
                 rect: cuadros[i],
                 child: Padding(
                   padding: const EdgeInsets.all(1),
-                  child: _cuadro(t, p, pasos[p.key == _otros ? 5 : i], cuadros[i].size, (p.value * 100 / total).round()),
+                  child: _Aparece(
+                    i,
+                    child: TweenAnimationBuilder(
+                      tween: ColorTween(end: pasos[p.key == _otros ? 5 : i]),
+                      duration: dura(context, media),
+                      builder: (context, fondo, _) => _cuadro(context, t, p, fondo!, (p.value * 100 / total).round()),
+                    ),
+                  ),
                 ),
               ),
           ]),
@@ -324,7 +417,7 @@ class Mosaico extends StatelessWidget {
     });
   }
 
-  Widget _cuadro(ThemeData t, MapEntry<String, int> p, Color fondo, Size s, int parte) {
+  Widget _cuadro(BuildContext context, ThemeData t, MapEntry<String, int> p, Color fondo, int parte) {
     final otros = p.key == _otros;
     final tinta = fondo.computeLuminance() > .28 ? const Color(0xFF1E2421) : const Color(0xFFFFFFFF);
     final n = otros ? 'Lo demás' : nombre(p.key);
@@ -332,11 +425,11 @@ class Mosaico extends StatelessWidget {
       label: '$n, ${dinero(p.value)}, $parte por ciento',
       button: !otros,
       excludeSemantics: true,
-      onTap: otros ? null : () => alTocar(p.key),
+      onTap: otros ? null : () => alTocar(context, p.key, fondo),
       child: Material(
         color: fondo,
         child: InkWell(
-          onTap: otros ? null : () => alTocar(p.key),
+          onTap: otros ? null : () => alTocar(context, p.key, fondo),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: LayoutBuilder(builder: (context, c) {
@@ -361,6 +454,23 @@ class Mosaico extends StatelessWidget {
   }
 }
 
+/// Un cuadro del mosaico crece desde su centro la primera vez, uno tras otro.
+class _Aparece extends StatelessWidget {
+  final int lugar;
+  final Widget child;
+  const _Aparece(this.lugar, {required this.child});
+
+  @override
+  Widget build(BuildContext context) => Nace(
+        builder: (context, nacido) => AnimatedOpacity(
+          opacity: nacido ? 1 : 0,
+          duration: dura(context, larga),
+          curve: enFila(lugar, 6),
+          child: AnimatedScale(scale: nacido ? 1 : .86, duration: dura(context, larga), curve: enFila(lugar, 6), child: child),
+        ),
+      );
+}
+
 /// Barra horizontal de avance.
 class Barra extends StatelessWidget {
   final double avance;
@@ -374,9 +484,14 @@ class Barra extends StatelessWidget {
           height: 8,
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: avance.clamp(.015, 1),
-            child: Container(decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
+          child: Nace(
+            builder: (context, nacido) => AnimatedFractionallySizedBox(
+              duration: dura(context, larga),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.centerLeft,
+              widthFactor: nacido ? avance.clamp(.015, 1) : 0,
+              child: Container(decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
+            ),
           ),
         ),
       );

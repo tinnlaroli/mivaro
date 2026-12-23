@@ -1,9 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("app.cash.sqldelight")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Llave propia, fuera del repo (ver tool/crear-llave.ps1). Sin ella se firma con la de depuración.
+val llave = Properties().apply { rootProject.file("key.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
 
 android {
     namespace = "io.github.tinnlaroli.mivaro"
@@ -30,11 +35,18 @@ android {
         }
     }
 
+    signingConfigs {
+        if (llave.isNotEmpty()) create("propia") {
+            storeFile = file(llave.getProperty("archivo"))
+            storePassword = llave.getProperty("clave")
+            keyAlias = "mivaro"
+            keyPassword = llave.getProperty("clave")
+        }
+    }
+
     buildTypes {
         release {
-            // Por ahora se firma con la llave de depuración de cada computadora.
-            // Antes de distribuir un APK oficial hace falta una llave propia, fuera del repo.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("propia") ?: signingConfigs.getByName("debug")
         }
     }
 }

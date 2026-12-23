@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
+import 'menu.dart';
 import 'tema.dart';
 import 'vista.dart';
 
@@ -53,17 +55,76 @@ class IconoCirculo extends StatelessWidget {
   }
 }
 
+/// Icono en círculo con su nombre debajo, para elegir o hacer algo. Se llena al estar [elegida].
+class Opcion extends StatelessWidget {
+  final IconData icono;
+  final String nombre;
+  final bool elegida;
+
+  /// Color del icono, y lo que se lee encima cuando se llena.
+  final Color? color, sobre;
+  final void Function(BuildContext) alTocar;
+  const Opcion(this.icono, this.nombre, {super.key, this.elegida = false, this.color, this.sobre, required this.alTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), escala = MediaQuery.textScalerOf(context).scale(1);
+    final c = color ?? t.colorScheme.primary, s = sobre ?? t.colorScheme.onPrimary;
+    return Semantics(
+      selected: elegida,
+      button: true,
+      child: InkResponse(
+        radius: 44,
+        onTap: () => alTocar(context),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          AnimatedScale(
+            scale: elegida ? 1.1 : 1,
+            duration: dura(context, media),
+            curve: Curves.easeOutBack,
+            child: AnimatedContainer(
+              duration: dura(context, corta),
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(color: elegida ? c : c.withValues(alpha: .13), shape: BoxShape.circle),
+              child: Icon(icono, size: 25, color: elegida ? s : c),
+            ),
+          ),
+          const SizedBox(height: 5),
+          SizedBox(
+            height: 29 * escala,
+            child: Text(
+              nombre,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.textTheme.labelMedium!
+                  .copyWith(height: 1.15, fontSize: 11.5, letterSpacing: 0, color: elegida ? c : null)
+                  .grosor(elegida ? 800 : 500),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 class FilaMov extends StatelessWidget {
   final Estado e;
   final Mov m;
-  final VoidCallback alTocar;
+
+  /// Recibe el renglón, para abrir la siguiente pantalla desde él.
+  final ValueChanged<BuildContext> alTocar;
 
   /// Con la fecha en vez de solo la categoría, para listas que no van separadas por día.
   final bool conFecha;
 
   /// Falso cuando la pantalla ya es de una sola categoría.
   final bool conCategoria;
-  const FilaMov(this.e, this.m, {super.key, required this.alTocar, this.conFecha = false, this.conCategoria = true});
+
+  /// Falso cuando la pantalla ya es de una sola tarjeta.
+  final bool conCuenta;
+  const FilaMov(this.e, this.m,
+      {super.key, required this.alTocar, this.conFecha = false, this.conCategoria = true, this.conCuenta = true});
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +132,7 @@ class FilaMov extends StatelessWidget {
     final color = m.ingreso ? t.colorScheme.primary : tonos.gastoTexto;
     final detalle = m.error.isNotEmpty
         ? 'No se subió: ${m.error}'
-        : [if (conCategoria) m.categoria, if (conFecha) conCategoria ? diaBonito(m.fecha).toLowerCase() : diaBonito(m.fecha), if (m.porSubir && e.conectado) 'por subir'].where((s) => s.isNotEmpty).join(', ');
+        : [if (conCategoria) m.categoria, if (conFecha) conCategoria ? diaBonito(m.fecha).toLowerCase() : diaBonito(m.fecha), if (conCuenta) ?e.cuentas.where((c) => c.id == m.cuenta).firstOrNull?.nombre, if (m.porSubir && e.conectado) 'por subir'].where((s) => s.isNotEmpty).join(', ');
     final titulo = m.concepto.isNotEmpty ? m.concepto : 'Sin concepto';
     return MergeSemantics(
       child: ListTile(
@@ -82,10 +143,10 @@ class FilaMov extends StatelessWidget {
         subtitle: Text(detalle, style: t.textTheme.bodySmall!.copyWith(color: m.error.isNotEmpty ? t.colorScheme.error : null)),
         trailing: Text(
           '${m.ingreso ? '+' : '−'}${dinero(m.centavos)}',
-          semanticsLabel: '${m.ingreso ? 'entró' : 'gasto de'} ${dinero(m.centavos)}',
+          semanticsLabel: '${m.ingreso ? 'ingreso de' : 'egreso de'} ${dinero(m.centavos)}',
           style: t.textTheme.titleMedium!.monto.copyWith(color: color),
         ),
-        onTap: alTocar,
+        onTap: () => alTocar(context),
       ),
     );
   }
@@ -97,7 +158,7 @@ class FilaGasto extends StatelessWidget {
   final IconData icono;
   final int gastado, mayor;
   final int? limite;
-  final VoidCallback alTocar;
+  final ValueChanged<BuildContext> alTocar;
   const FilaGasto({
     super.key, required this.nombre, required this.icono, required this.gastado, required this.mayor, this.limite, required this.alTocar,
   });
@@ -107,7 +168,7 @@ class FilaGasto extends StatelessWidget {
     final t = Theme.of(context), tonos = Tonos.de(context), l = limite;
     final pasado = l != null && gastado > l;
     return InkWell(
-      onTap: alTocar,
+      onTap: () => alTocar(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: margen, vertical: 10),
         child: Row(children: [
@@ -118,7 +179,7 @@ class FilaGasto extends StatelessWidget {
               Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                 Expanded(child: Text(nombre, style: t.textTheme.bodyLarge!.grosor(600))),
                 const SizedBox(width: 8),
-                Text(dinero(gastado), style: t.textTheme.titleMedium!.monto),
+                Cifra(gastado, style: t.textTheme.titleMedium!.monto),
               ]),
               const SizedBox(height: 6),
               Barra(gastado / math.max(l ?? mayor, 1), color: pasado ? tonos.gastoTexto : tonos.gasto),
@@ -172,7 +233,8 @@ class Vale extends StatefulWidget {
   final Estado e;
   final Detectado d;
   final Future<void> Function()? alRegistrar;
-  final VoidCallback alEditar, alIgnorar;
+  final ValueChanged<BuildContext> alEditar;
+  final VoidCallback alIgnorar;
   const Vale({super.key, required this.e, required this.d, this.alRegistrar, required this.alEditar, required this.alIgnorar});
 
   @override
@@ -193,7 +255,10 @@ class _ValeState extends State<Vale> with SingleTickerProviderStateMixin {
     HapticFeedback.mediumImpact();
     if (!MediaQuery.disableAnimationsOf(context)) await corte.forward();
     await widget.alRegistrar!();
-    if (mounted) corte.value = 0;
+    // Si falló sigue aquí y se vuelve a unir; si no, ya se está cerrando su lugar.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !Pliegue.saliendo(context)) corte.reverse();
+    });
   }
 
   @override
@@ -227,8 +292,8 @@ class _ValeState extends State<Vale> with SingleTickerProviderStateMixin {
           if (widget.alRegistrar != null)
             FilledButton(onPressed: registrar, child: const Text('Registrar'))
           else
-            FilledButton(onPressed: widget.alEditar, child: const Text('Poner en pesos')),
-          if (widget.alRegistrar != null) TextButton(onPressed: widget.alEditar, child: const Text('Editar')),
+            FilledButton(onPressed: () => widget.alEditar(context), child: const Text('Poner en pesos')),
+          if (widget.alRegistrar != null) TextButton(onPressed: () => widget.alEditar(context), child: const Text('Editar')),
           TextButton(onPressed: widget.alIgnorar, child: const Text('Ignorar')),
         ]),
       ]),
@@ -310,4 +375,60 @@ class _Puntos extends CustomPainter {
 
   @override
   bool shouldRepaint(_Puntos o) => o.color != color;
+}
+
+/// Inicio mientras llegan los datos: mismos tamaños y lugares, para que nada brinque.
+class EsqueletoInicio extends StatelessWidget {
+  final bool conBarra;
+  const EsqueletoInicio({super.key, this.conBarra = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final tonos = Tonos.de(context);
+    final claro = tonos.enPanel.withValues(alpha: .18);
+    return Scaffold(
+      bottomNavigationBar: conBarra ? const Menu(actual: 0) : null,
+      extendBody: true,
+      body: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: tonos.panel, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28))),
+            child: SafeArea(
+              bottom: false,
+              child: Esqueleto(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(margen, 18, margen, 16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Hueco(ancho: 135, alto: 28, color: claro),
+                    const SizedBox(height: 24),
+                    Hueco(ancho: 60, color: claro),
+                    const SizedBox(height: 12),
+                    Hueco(ancho: 190, alto: 42, radio: 12, color: claro),
+                    const SizedBox(height: 14),
+                    Hueco(ancho: 130, alto: 12, color: claro),
+                    const SizedBox(height: 26),
+                    Hueco(alto: 96, radio: 16, color: claro),
+                    const SizedBox(height: 20),
+                    Hueco(alto: 44, radio: 12, color: claro),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+          const Esqueleto(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: EdgeInsets.fromLTRB(margen, 32, margen, 16), child: Hueco(ancho: 130, alto: 20)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: margen),
+                child: Row(children: [Expanded(child: Hueco(alto: 56, radio: 12)), SizedBox(width: 16), Expanded(child: Hueco(alto: 56, radio: 12))]),
+              ),
+              SizedBox(height: 14),
+              HuecoFilas(5),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }

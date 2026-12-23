@@ -1,0 +1,54 @@
+-- El saldo sale de sumar movimientos y pases; nunca se guarda.
+activas:
+SELECT c.id, c.nombre, c.tipo, c.color, c.digitos, CAST(COALESCE(s.centavos, 0) AS INTEGER) AS centavos
+FROM cuenta c LEFT JOIN saldo_cuenta s ON s.cuenta_id = c.id AND s.moneda = c.moneda
+WHERE c.activa = 1 AND c.sync <> 2
+ORDER BY c.orden, c.rowid;
+
+saldoDe:
+SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM saldo_cuenta WHERE cuenta_id = ?;
+
+existe:
+SELECT COUNT(*) FROM cuenta WHERE id = ?;
+
+conNombre:
+SELECT id FROM cuenta WHERE nombre = ? COLLATE NOCASE;
+
+-- La nueva queda al frente de la cartera.
+insertar:
+INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, orden)
+VALUES (:id, :nombre, :tipo, :moneda, :color, :digitos, (SELECT COALESCE(MIN(orden), 1) - 1 FROM cuenta));
+
+cambiar:
+UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos, sync = 1, rev = rev + 1 WHERE id = :id;
+
+ordenar:
+UPDATE cuenta SET orden = :orden WHERE id = :id;
+
+-- NULL en una punta = dinero sin asignar.
+pasar:
+INSERT INTO pase (id, fecha, de, a, moneda_sale, sale, moneda_llega, llega, motivo)
+VALUES (:id, :fecha, :de, :a, :moneda, :centavos, :moneda, :centavos, :motivo);
+
+-- Quitar una cuenta: su dinero vuelve a quedar sin asignar y el total no cambia.
+soltarMovimientos:
+UPDATE mov SET cuenta_id = NULL WHERE cuenta_id = ?;
+
+borrarRepartos:
+DELETE FROM pase WHERE (de = :id AND a IS NULL) OR (a = :id AND de IS NULL);
+
+soltarSalidas:
+UPDATE pase SET de = NULL, motivo = 'asignar' WHERE de = ?;
+
+soltarLlegadas:
+UPDATE pase SET a = NULL, motivo = 'asignar' WHERE a = ?;
+
+borrar:
+DELETE FROM cuenta WHERE id = ?;
+
+-- La cuenta que se propone para los avisos de cada banco.
+deApp:
+SELECT cuenta_id FROM app WHERE paquete = ?;
+
+aprenderApp:
+INSERT OR REPLACE INTO app (paquete, nombre, cuenta_id) VALUES (?, ?, ?);

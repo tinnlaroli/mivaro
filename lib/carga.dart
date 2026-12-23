@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -64,6 +65,27 @@ double _tramo(double t, double de, double a) => ((t - de) / (a - de)).clamp(0.0,
 /// Salto con gravedad: 0 en los extremos y 1 a la mitad.
 double _salto(double u) => 4 * u * (1 - u);
 
+/// Moneda que gira sobre su eje vertical. De lado se le ve el canto.
+void _moneda(Canvas canvas, Color moneda, Offset c, double r, double giro) {
+  final ancho = math.cos(giro), canto = math.sin(giro) * r * .2;
+  final oscuro = Color.lerp(moneda, Colors.black, .28)!;
+  final cara = Rect.fromCenter(center: c.translate(canto / 2, 0), width: 2 * r * ancho.abs(), height: 2 * r);
+  if (canto.abs() > .05) {
+    final atras = cara.translate(-canto, 0);
+    final lado = Paint()..color = oscuro;
+    canvas
+      ..drawOval(atras, lado)
+      ..drawRect(Rect.fromLTRB(math.min(c.dx - canto / 2, c.dx + canto / 2), c.dy - r, math.max(c.dx - canto / 2, c.dx + canto / 2), c.dy + r), lado);
+  }
+  canvas.drawOval(cara, Paint()..color = Color.lerp(moneda, Colors.white, .3 * (1 - ancho.abs()))!);
+}
+
+/// Cuánto se aplasta el bolsillo tras un golpe, como un resorte que se calma.
+double _golpe(double t, double cuando, double fuerza) {
+  final d = t - cuando;
+  return d < 0 || d > .8 ? 0 : fuerza * math.exp(-7 * d) * math.cos(22 * d);
+}
+
 /// Dibuja el logo en el segundo [t] de su animación.
 class PintorLogo extends CustomPainter {
   final ValueNotifier<double> t;
@@ -71,12 +93,6 @@ class PintorLogo extends CustomPainter {
   final Color moneda;
   final bool conNombre;
   PintorLogo({required this.t, required this.colores, required this.moneda, this.conNombre = true}) : super(repaint: t);
-
-  /// Cuánto se aplasta el bolsillo tras un golpe, como un resorte que se calma.
-  static double _golpe(double t, double cuando, double fuerza) {
-    final d = t - cuando;
-    return d < 0 || d > .8 ? 0 : fuerza * math.exp(-7 * d) * math.cos(22 * d);
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -111,7 +127,7 @@ class PintorLogo extends CustomPainter {
       giro = 2 * math.pi * Curves.easeInOut.transform(u);
       aplasta = .06 * math.sin(math.pi * _tramo(vuelta, 0, .2)) + _golpe(vuelta, .74, .1);
     }
-    _moneda(canvas, Offset(_eje, y + aplasta * 60), _radio, giro);
+    _moneda(canvas, moneda, Offset(_eje, y + aplasta * 60), _radio, giro);
 
     canvas
       ..save()
@@ -140,23 +156,8 @@ class PintorLogo extends CustomPainter {
         _eje + (_punto.dx - _eje) * u - 78 * _salto(u),
         118 + (_punto.dy - 118) * u - 150 * _salto(u) - 14 * _salto(rebote),
       );
-      _moneda(canvas, p, _radioPunto * (.5 + .5 * _tramo(u, 0, .35)), 2 * math.pi * u);
+      _moneda(canvas, moneda, p, _radioPunto * (.5 + .5 * _tramo(u, 0, .35)), 2 * math.pi * u);
     }
-  }
-
-  /// Moneda que gira sobre su eje vertical. De lado se le ve el canto.
-  void _moneda(Canvas canvas, Offset c, double r, double giro) {
-    final ancho = math.cos(giro), canto = math.sin(giro) * r * .2;
-    final oscuro = Color.lerp(moneda, Colors.black, .28)!;
-    final cara = Rect.fromCenter(center: c.translate(canto / 2, 0), width: 2 * r * ancho.abs(), height: 2 * r);
-    if (canto.abs() > .05) {
-      final atras = cara.translate(-canto, 0);
-      final lado = Paint()..color = oscuro;
-      canvas
-        ..drawOval(atras, lado)
-        ..drawRect(Rect.fromLTRB(math.min(c.dx - canto / 2, c.dx + canto / 2), c.dy - r, math.max(c.dx - canto / 2, c.dx + canto / 2), c.dy + r), lado);
-    }
-    canvas.drawOval(cara, Paint()..color = Color.lerp(moneda, Colors.white, .3 * (1 - ancho.abs()))!);
   }
 
   @override
@@ -226,6 +227,92 @@ class _LogoAnimadoState extends State<LogoAnimado> with SingleTickerProviderStat
   }
 }
 
+/// El logo horizontal como título. Sus monedas saltan al verse por primera vez, al tocarlo y cuando cambia [pulso].
+class LogoTitulo extends StatefulWidget {
+  final Color color;
+  final Object? pulso;
+  const LogoTitulo({super.key, required this.color, this.pulso});
+
+  @override
+  State<LogoTitulo> createState() => _LogoTituloState();
+}
+
+class _LogoTituloState extends State<LogoTitulo> with SingleTickerProviderStateMixin {
+  late final a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500), value: 1);
+  bool visto = false;
+
+  void saltar() {
+    if (!MediaQuery.disableAnimationsOf(context)) a.forward(from: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (visto || !TickerMode.valuesOf(context).enabled) return;
+    visto = true;
+    saltar();
+  }
+
+  @override
+  void didUpdateWidget(LogoTitulo o) {
+    super.didUpdateWidget(o);
+    if (o.pulso != widget.pulso) saltar();
+  }
+
+  @override
+  void dispose() {
+    a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'MiVaro',
+        header: true,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onTap: saltar,
+          child: RepaintBoundary(child: CustomPaint(size: _PintorTitulo.tamano, painter: _PintorTitulo(a, widget.color, const Color(0xFFE3B341)))),
+        ),
+      );
+}
+
+class _PintorTitulo extends CustomPainter {
+  /// El nombre se corre a la derecha del bolsillo, sin cambiar su escala.
+  static const _orilla = 199.58, _arriba = 33.14, _alto = 196.86, _corre = Offset(410, -176);
+  static const tamano = Size((572.56 + 410 - _orilla) * 34 / _alto, 34);
+  final Animation<double> a;
+  final Color color, moneda;
+  const _PintorTitulo(this.a, this.color, this.moneda) : super(repaint: a);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    // Segundos; al terminar todo queda en su lugar.
+    final t = a.value * 1.5, k = s.height / _alto;
+    final grande = _tramo(t, .1, .6), chica = _tramo(t, .4, .95), rebote = _tramo(t, .95, 1.12);
+    final aplasta = _golpe(t, .6, .1) + .05 * math.sin(math.pi * _tramo(t, 0, .14));
+    canvas
+      ..scale(k)
+      ..translate(-_orilla, -_arriba);
+    _moneda(canvas, moneda, Offset(_eje, _reposo - 62 * _salto(grande) + aplasta * 60), _radio, 2 * math.pi * Curves.easeInOut.transform(grande));
+    canvas
+      ..save()
+      ..translate(_eje, _base)
+      ..scale(1 + aplasta * .6, 1 - aplasta)
+      ..translate(-_eje, -_base)
+      ..drawPath(_pathBolsillo, Paint()..color = color)
+      ..restore()
+      ..translate(_corre.dx, _corre.dy);
+    for (final l in _pathLetras) {
+      canvas.drawPath(l, Paint()..color = color);
+    }
+    _moneda(canvas, moneda, _punto - Offset(0, 70 * _salto(chica) + 14 * _salto(rebote)), _radioPunto * 1.25, 2 * math.pi * chica);
+  }
+
+  @override
+  bool shouldRepaint(_PintorTitulo o) => o.color != color || o.moneda != moneda;
+}
+
 /// Muestra el logo mientras [hijo] se prepara y luego lo abre desde la moneda.
 /// [hijo] recibe la función con la que avisa que está listo; con `true` se salta la entrada.
 class Arranque extends StatefulWidget {
@@ -240,6 +327,7 @@ class _ArranqueState extends State<Arranque> with SingleTickerProviderStateMixin
   late final abrir = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
   late final Widget hijo = widget.hijo(listo);
   bool datos = false, entrada = false;
+  Timer? _paciencia;
 
   void listo({bool yaMismo = false}) {
     if (!mounted) return;
@@ -252,12 +340,21 @@ class _ArranqueState extends State<Arranque> with SingleTickerProviderStateMixin
   }
 
   void seguir() {
-    if (!datos || !entrada || abrir.status != AnimationStatus.dismissed) return;
+    if (!entrada || abrir.status != AnimationStatus.dismissed) return;
+    if (!datos) {
+      // Si los datos tardan más que un salto de la moneda, se abre al esqueleto.
+      _paciencia ??= Timer(const Duration(milliseconds: 1300), () {
+        if (mounted) abrir.forward();
+      });
+      return;
+    }
+    _paciencia?.cancel();
     MediaQuery.disableAnimationsOf(context) ? abrir.value = 1 : abrir.forward();
   }
 
   @override
   void dispose() {
+    _paciencia?.cancel();
     abrir.dispose();
     super.dispose();
   }
@@ -296,7 +393,8 @@ class _ArranqueState extends State<Arranque> with SingleTickerProviderStateMixin
                 child: ClipPath(
                   clipBehavior: abierto ? Clip.none : Clip.antiAlias,
                   clipper: _Circulo(Curves.easeInCubic.transform(abrir.value)),
-                  child: hijo,
+                  // Lo de atrás espera a verse para animarse.
+                  child: TickerMode(enabled: abrir.value > 0, child: hijo),
                 ),
               ),
             ),

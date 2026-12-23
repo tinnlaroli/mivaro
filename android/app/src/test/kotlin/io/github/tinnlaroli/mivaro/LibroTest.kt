@@ -13,11 +13,14 @@ import io.github.tinnlaroli.mivaro.datos.RespuestaHoja
 import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.lectores.Lectores
 import io.github.tinnlaroli.mivaro.dominio.diario.CatalogoInicial
+import io.github.tinnlaroli.mivaro.dominio.diario.Cuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
 import io.github.tinnlaroli.mivaro.dominio.diario.Sync
+import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 import io.github.tinnlaroli.mivaro.dominio.dinero.DOLARES
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.sistema.Version
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,6 +89,75 @@ class LibroTest {
     @Test fun noSumaMonedasDistintas() {
         assertThrows(IllegalArgumentException::class.java) { Dinero(1) + Dinero(1, DOLARES) }
         assertEquals(Dinero(3), Dinero(1) + Dinero(2))
+    }
+
+    // ---------- cuentas ----------
+
+    private fun tarjeta(nombre: String, centavos: Long, tipo: TipoCuenta = TipoCuenta.DEBITO) =
+        libro.cuentas.guardar(Cuenta(nombre = nombre, tipo = tipo, digitos = "1234", centavos = centavos))
+
+    private fun saldos() = libro.cuentas.todas().associate { it.nombre to it.centavos }
+
+    @Test fun repartirNoCambiaElTotal() {
+        libro.movimientos.guardar(gasto(500000, CatalogoInicial.SUELDO).copy(ingreso = true))
+        val nu = tarjeta("Nu", 300000)
+        val credito = tarjeta("Oro", -80000, TipoCuenta.CREDITO)
+        assertEquals(mapOf("Nu" to 300000L, "Oro" to -80000L), saldos())
+        assertEquals("la nueva va al frente", "Oro", libro.cuentas.todas().first().nombre)
+        libro.cuentas.guardar(libro.cuentas.todas().first { it.id == nu }.copy(nombre = "Nu débito", centavos = 250000))
+        libro.cuentas.pasar(nu, credito, 80000)
+        assertEquals(mapOf("Nu débito" to 170000L, "Oro" to 0L), saldos())
+        assertEquals(Dinero(500000), libro.movimientos.saldo())
+        libro.cuentas.ordenar(listOf(credito, nu))
+        assertEquals(listOf("Oro", "Nu débito"), libro.cuentas.todas().map { it.nombre })
+    }
+
+    @Test fun gastarConUnaTarjeta() {
+        val nu = tarjeta("Nu", 100000)
+        val id = libro.movimientos.guardar(gasto(25000).copy(cuenta = nu))
+        assertEquals(mapOf("Nu" to 75000L), saldos())
+        val m = libro.movimientos.todos().single()
+        assertEquals(nu, m.cuenta)
+        libro.movimientos.aplicar(listOf(m), hoja(m.copy(sync = Sync.LISTO, cuenta = "", concepto = "Desde la hoja"), hechos = setOf(id)))
+        assertEquals("la hoja no conoce la tarjeta y no debe borrarla", nu, libro.movimientos.todos().single().cuenta)
+        libro.movimientos.guardar(m.copy(cuenta = ""))
+        assertEquals(mapOf("Nu" to 100000L), saldos())
+    }
+
+    @Test fun quitarUnaTarjetaConservaLoDemas() {
+        val nu = tarjeta("Nu", 100000)
+        val otra = tarjeta("Otra", 5000)
+        libro.cuentas.pasar(nu, otra, 20000)
+        libro.cuentas.pasar(otra, nu, 1000)
+        val id = libro.movimientos.guardar(gasto(25000).copy(cuenta = nu))
+        libro.cuentas.quitar(nu)
+        assertEquals(mapOf("Otra" to 24000L), saldos())
+        assertEquals(listOf(id, ""), libro.movimientos.todos().single().let { listOf(it.id, it.cuenta) })
+        assertEquals(Dinero(-25000), libro.movimientos.saldo())
+        libro.movimientos.guardar(gasto(id = id).copy(cuenta = nu))
+        assertEquals("deshacer con una tarjeta que ya no existe", "", libro.movimientos.todos().single().cuenta)
+    }
+
+    @Test fun tarjetasConDatosInvalidos() {
+        val nu = tarjeta("Nu", 0)
+        assertThrows(IllegalArgumentException::class.java) { tarjeta(" nu ", 0) }
+        assertThrows(IllegalArgumentException::class.java) { tarjeta("  ", 0) }
+        assertThrows(IllegalArgumentException::class.java) { libro.cuentas.pasar(nu, nu, 100) }
+        assertThrows(IllegalArgumentException::class.java) {
+            libro.cuentas.guardar(Cuenta(nombre = "Otra", tipo = TipoCuenta.DEBITO, digitos = "4111111111111111"))
+        }
+        assertEquals(1, libro.cuentas.todas().size)
+    }
+
+    @Test fun elBancoRecuerdaSuTarjeta() {
+        val nu = tarjeta("Nu", 100000)
+        val a = avisar("Pagaste $120 en Tacos")!!
+        assertEquals("", libro.avisos.uno(a)!!.cuenta)
+        libro.avisos.registrar(a, gasto(12000).copy(cuenta = nu))
+        val b = avisar("Pagaste $90 en Pizza", clave = "b")!!
+        assertEquals(nu, libro.avisos.uno(b)!!.cuenta)
+        libro.avisos.registrar(b)
+        assertEquals(mapOf("Nu" to 79000L), saldos())
     }
 
     // ---------- avisos ----------
@@ -217,12 +289,36 @@ class LibroTest {
         libro.movimientos.guardar(movimientoDe(JSONObject(
             """{"id":"","fecha":"2027-01-15","concepto":"Pan","categoria":"Comida","ingreso":false,"centavos":500,"notas":"","grupo":""}""")))
         val m = libro.movimientos.todos().single().aJson()
-        assertEquals(setOf("id", "fecha", "concepto", "categoria", "ingreso", "centavos", "notas", "grupo", "sync", "error"), m.keys().asSequence().toSet())
+        assertEquals(setOf("id", "fecha", "concepto", "categoria", "ingreso", "centavos", "notas", "grupo", "sync", "error", "cuenta"), m.keys().asSequence().toSet())
         assertEquals(listOf<Any>(0, 1, 500L), listOf(m["ingreso"], m["sync"], m["centavos"]))
         val a = libro.avisos.uno(avisar("Has pagado $20.49 USD a Hostinger")!!)!!.aJson()
         assertEquals(listOf<Any>("GASTO", 1, 2049L), listOf(a["tipo"], a["dolares"], a["centavos"]))
         assertEquals(
-            setOf("id", "app", "texto", "momento", "tipo", "centavos", "lugar", "categoria", "grupo", "dolares", "aviso"), a.keys().asSequence().toSet())
+            setOf("id", "app", "texto", "momento", "tipo", "centavos", "lugar", "categoria", "grupo", "dolares", "aviso", "cuenta"), a.keys().asSequence().toSet())
+    }
+
+    // ---------- versiones ----------
+
+    @Test fun compararVersiones() {
+        for ((a, b) in listOf("0.3.0" to "0.2.0", "0.10.0" to "0.9.9", "1.0" to "0.9.9", "0.3.1" to "0.3")) {
+            assertTrue("$a > $b", Version.esPosterior(a, b))
+            assertFalse("$b > $a", Version.esPosterior(b, a))
+        }
+        assertFalse(Version.esPosterior("0.3", "0.3.0"))
+    }
+
+    @Test fun soloAceptaInstaladoresDeEsteRepo() {
+        val huella = "a".repeat(64)
+        fun respuesta(url: String, digest: String = "sha256:$huella", tag: String = "v0.3.0") = Version.deGitHub(JSONObject(
+            """{"tag_name":"$tag","body":"Cambios","assets":[{"browser_download_url":"$url.sha256","digest":"$digest","size":1},
+            {"browser_download_url":"$url","digest":"$digest","size":9}]}"""))
+        val bueno = "https://github.com/tinnlaroli/mivaro/releases/download/v0.3.0/mivaro-0.3.0.apk"
+        val v = respuesta(bueno)!!
+        assertEquals(listOf("0.3.0", "Cambios", bueno, 9L, huella), listOf(v.numero, v.notas, v.url, v.bytes, v.sha256))
+        assertEquals(v, Version.deJson(v.aJson()))
+        assertNull(respuesta("https://github.com/otra/mivaro/releases/download/v0.3.0/mivaro.apk"))
+        assertNull("sin huella no se puede comprobar", respuesta(bueno, digest = ""))
+        assertNull(respuesta(bueno, tag = "prueba"))
     }
 
     // ---------- migración ----------

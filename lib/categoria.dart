@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
@@ -24,6 +25,7 @@ class PantallaCategoria extends StatefulWidget {
 
 class _PantallaCategoriaState extends State<PantallaCategoria> {
   late DateTime mes = widget.mes;
+  int lado = 1;
 
   Future<void> cambiarLimite(int? actual) async {
     final n = await showModalBottomSheet<int>(
@@ -54,8 +56,8 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 4, margen, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Gastado en ${mesBonito(mes).toLowerCase()}', style: t.textTheme.bodyLarge),
-                  FittedBox(child: Text(dinero(este.gastado), style: t.textTheme.displayMedium)),
+                  Desliza(de: mes, lado: lado, child: Text('Gastado en ${mesBonito(mes).toLowerCase()}', style: t.textTheme.bodyLarge)),
+                  FittedBox(child: Cifra(este.gastado, style: t.textTheme.displayMedium)),
                   if (con.length > 1)
                     Text(
                       'Tu promedio es ${dinero(promedio)} al mes.',
@@ -66,7 +68,10 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
                     colores: [tonos.gasto],
                     raya: limite,
                     elegida: porMes.indexOf(este),
-                    alElegir: (i) => setState(() => mes = seis[i]),
+                    alElegir: (i) => setState(() {
+                      lado = seis[i].isBefore(mes) ? -1 : 1;
+                      mes = seis[i];
+                    }),
                     datos: [
                       for (final r in porMes)
                         Columna(mesBonito(r.mes).substring(0, 3), [r.gastado], '${mesBonito(r.mes)}: ${dinero(r.gastado)}'),
@@ -96,7 +101,14 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
                   ),
                 ),
               Seccion(este.movimientos.length == 1 ? '1 movimiento' : '${este.movimientos.length} movimientos'),
-              for (final m in este.movimientos) FilaMov(e, m, conFecha: true, conCategoria: widget.esGrupo, alTocar: () => widget.app.anotar(mov: m)),
+              Funde(
+                de: mes,
+                child: ListaViva(children: [
+                  for (final m in este.movimientos)
+                    FilaMov(e, m,
+                        key: ValueKey(m.id), conFecha: true, conCategoria: widget.esGrupo, alTocar: (c) => widget.app.anotar(mov: m, desde: c)),
+                ]),
+              ),
             ]),
           );
         },
@@ -115,7 +127,7 @@ class _Limite extends StatefulWidget {
 class _LimiteState extends State<_Limite> {
   late final monto = TextEditingController(text: switch (widget.actual) {
     null => '',
-    final a => a % 100 == 0 ? '${a ~/ 100}' : (a / 100).toStringAsFixed(2),
+    final a => escrito(a),
   });
 
   @override

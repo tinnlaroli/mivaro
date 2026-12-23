@@ -1,0 +1,52 @@
+# Al subir una etiqueta como v0.3.0, compila el instalador firmado y lo publica en Releases.
+# La app busca ahí sus actualizaciones. Pasos en docs/publicar.md.
+name: Publicar
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+concurrency: { group: publicar, cancel-in-progress: false }
+jobs:
+  instalador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Revisar que la etiqueta sea la versión de la app
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\)+[0-9]*$/\1/p' pubspec.yaml)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "La etiqueta es $GITHUB_REF_NAME y pubspec.yaml dice $version"; exit 1; }
+          test -s "docs/versiones/$version.md" || { echo "Falta docs/versiones/$version.md con lo que cambió"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      # Sin caché: lo que se publica no debe depender de otra ejecución.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with: { channel: stable, flutter-version: 3.47.8 }
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test
+      - name: Preparar la llave
+        env:
+          LLAVE: ${{ secrets.LLAVE_BASE64 }}
+          CLAVE: ${{ secrets.LLAVE_CLAVE }}
+        run: |
+          test -n "$LLAVE" && test -n "$CLAVE" || { echo "Faltan los secretos de firma: corre tool/crear-llave.ps1"; exit 1; }
+          umask 077
+          base64 -d <<< "$LLAVE" > "$RUNNER_TEMP/mivaro.jks"
+          printf 'archivo=%s\nclave=%s\n' "$RUNNER_TEMP/mivaro.jks" "$CLAVE" > android/key.properties
+      - run: flutter build apk --release --target-platform android-arm,android-arm64
+      - run: ./gradlew :app:testDebugUnitTest
+        working-directory: android
+      - name: Comprobar la firma
+        shell: bash # con pipefail, para que tee no esconda un error
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk "mivaro-$VERSION.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "mivaro-$VERSION.apk" | tee firma.txt
+          ! grep -q "Android Debug" firma.txt
+      - name: Quitar la llave
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/mivaro.jks"
+      - name: Publicar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" "mivaro-$VERSION.apk" --title "MiVaro $VERSION" --notes-file "docs/versiones/$VERSION.md" --verify-tag

@@ -55,7 +55,7 @@ components:
   ficha: { backgroundColor: "{colors.fondo}", textColor: "{colors.tinta}", rounded: "{rounded.control}", height: 48dp }
   ficha-elegida: { backgroundColor: "{colors.primario}", textColor: "{colors.en-primario}", rounded: "{rounded.control}", height: 48dp }
   vale: { backgroundColor: "{colors.superficie}", textColor: "{colors.tinta}", rounded: "{rounded.vale}" }
-  cuenta: { backgroundColor: "{colors.primario}", textColor: "{colors.en-primario}", rounded: "{rounded.tarjeta}", height: 132dp }
+  cuenta: { backgroundColor: "#274F7A", textColor: "#FFFFFF", rounded: 18dp }
 ---
 
 # Design System: MiVaro
@@ -123,11 +123,11 @@ Medido sobre el fondo crema. AA pide 4.5 para texto y 3 para iconos y bordes.
 
 Una columna con margen de 18dp. 22dp antes de cada sección y 8dp después. Filas de 60dp o más. Contenido de borde a borde, respetando barras del sistema y teclado. En pantallas de 600dp o más, la barra inferior pasa a lateral.
 
-Navegación: Inicio, Movimientos y Mes; Patrimonio se suma si hay metas, inversiones u otra moneda. Ajustes va en la barra superior.
+Navegación: Inicio, Movimientos, Tarjetas y Mes; Patrimonio se suma si hay metas, inversiones u otra moneda. Ajustes va en la barra superior.
 
 ## Elevation & Depth
 
-Plano por defecto; la profundidad se da con tonos. Solo dos sombras: el botón Anotar y el borde superior de cada tarjeta apilada.
+Plano por defecto; la profundidad se da con tonos. Solo tres sombras: el menú, el botón Anotar y el borde superior de cada tarjeta apilada.
 
 ## Shapes
 
@@ -150,18 +150,40 @@ Propio, para que el monto, las categorías y Guardar queden a la vista al mismo 
 Un movimiento que espera respuesta. Es la única pieza con esa forma. Talón de 46dp con el icono de la categoría; monto, lugar, origen, duda si la hay, y dos acciones.
 
 ### Cartera
-Tarjetas de 132dp de alto encimadas 68dp: asoman 64dp, suficiente para nombre y saldo. El efectivo va al frente y parece un billete, en mostaza claro. Medidas en `docs/mockups/plano-cuentas.html`.
+Tarjetas apiladas, en `lib/tarjetas.dart`. La del frente se ve completa y es la elegida; las de atrás asoman 54dp, suficiente para nombre y saldo. Hasta 4 asoman; las demás esperan detrás.
+- **Deslizar** la del frente la manda atrás. **Tocar** otra la saca y la pone al frente. Tocar la del frente la abre. El orden se recuerda y la del frente es la que se propone al anotar.
+- Cada una lleva uno de 7 colores, elegido por la persona solo para reconocerla: ahí el color no significa ingreso ni egreso. Sobre todos, el texto blanco pasa AA.
+- Lo que falta por repartir se dice con texto. Nunca se inventa un movimiento para cuadrar.
+- En chico (124dp) sirve para elegir de cuál sale o a cuál llega.
+
+### Menú
+Barra flotante de 66dp con las cuatro secciones, y Anotar a su lado en la misma línea (`lib/menu.dart`). Así ningún botón tapa montos. En pantallas anchas es un riel.
+- La marca se estira hacia la sección elegida y luego se encoge, 420 ms.
+- Al llegar, cada icono hace su gesto una vez: la casa brinca, el recibo sale, la cartera se mece y las barras crecen.
+- Anotar se hunde y su signo gira al tocarlo.
+
+### Logo en Inicio
+El logo horizontal hace de título (`LogoTitulo`). Sus dos monedas saltan al abrir, al tocarlo y cuando cambia el saldo.
+
+### Opción
+Icono en un círculo de 50dp con su nombre debajo, sin caja (`Opcion`). Sirve para categorías, tipos de tarjeta y acciones de una tarjeta. La elegida se llena, crece un poco y su nombre engrosa.
 
 ### Botones y fichas
-Botón de 52dp cuyo texto dice qué hará y con cuánto: "Guardar gasto de $45". Fichas de 48dp. Apagado: 38% de opacidad y la razón cerca.
+Botón de 52dp cuyo texto dice qué hará y con cuánto: "Guardar egreso de $45". Fichas de 48dp. Apagado: 38% de opacidad y la razón cerca.
 
 ### Aviso con Deshacer
 `SnackBar` de 6 segundos después de guardar, borrar o decidir. Con TalkBack se queda hasta cerrarlo.
 
 ### Motion
 Un solo momento con carácter: **al registrar, el talón se corta** y el vale entra a la lista mientras el saldo cuenta hasta su nuevo valor (320 ms, `Curves.easeOutCubic`). Al llegar, una vibración corta.
-- Anotar crece desde su botón: transformación de contenedor, 250 ms.
-- Elegir una cuenta la saca de la pila: 200 ms.
+- **Las pantallas crecen desde lo que se tocó** (botón, renglón o cuadro del mosaico) y vuelven ahí: 460 ms al abrir, 320 al cerrar. El gesto de volver las encoge con el dedo.
+- **Secciones:** la nueva entra del lado de su pestaña, 300 ms.
+- **Listas:** lo nuevo abre su espacio y lo borrado lo cierra. Si cambian más de 4 renglones, se cambia sin animar.
+- **Cifras:** cuentan hasta su nuevo valor, 520 ms.
+- **Gráficas:** nacen la primera vez que se ven. Después se transforman: la línea cambia de forma y los cuadros del mosaico viajan a su nuevo tamaño.
+- **Esqueletos** donde sí se espera: al abrir si los datos tardan, al listar apps y al leer un archivo. Copian el tamaño de lo que viene. Nunca se retrasa algo para enseñarlos.
+- Las piezas están en `lib/animar.dart`; no se escriben duraciones ni curvas nuevas en las pantallas.
+- **Cartera:** la tarjeta sigue al dedo; al soltarla sale y vuelve por atrás mientras las demás avanzan, 460 ms. Un jalón corto la regresa.
 - Con "Quitar animaciones" activo, todo cambia al instante.
 
 ## Do's and Don'ts
@@ -169,7 +191,7 @@ Un solo momento con carácter: **al registrar, el talón se corta** y el vale en
 ### Do:
 - **Do** usar solo Phosphor Fill para iconos, desde `lib/iconos.dart`. El de cada categoría se guarda aparte de su nombre.
 - **Do** dar 48dp o más a todo lo que se toca.
-- **Do** describir cada monto para TalkBack: "gasto de 45 pesos".
+- **Do** describir cada monto para TalkBack: "egreso de 45 pesos".
 - **Do** preferir Deshacer a preguntar "¿estás seguro?".
 
 ### Don't:
@@ -177,4 +199,4 @@ Un solo momento con carácter: **al registrar, el talón se corta** y el vale en
 - **Don't** usar la forma del vale para algo que no espera respuesta.
 - **Don't** usar el primario como adorno.
 - **Don't** mostrar un estado solo con color.
-- **Don't** animar la entrada de cada pantalla.
+- **Don't** animar algo que no explique un cambio, ni hacer esperar a que termine una animación para tocar.

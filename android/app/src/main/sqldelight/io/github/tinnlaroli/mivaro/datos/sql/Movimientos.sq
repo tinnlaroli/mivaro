@@ -1,14 +1,14 @@
 -- Lo que se ve en pantalla: con nombres y sin los que esperan borrarse.
 visibles:
 SELECT m.id, m.fecha, m.concepto, m.ingreso, c.nombre AS categoria, g.nombre AS grupo, m.moneda, m.centavos,
-  m.notas, m.sync, m.rev, m.error
+  m.notas, m.sync, m.rev, m.error, m.cuenta_id AS cuenta
 FROM mov m JOIN categoria c ON c.id = m.categoria_id LEFT JOIN grupo g ON g.id = m.grupo_id
 WHERE m.sync <> 2
 ORDER BY m.fecha DESC, m.rowid DESC;
 
 porSubir:
 SELECT m.id, m.fecha, m.concepto, m.ingreso, c.nombre AS categoria, g.nombre AS grupo, m.moneda, m.centavos,
-  m.notas, m.sync, m.rev, m.error
+  m.notas, m.sync, m.rev, m.error, m.cuenta_id AS cuenta
 FROM mov m JOIN categoria c ON c.id = m.categoria_id LEFT JOIN grupo g ON g.id = m.grupo_id
 WHERE m.sync <> 0
 ORDER BY m.rowid;
@@ -29,12 +29,12 @@ estados:
 SELECT id, sync FROM mov;
 
 insertar:
-INSERT INTO mov (id, fecha, concepto, ingreso, categoria_id, grupo_id, moneda, centavos, notas, sync, rev)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO mov (id, fecha, concepto, ingreso, categoria_id, grupo_id, moneda, centavos, notas, sync, rev, cuenta_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 cambiar:
 UPDATE mov SET fecha = :fecha, concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria_id,
-  grupo_id = :grupo_id, centavos = :centavos, notas = :notas, sync = 1, rev = rev + 1, error = ''
+  grupo_id = :grupo_id, centavos = :centavos, notas = :notas, cuenta_id = :cuenta_id, sync = 1, rev = rev + 1, error = ''
 WHERE id = :id;
 
 porBorrar:

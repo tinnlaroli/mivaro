@@ -19,7 +19,9 @@ import java.util.concurrent.TimeUnit
 /** Notificación tal como llegó. [clave] la identifica: si el banco solo la actualiza con el mismo texto, no se repite. */
 data class Recibido(val clave: String, val paquete: String, val app: String, val texto: String, val momento: Long)
 
-class Avisos(private val base: Base, private val movimientos: Movimientos, private val catalogos: Catalogos) {
+class Avisos(
+    private val base: Base, private val movimientos: Movimientos, private val catalogos: Catalogos, private val cuentas: Cuentas,
+) {
     private val q = base.avisosQueries
 
     fun en(estado: EstadoAviso): List<Aviso> = q.porEstado(estado.enBase(), ::leer).executeAsList()
@@ -50,6 +52,7 @@ class Avisos(private val base: Base, private val movimientos: Movimientos, priva
             grupo_id = catalogos.grupo(grupo),
             duda = l?.let { Dudas.de(it) { repetido(it, r.momento) } }.orEmpty(),
             estado = (if (l == null) EstadoAviso.NO_ENTENDIDO else EstadoAviso.PENDIENTE).enBase(),
+            cuenta_id = cuentas.deApp(r.paquete),
         )
         q.idDe(clave).executeAsOne()
     }
@@ -72,6 +75,10 @@ class Avisos(private val base: Base, private val movimientos: Movimientos, priva
         val m = editado ?: propuesto(a)
         q.registrar(System.currentTimeMillis(), movimientos.guardar(m), id)
         if (editado != null && !m.ingreso) aprender(a, m)
+        // El siguiente aviso de este banco ya traerá la tarjeta elegida.
+        if (editado != null) cuentas.valida(m.cuenta)?.let { c ->
+            q.origenDe(id).executeAsOne().let { if (it.paquete.isNotEmpty()) cuentas.aprenderApp(it.paquete, it.app, c) }
+        }
         true
     }
 
@@ -79,7 +86,7 @@ class Avisos(private val base: Base, private val movimientos: Movimientos, priva
         fecha = fechaDe(a.momento),
         concepto = a.lugar.ifEmpty { if (a.tipo == Tipo.RETIRO) "Retiro de efectivo" else "Movimiento de ${a.app}" },
         categoria = a.categoria, ingreso = a.tipo == Tipo.INGRESO, monto = a.monto, grupo = a.grupo,
-        notas = "Detectado de ${a.app}",
+        notas = "Detectado de ${a.app}", cuenta = a.cuenta,
     )
 
     /** La próxima compra en el mismo lugar propondrá lo que se corrigió. */
@@ -101,10 +108,10 @@ class Avisos(private val base: Base, private val movimientos: Movimientos, priva
 
     private fun leer(
         id: Long, app: String, texto: String?, momento: Long, tipo: String, moneda: String, centavos: Long, lugar: String,
-        categoria: String?, grupo: String?, duda: String, estado: String,
+        categoria: String?, grupo: String?, duda: String, estado: String, cuenta: String?,
     ) = Aviso(
         id, app, texto.orEmpty(), momento, Tipo.valueOf(tipo.uppercase()), Dinero(centavos, moneda), lugar,
-        categoria.orEmpty(), grupo.orEmpty(), duda, EstadoAviso.valueOf(estado.uppercase()),
+        categoria.orEmpty(), grupo.orEmpty(), duda, EstadoAviso.valueOf(estado.uppercase()), cuenta.orEmpty(),
     )
 
     private fun fechaDe(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()

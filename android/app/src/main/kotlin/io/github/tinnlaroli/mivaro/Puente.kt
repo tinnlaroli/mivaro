@@ -10,8 +10,11 @@ import io.github.tinnlaroli.mivaro.datos.Contenido
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
+import io.github.tinnlaroli.mivaro.dominio.diario.Cuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
+import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
@@ -44,6 +47,14 @@ class Puente(private val actividad: MainActivity) {
             null
         }
         "recuperar" -> { libro.avisos.recuperar((c.arguments as Number).toLong()); null }
+        "guardarCuenta" -> libro.cuentas.guardar(cuentaDe(JSONObject(c.arguments as String)))
+        "quitarCuenta" -> { libro.cuentas.quitar(c.arguments as String); null }
+        "ordenarCuentas" -> { libro.cuentas.ordenar(textos(JSONArray(c.arguments as String))); null }
+        "pasar" -> {
+            val p = JSONObject(c.arguments as String)
+            libro.cuentas.pasar(p.getString("de"), p.getString("a"), p.getLong("centavos"))
+            null
+        }
         "limite" -> {
             val a = JSONObject(c.arguments as String)
             libro.catalogos.ponerLimite(a.getString("categoria"), a.getLong("centavos"))
@@ -51,6 +62,7 @@ class Puente(private val actividad: MainActivity) {
         }
         "ponerTema" -> { ajustes.tema = c.arguments as String; actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }; null }
         "ocultar" -> { ajustes.ocultar = c.arguments as Boolean; null }
+        "buscarVersiones" -> { ajustes.buscarVersiones = c.arguments as Boolean; null }
         "abrir" -> { actividad.runOnUiThread { actividad.abrir(c.arguments as String) }; null }
         "leerArchivo" -> leerArchivo().toString()
         "importar" -> {
@@ -60,7 +72,7 @@ class Puente(private val actividad: MainActivity) {
         }
         "apps" -> apps().toString()
         "elegirApps" -> {
-            ajustes.apps = JSONArray(c.arguments as String).let { a -> (0 until a.length()).map(a::getString).toSet() }
+            ajustes.apps = textos(JSONArray(c.arguments as String)).toSet()
             null
         }
         "nombre" -> { ajustes.nombre = (c.arguments as String).trim(); null }
@@ -87,11 +99,13 @@ class Puente(private val actividad: MainActivity) {
         return JSONObject()
             .put("movimientos", JSONArray(libro.movimientos.todos().map { it.aJson() }))
             .put("saldo", libro.movimientos.saldo().centavos)
+            .put("cuentas", JSONArray(libro.cuentas.todas().map { it.aJson() }))
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
             .put("porSubir", libro.movimientos.cuantosPorSubir())
             .put("conectado", ajustes.conectado).put("ultimaSync", ajustes.ultimaSync).put("error", ajustes.error)
             .put("tema", ajustes.tema).put("ocultar", ajustes.ocultar).put("limites", JSONObject(libro.catalogos.limites()))
             .put("version", actividad.packageManager.getPackageInfo(actividad.packageName, 0).versionName)
+            .put("nueva", Actualizar(actividad).conocida()?.aJson() ?: JSONObject.NULL).put("buscarVersiones", ajustes.buscarVersiones)
             .put("nombre", ajustes.nombre).put("numApps", ajustes.apps.size)
             .put("permisoLeer", actividad.packageName in NotificationManagerCompat.getEnabledListenerPackages(actividad))
             .put("permisoAvisar", NotificationManagerCompat.from(actividad).areNotificationsEnabled())
@@ -143,15 +157,26 @@ class Puente(private val actividad: MainActivity) {
 internal fun movimientoDe(j: JSONObject) = Movimiento(
     id = j.optString("id"), fecha = LocalDate.parse(j.getString("fecha")), concepto = j.getString("concepto"),
     categoria = j.getString("categoria"), ingreso = j.getBoolean("ingreso"), monto = Dinero(j.getLong("centavos")),
-    notas = j.optString("notas"), grupo = j.optString("grupo"),
+    notas = j.optString("notas"), grupo = j.optString("grupo"), cuenta = j.optString("cuenta"),
 )
 
 internal fun Movimiento.aJson(): JSONObject = JSONObject()
     .put("id", id).put("fecha", fecha.toString()).put("concepto", concepto).put("categoria", categoria)
     .put("ingreso", if (ingreso) 1 else 0).put("centavos", monto.centavos).put("notas", notas).put("grupo", grupo)
-    .put("sync", sync.ordinal).put("error", error)
+    .put("sync", sync.ordinal).put("error", error).put("cuenta", cuenta)
 
 internal fun Aviso.aJson(): JSONObject = JSONObject()
     .put("id", id).put("app", app).put("texto", texto).put("momento", momento).put("tipo", tipo.name)
     .put("centavos", monto.centavos).put("lugar", lugar).put("categoria", categoria).put("grupo", grupo)
-    .put("dolares", if (enDolares) 1 else 0).put("aviso", duda)
+    .put("dolares", if (enDolares) 1 else 0).put("aviso", duda).put("cuenta", cuenta)
+
+internal fun cuentaDe(j: JSONObject) = Cuenta(
+    j.optString("id"), j.getString("nombre"), TipoCuenta.valueOf(j.getString("tipo").uppercase()), j.getString("color"),
+    j.getString("digitos"), j.getLong("centavos"),
+)
+
+internal fun Cuenta.aJson(): JSONObject = JSONObject()
+    .put("id", id).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("color", color).put("digitos", digitos)
+    .put("centavos", centavos)
+
+private fun textos(a: JSONArray) = (0 until a.length()).map(a::getString)

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'actualizar.dart';
 import 'ajustes.dart';
+import 'animar.dart';
 import 'anotar.dart';
 import 'carga.dart';
 import 'categoria.dart';
@@ -10,9 +12,11 @@ import 'datos.dart';
 import 'iconos.dart';
 import 'importar.dart';
 import 'inicio.dart';
+import 'menu.dart';
 import 'mes.dart';
 import 'movimientos.dart';
 import 'piezas.dart';
+import 'tarjetas.dart';
 import 'tema.dart';
 import 'vista.dart';
 
@@ -65,7 +69,17 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Nativo.alCambiar(cargar);
     cargar();
+    _buscarVersion();
   }
+
+  /// En silencio: sin internet no pasa nada y se vuelve a intentar al abrir.
+  Future<void> _buscarVersion() async {
+    try {
+      if (await Nativo.buscarVersion()) await cargar();
+    } on PlatformException catch (_) {}
+  }
+
+  void verVersion() => abrirVersion(context, this);
 
   @override
   void dispose() {
@@ -113,13 +127,14 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> anotar({Mov? mov, Detectado? aviso}) async {
+  /// [desde] es lo que se tocó: el formulario crece desde ahí.
+  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, Color? color}) async {
     final e = estado.value;
     if (e == null || _ocupado) return;
     _ocupado = true;
-    final hecho = await Navigator.of(context).push<Hecho>(
-      MaterialPageRoute(builder: (_) => Anotar(estado: e, mov: mov, aviso: aviso)),
-    );
+    // Un aviso de abajo taparía el botón de guardar.
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    final hecho = await abrirDesde<Hecho>(context, desde, Anotar(estado: e, mov: mov, aviso: aviso), color: color);
     _ocupado = false;
     await cargar();
     if (hecho != null) decir(hecho);
@@ -161,17 +176,24 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   void ignorar(Detectado d) =>
       hacer(() => Nativo.ignorar(d.id), Hecho('${d.titulo}: ignorado', () => Nativo.recuperar(d.id)));
 
-  void ir(int i) => setState(() => seccion = i);
+  void ir(int i) {
+    if (i == seccion) return;
+    HapticFeedback.selectionClick();
+    setState(() => seccion = i);
+  }
 
   void abrirAjustes() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaAjustes(this)));
 
-  void abrirCategoria(String nombre, DateTime mes, {bool esGrupo = false}) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => PantallaCategoria(this, nombre: nombre, mes: mes, esGrupo: esGrupo)));
-
-  static const _secciones = [('Inicio', Iconos.inicio), ('Movimientos', Iconos.movimientos), ('Mes', Iconos.mes)];
+  void abrirCategoria(String nombre, DateTime mes, {bool esGrupo = false, BuildContext? desde, Color? color}) =>
+      abrirDesde<void>(context, desde, PantallaCategoria(this, nombre: nombre, mes: mes, esGrupo: esGrupo), color: color);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: dura(context, media),
+        child: KeyedSubtree(key: ValueKey((falla != null, estado.value == null)), child: _marco(context)),
+      );
+
+  Widget _marco(BuildContext context) {
     final e = estado.value, ancha = MediaQuery.sizeOf(context).width >= 600;
     if (falla != null) {
       return Scaffold(
@@ -185,13 +207,11 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
         ),
       );
     }
-    if (e == null) return const Scaffold(body: Center(child: LogoAnimado()));
+    if (e == null) return EsqueletoInicio(conBarra: !ancha);
     final cuerpo = ValueListenableBuilder(
       valueListenable: montosOcultos,
-      builder: (_, _, _) => IndexedStack(index: seccion, children: [
-        for (final (i, s) in [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionMes(this, e)].indexed)
-          TickerMode(enabled: i == seccion, child: s),
-      ]),
+      builder: (_, _, _) =>
+          Secciones(actual: seccion, children: [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionTarjetas(this, e), SeccionMes(this, e)]),
     );
     return PopScope(
       canPop: seccion == 0,
@@ -199,17 +219,24 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
         if (!salio) ir(0);
       },
       child: Scaffold(
-        // Con nombre solo en Inicio; en las listas taparía los montos.
-        floatingActionButton: seccion == 0
-            ? FloatingActionButton.extended(onPressed: () => anotar(), icon: const Icon(Iconos.agregar), label: const Text('Anotar'))
-            : FloatingActionButton(onPressed: () => anotar(), tooltip: 'Anotar', child: const Icon(Iconos.agregar)),
+        // En el teléfono, Anotar va en la misma línea del menú y no tapa nada.
+        floatingActionButton: !ancha
+            ? null
+            : Builder(
+                builder: (context) => FloatingActionButton(
+                  onPressed: () => anotar(desde: context, color: Theme.of(context).colorScheme.primary),
+                  tooltip: 'Anotar',
+                  child: const Icon(Iconos.agregar),
+                ),
+              ),
         bottomNavigationBar: ancha
             ? null
-            : NavigationBar(
-                selectedIndex: seccion,
-                onDestinationSelected: ir,
-                destinations: [for (final (n, i) in _secciones) NavigationDestination(icon: Icon(i), label: n)],
+            : Menu(
+                actual: seccion,
+                alElegir: ir,
+                alAnotar: (desde) => anotar(desde: desde, color: Theme.of(context).colorScheme.primary),
               ),
+        extendBody: true,
         body: !ancha
             ? cuerpo
             : Row(children: [
@@ -218,7 +245,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
                     selectedIndex: seccion,
                     onDestinationSelected: ir,
                     labelType: NavigationRailLabelType.all,
-                    destinations: [for (final (n, i) in _secciones) NavigationRailDestination(icon: Icon(i), label: Text(n))],
+                    destinations: [for (final (n, i) in secciones) NavigationRailDestination(icon: Icon(i), label: Text(n))],
                   ),
                 ),
                 Expanded(child: cuerpo),

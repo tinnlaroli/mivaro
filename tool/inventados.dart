@@ -1,0 +1,134 @@
+// Seis meses inventados, siempre iguales, para las capturas y el recorrido.
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/datos.dart';
+import 'package:mivaro/main.dart';
+import 'package:mivaro/tema.dart';
+
+class Inventados {
+  late final Map<String, dynamic> estado = _crear();
+
+  void _poner(int centavos, String concepto, String categoria) {
+    (estado['movimientos'] as List).insert(0, {
+      'id': 'nuevo$concepto', 'fecha': iso(DateTime.now()), 'concepto': concepto, 'categoria': categoria, 'ingreso': 0,
+      'centavos': centavos, 'notas': '', 'grupo': '', 'sync': 0, 'error': '',
+    });
+    estado['saldo'] = (estado['saldo'] as int) - centavos;
+  }
+
+  void agregar(int centavos, String categoria) => _poner(centavos, categoria, categoria);
+
+  void aprobar() {
+    estado['pendientes'] = <Object>[];
+    _poner(8500, 'Didi', 'Transporte y viajes');
+  }
+
+  static Map<String, dynamic> _crear() {
+    String dia(int atras) => iso(DateTime.now().subtract(Duration(days: atras)));
+
+    Map<String, dynamic> mov(int atras, String concepto, String categoria, int centavos, {int ingreso = 0}) => {
+          'id': '$atras$concepto', 'fecha': dia(atras), 'concepto': concepto, 'categoria': categoria, 'ingreso': ingreso,
+          'cuenta': const {'Comida': 'nu', 'Sueldo': 'nu', 'Transporte y viajes': 'ef', 'Personal y salidas': 'cr'}[categoria] ?? '',
+          'centavos': centavos, 'notas': '', 'grupo': '', 'sync': 0, 'error': '',
+        };
+
+    // Seis meses inventados pero siempre iguales, contados hacia atrás desde hoy.
+    final azar = Random(4);
+    final hoy = DateTime.now();
+    const habituales = [
+      ('Tortillas y verdura', 'Comida', 90, 260), ('Tacos', 'Comida', 110, 290), ('Despensa', 'Comida', 420, 780),
+      ('Taxi', 'Transporte y viajes', 60, 140), ('Pasajes', 'Transporte y viajes', 40, 110), ('Recarga', 'Saldo y recargas', 50, 100),
+      ('Farmacia', 'Salud', 80, 390), ('Cine', 'Personal y salidas', 160, 380), ('Libros', 'Escuela y trámites', 120, 450),
+    ];
+    final inventados = <Map<String, dynamic>>[
+      mov(0, 'Tortillas y verdura', 'Comida', 12000),
+      mov(0, 'Taxi', 'Transporte y viajes', 6500),
+      mov(1, 'Recarga', 'Saldo y recargas', 5000),
+      for (var d = 1; d < 185; d++) ...[
+        if (hoy.subtract(Duration(days: d)).day case 1 || 15) mov(d, 'Sueldo', 'Sueldo', 520000, ingreso: 1),
+        if (hoy.subtract(Duration(days: d)).day == 3) mov(d, 'Renta', 'Casa y servicios', 280000),
+        if (hoy.subtract(Duration(days: d)).day == 18) mov(d, 'Luz', 'Casa y servicios', 36000),
+        if (d == 72) mov(d, 'Viaje a la playa', 'Transporte y viajes', 385000),
+        if (azar.nextInt(10) < 7)
+          if (habituales[azar.nextInt(habituales.length)] case (final n, final c, final a, final b))
+            mov(d, n, c, (a + azar.nextInt(b - a)) ~/ 5 * 500),
+      ],
+    ];
+    final saldo = inventados.fold<int>(0, (a, m) => a + (m['ingreso'] == 1 ? 1 : -1) * (m['centavos'] as int));
+
+    return {
+      'movimientos': [
+        ...inventados,
+      ],
+      'pendientes': [
+        {
+          'id': 1, 'app': 'Banco', 'texto': '', 'momento': DateTime.now().millisecondsSinceEpoch, 'tipo': 'GASTO',
+          'centavos': 8500, 'lugar': 'Didi', 'categoria': 'Transporte y viajes', 'grupo': '', 'dolares': 0, 'aviso': '',
+        },
+      ],
+      'cuentas': [
+        for (final (id, n, t, c, d, x) in const [
+          ('nu', 'Nómina', 'debito', 'azul', '4821', 643000), ('cr', 'Crédito', 'credito', 'vino', '1096', -98000),
+          ('ah', 'Ahorro', 'ahorro', 'verde', '7730', 350000), ('ef', 'Efectivo', 'efectivo', 'mostaza', '', 62000),
+        ])
+          {'id': id, 'nombre': n, 'tipo': t, 'color': c, 'digitos': d, 'centavos': x},
+      ],
+      'sinLeer': <Object>[], 'saldo': saldo, 'limites': {'Comida': 250000, 'Personal y salidas': 40000}, 'version': '0.2.0', 'porSubir': 0, 'numApps': 2, 'ultimaSync': DateTime.now().millisecondsSinceEpoch - 120000, 'conectado': true,
+      'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
+      'ingresos': ['Sueldo', 'Ventas'],
+      'egresos': [
+        'Comida', 'Transporte y viajes', 'Casa y servicios', 'Saldo y recargas', 'Salud',
+        'Escuela y trámites', 'Reparación y tecnología', 'Personal y salidas', 'Efectivo',
+      ],
+      'grupos': ['Casa y comida', 'Salidas y transporte'],
+      'grupoDe': {'Comida': 'Casa y comida'},
+      'iconos': {
+        'Comida': 'fork-knife', 'Transporte y viajes': 'bus', 'Casa y servicios': 'house-line', 'Saldo y recargas': 'device-mobile',
+        'Salud': 'pill', 'Escuela y trámites': 'graduation-cap', 'Reparación y tecnología': 'wrench',
+        'Personal y salidas': 'confetti', 'Efectivo': 'money', 'Sueldo': 'briefcase', 'Ventas': 'storefront',
+      },
+      'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
+    };
+  }
+}
+
+Future<void> cargarLetras() async {
+  for (final f in jsonDecode(await rootBundle.loadString('FontManifest.json')) as List) {
+    final letra = FontLoader((f as Map)['family'] as String);
+    for (final a in f['fonts'] as List) {
+      letra.addFont(rootBundle.load((a as Map)['asset'] as String));
+    }
+    await letra.load();
+  }
+}
+
+/// Abre la app con datos inventados. Los cambios al resultado se ven la próxima vez que la app pida el estado.
+Future<Inventados> abrir(WidgetTester t, Brightness b, {Key? camara, bool asentar = true}) async {
+  final datos = Inventados();
+  t.view
+    ..physicalSize = camara == null ? const Size(1080, 2160) : const Size(360, 720)
+    ..devicePixelRatio = camara == null ? 2.7 : 1;
+  addTearDown(t.view.reset);
+  t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('mivaro'),
+    (c) async => switch (c.method) { 'estado' => jsonEncode(datos.estado), 'aprobar' => true, _ => null },
+  );
+  await t.pumpWidget(RepaintBoundary(
+    key: camara,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: tema(b),
+      locale: const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const Principal(),
+    ),
+  ));
+  if (asentar) await t.pumpAndSettle();
+  return datos;
+}

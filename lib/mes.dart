@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
@@ -24,9 +25,13 @@ class _SeccionMesState extends State<SeccionMes> {
   bool porGrupo = false;
   int? dia;
 
+  /// Hacia dónde se movió el mes: 1 adelante, -1 atrás.
+  int lado = 1;
+
   Estado get e => widget.e;
 
   void elegir(DateTime m) => setState(() {
+        lado = m.isBefore(mes) ? -1 : 1;
         mes = m;
         dia = null;
       });
@@ -44,13 +49,13 @@ class _SeccionMesState extends State<SeccionMes> {
     final hayGrupos = r.movimientos.any((m) => !m.ingreso && m.grupo.isNotEmpty);
     String nombre(String s) => s.isNotEmpty ? s : porGrupo ? 'Sin grupo' : 'Sin categoría';
     IconData icono(String s) => Iconos.de((porGrupo ? e.iconosGrupo : e.iconos)[s]);
-    void abrir(String s) => widget.app.abrirCategoria(s, mes, esGrupo: porGrupo);
+    void abrir(BuildContext c, String s, [Color? color]) => widget.app.abrirCategoria(s, mes, esGrupo: porGrupo, desde: c, color: color);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         titleSpacing: margen,
-        title: Text(mesBonito(mes)),
+        title: Desliza(de: mes, lado: lado, child: Text(mesBonito(mes))),
         actions: [
           IconButton(
             onPressed: () => elegir(DateTime(mes.year, mes.month - 1)),
@@ -65,11 +70,11 @@ class _SeccionMesState extends State<SeccionMes> {
           const SizedBox(width: 6),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+      body: ListView(padding: EdgeInsets.only(bottom: 84 + MediaQuery.paddingOf(context).bottom), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(margen, 4, margen, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Leyenda({'Entró': t.colorScheme.primary, 'Gastado': tonos.gasto}),
+            Leyenda({'Ingresos': t.colorScheme.primary, 'Egresos': tonos.gasto}),
             const SizedBox(height: 4),
             Columnas(
               colores: [t.colorScheme.primary, tonos.gasto],
@@ -85,11 +90,11 @@ class _SeccionMesState extends State<SeccionMes> {
               ],
             ),
             const SizedBox(height: 18),
-            _renglon('Empezó con', dinero(r.empezo)),
-            _renglon('Entró', '+${dinero(r.entro)}', t.colorScheme.primary),
-            _renglon('Gastado', '−${dinero(r.gastado)}', tonos.gastoTexto),
+            _renglon('Empezó con', r.empezo),
+            _renglon('Ingresos', r.entro, color: t.colorScheme.primary, signo: '+'),
+            _renglon('Egresos', r.gastado, color: tonos.gastoTexto, signo: '−'),
             Divider(color: t.colorScheme.onSurface, height: 14, thickness: 1.5),
-            _renglon(mes == hoy ? 'Quedan' : 'Quedaron', dinero(r.quedo), null, true),
+            _renglon(mes == hoy ? 'Quedan' : 'Quedaron', r.quedo, fuerte: true),
           ]),
         ),
         if (gastos.isEmpty)
@@ -111,29 +116,35 @@ class _SeccionMesState extends State<SeccionMes> {
             ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: margen),
-            child: Mosaico(partes: gastos, icono: icono, nombre: nombre, alTocar: abrir),
+            child: Mosaico(partes: gastos, icono: icono, nombre: nombre, alTocar: (c, s, color) => abrir(c, s, color)),
           ),
           const SizedBox(height: 10),
           for (final g in gastos)
             FilaGasto(
+              key: ValueKey((porGrupo, g.key)),
               nombre: nombre(g.key),
               icono: icono(g.key),
               gastado: g.value,
               mayor: gastos.first.value,
               limite: porGrupo ? null : e.limites[g.key],
-              alTocar: () => abrir(g.key),
+              alTocar: (c) => abrir(c, g.key),
             ),
           const Seccion('Día por día'),
           Padding(padding: const EdgeInsets.symmetric(horizontal: margen), child: _dias(r, t, tonos)),
-          if (dia case final d?)
-            for (final m in r.movimientos.where((m) => !m.ingreso && int.parse(m.fecha.substring(8, 10)) == d + 1))
-              FilaMov(e, m, alTocar: () => widget.app.anotar(mov: m)),
+          Funde(
+            de: (mes, dia),
+            child: Column(children: [
+              if (dia case final d?)
+                for (final m in r.movimientos.where((m) => !m.ingreso && int.parse(m.fecha.substring(8, 10)) == d + 1))
+                  FilaMov(e, m, alTocar: (c) => widget.app.anotar(mov: m, desde: c)),
+            ]),
+          ),
         ],
       ]),
     );
   }
 
-  Widget _renglon(String s, String monto, [Color? color, bool fuerte = false]) {
+  Widget _renglon(String s, int monto, {Color? color, String signo = '', bool fuerte = false}) {
     final t = Theme.of(context).textTheme;
     return MergeSemantics(
       child: Padding(
@@ -145,7 +156,7 @@ class _SeccionMesState extends State<SeccionMes> {
             flex: 2,
             child: Align(
               alignment: Alignment.centerRight,
-              child: FittedBox(child: Text(monto, style: (fuerte ? t.headlineSmall! : t.titleMedium!).monto.copyWith(color: color))),
+              child: FittedBox(child: Cifra(monto, signo: signo, style: (fuerte ? t.headlineSmall! : t.titleMedium!).monto.copyWith(color: color))),
             ),
           ),
         ]),

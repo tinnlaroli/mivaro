@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'piezas.dart';
+import 'tarjetas.dart';
 import 'tema.dart';
 
 /// Formulario único: gasto nuevo, edición, o revisar un movimiento detectado.
@@ -27,9 +29,15 @@ class _AnotarState extends State<Anotar> {
   bool ingreso = false, guardando = false, mas = false, _grupoElegido = false;
   String? categoria;
   String grupo = '';
+
+  /// Id de la tarjeta; al anotar algo nuevo se propone la del frente de la cartera.
+  late String cuenta = widget.mov?.cuenta ?? widget.aviso?.cuenta ?? e.cuentas.firstOrNull?.id ?? '';
   DateTime fecha = DateTime.now();
 
   Estado get e => widget.estado;
+
+  /// Un movimiento sin id todavía no existe: solo trae datos para empezar.
+  bool get editando => widget.mov != null && widget.mov!.id.isNotEmpty;
   bool get escribiendo => enConcepto.hasFocus || enNotas.hasFocus;
 
   @override
@@ -39,7 +47,6 @@ class _AnotarState extends State<Anotar> {
       f.addListener(() => setState(() {}));
     }
     final m = widget.mov, d = widget.aviso;
-    String escrito(int c) => c % 100 == 0 ? '${c ~/ 100}' : (c / 100).toStringAsFixed(2);
     if (m != null) {
       monto = escrito(m.centavos);
       concepto.text = m.concepto;
@@ -81,6 +88,16 @@ class _AnotarState extends State<Anotar> {
         if (!_grupoElegido || ingreso) grupo = e.grupoDe[c] ?? '';
       });
 
+  void cambiarTipo(bool v) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      ingreso = v;
+      categoria = null;
+      grupo = '';
+      _grupoElegido = false;
+    });
+  }
+
   void decir(String s) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(s)));
@@ -96,6 +113,7 @@ class _AnotarState extends State<Anotar> {
       centavos: centavos,
       notas: notas.text.trim(),
       grupo: ingreso ? '' : grupo,
+      cuenta: cuenta,
     );
     try {
       if (widget.aviso != null) {
@@ -107,7 +125,7 @@ class _AnotarState extends State<Anotar> {
         await Nativo.guardar(m);
       }
       HapticFeedback.mediumImpact();
-      final antes = widget.mov;
+      final antes = editando ? widget.mov : null;
       if (mounted) Navigator.pop(context, Hecho('Guardado: ${pesos(centavos)}', antes == null ? null : () => Nativo.guardar(antes)));
     } on PlatformException catch (x) {
       if (!mounted) return;
@@ -171,7 +189,7 @@ class _AnotarState extends State<Anotar> {
     final lista = ingreso ? e.ingresos : e.egresos;
     final categorias = [...lista, if (categoria != null && categoria!.isNotEmpty && !lista.contains(categoria)) categoria!];
     final centavos = centavosDe(monto), c = categoria;
-    final que = ingreso ? 'entrada' : 'gasto';
+    final que = ingreso ? 'ingreso' : 'egreso';
     final boton = centavos == null
         ? 'Escribe el monto'
         : c == null
@@ -179,9 +197,9 @@ class _AnotarState extends State<Anotar> {
             : '${widget.aviso != null ? 'Registrar' : 'Guardar'} $que de ${pesos(centavos)}';
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.aviso != null ? 'Revisar aviso' : widget.mov != null ? 'Editar' : 'Anotar'),
+        title: Text(widget.aviso != null ? 'Revisar aviso' : editando ? 'Editar' : 'Anotar'),
         actions: [
-          if (widget.mov != null) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Borrar'),
+          if (editando) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Borrar'),
           const SizedBox(width: 6),
         ],
       ),
@@ -190,20 +208,7 @@ class _AnotarState extends State<Anotar> {
         child: Column(children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(margen, 4, margen, 16), children: [
-              SegmentedButton<bool>(
-                expandedInsets: EdgeInsets.zero,
-                segments: const [
-                  ButtonSegment(value: false, icon: Icon(Iconos.salio), label: Text('Gasto')),
-                  ButtonSegment(value: true, icon: Icon(Iconos.entro), label: Text('Entró')),
-                ],
-                selected: {ingreso},
-                onSelectionChanged: (s) => setState(() {
-                  ingreso = s.first;
-                  categoria = null;
-                  grupo = '';
-                  _grupoElegido = false;
-                }),
-              ),
+              _tipo(t),
               Semantics(
                 label: 'Monto: ${centavos == null ? 'vacío' : pesos(centavos)}',
                 liveRegion: true,
@@ -213,17 +218,15 @@ class _AnotarState extends State<Anotar> {
                   behavior: HitTestBehavior.opaque,
                   onTap: FocusScope.of(context).unfocus,
                   child: Container(
-                    height: 84,
+                    height: 74,
                     alignment: Alignment.center,
                     child: FittedBox(
-                      child: Text(
+                      child: _Monto(
                         '\$${_conComas(monto)}',
-                        style: t.textTheme.displayMedium!.copyWith(
+                        t.textTheme.displayMedium!.copyWith(
                           color: monto.isEmpty
                               ? t.colorScheme.onSurfaceVariant.withValues(alpha: .5)
-                              : ingreso
-                                  ? t.colorScheme.primary
-                                  : null,
+                              : _tono(t).$1,
                         ),
                       ),
                     ),
@@ -235,7 +238,8 @@ class _AnotarState extends State<Anotar> {
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(widget.aviso!.texto, style: t.textTheme.bodySmall, maxLines: 5, overflow: TextOverflow.ellipsis),
                 ),
-              _categorias(categorias, t),
+              Funde(de: ingreso, child: _categorias(categorias, t)),
+              if (e.cuentas.isNotEmpty) ..._tarjetas(t),
               const SizedBox(height: 14),
               TextField(
                 key: const Key('concepto'),
@@ -246,16 +250,16 @@ class _AnotarState extends State<Anotar> {
               ),
               const SizedBox(height: 6),
               _dato(t, Iconos.calendario, 'Fecha', diaBonito(iso(fecha)), elegirFecha),
-              if (!mas)
-                Align(
+              Funde(
+                de: (mas, ingreso),
+                child: !mas ? Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => setState(() => mas = true),
                     icon: const Icon(Iconos.abajo),
                     label: Text(ingreso ? 'Agregar nota' : 'Grupo y nota'),
                   ),
-                )
-              else ...[
+                ) : Column(children: [
                 if (!ingreso) _dato(t, Iconos.de(e.iconosGrupo[grupo]), 'Grupo', grupo.isEmpty ? 'Sin grupo' : grupo, elegirGrupo),
                 const SizedBox(height: 6),
                 TextField(
@@ -265,10 +269,14 @@ class _AnotarState extends State<Anotar> {
                   decoration: const InputDecoration(labelText: 'Nota (opcional)'),
                   maxLines: null,
                 ),
-              ],
+              ])),
             ]),
           ),
-          if (!escribiendo) _Teclado(teclear),
+          Ajusta(
+            duration: const Duration(milliseconds: 220),
+            alignment: Alignment.topCenter,
+            child: escribiendo ? const SizedBox(width: double.infinity) : _Teclado(teclear),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(margen, 8, margen, 10),
             child: FilledButton(
@@ -290,51 +298,87 @@ class _AnotarState extends State<Anotar> {
     return [n, ...resto].join('.');
   }
 
-  /// Cuadrícula: todas las categorías a la vista, al alcance del pulgar.
+  List<Widget> _tarjetas(ThemeData t) {
+    final suya = e.cuentas.where((c) => c.id == cuenta).firstOrNull;
+    return [
+      const SizedBox(height: 10),
+      Text(suya == null ? 'Sin tarjeta' : ingreso ? 'Llega a ${suya.nombre}' : 'Sale de ${suya.nombre}', style: t.textTheme.titleMedium),
+      const SizedBox(height: 6),
+      // Llega hasta las orillas de la pantalla para que se note que sigue.
+      SizedBox(
+        height: 36 + 34 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+        child: OverflowBox(
+          maxWidth: MediaQuery.sizeOf(context).width,
+          child: EligeTarjeta(cuentas: e.cuentas, elegida: cuenta, alElegir: (c) => setState(() => cuenta = c)),
+        ),
+      ),
+    ];
+  }
+
+  /// Todas las categorías a la vista, sin cajas: el icono es el botón y se llena al elegirlo.
   Widget _categorias(List<String> l, ThemeData t) => LayoutBuilder(builder: (context, c) {
         final escala = MediaQuery.textScalerOf(context).scale(1);
-        final n = (c.maxWidth / (112 * escala.clamp(1, 1.6))).floor().clamp(2, 6);
-        final ancho = (c.maxWidth - 8 * (n - 1)) / n;
-        return Wrap(spacing: 8, runSpacing: 8, children: [
+        final n = (c.maxWidth / (64 * escala.clamp(1, 1.8))).floor().clamp(2, 8);
+        final (color, sobre) = _tono(t);
+        return Wrap(runSpacing: 6, children: [
           for (final x in l)
             SizedBox(
-              width: ancho,
-              child: Semantics(
-                selected: x == categoria,
-                button: true,
-                child: Material(
-                  color: x == categoria ? t.colorScheme.secondaryContainer : t.colorScheme.surfaceContainerLowest,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: x == categoria ? t.colorScheme.primary : t.colorScheme.outlineVariant,
-                      width: x == categoria ? 2 : 1,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => elegir(x),
-                    child: Container(
-                      height: 40 + 34 * escala,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Iconos.de(e.iconos[x]), size: 24, color: t.colorScheme.primary),
-                        const SizedBox(height: 3),
-                        Text(
-                          x,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.textTheme.labelMedium!.copyWith(height: 1.15).grosor(x == categoria ? 700 : 500),
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
+              width: c.maxWidth / n,
+              child: Opcion(
+                Iconos.de(e.iconos[x]),
+                x,
+                elegida: x == categoria,
+                color: color,
+                sobre: sobre,
+                alTocar: (_) {
+                  HapticFeedback.selectionClick();
+                  elegir(x);
+                },
               ),
             ),
         ]);
       });
+
+  /// Terracota si sale, verde si entra, y lo que se lee encima.
+  (Color, Color) _tono(ThemeData t) => ingreso ? (t.colorScheme.primary, t.colorScheme.onPrimary) : (Tonos.de(context).gastoTexto, t.colorScheme.surface);
+
+  Widget _tipo(ThemeData t) {
+    final (color, sobre) = _tono(t);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+      child: Stack(children: [
+        Positioned.fill(
+          child: AnimatedAlign(
+            duration: dura(context, media),
+            curve: entrada,
+            alignment: Alignment(ingreso ? 1 : -1, 0),
+            child: FractionallySizedBox(
+              widthFactor: .5,
+              child: AnimatedContainer(
+                duration: dura(context, media),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ),
+        Row(children: [
+          for (final (v, n, i) in const [(false, 'Egreso', Iconos.salio), (true, 'Ingreso', Iconos.entro)])
+            Expanded(
+              child: Semantics(
+                selected: v == ingreso,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: v == ingreso ? sobre : t.colorScheme.onSurfaceVariant),
+                  onPressed: v == ingreso ? () {} : () => cambiarTipo(v),
+                  icon: Icon(i, size: 20),
+                  label: Text(n),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
 
   Widget _dato(ThemeData t, IconData icono, String nombre, String valor, VoidCallback f) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -392,4 +436,43 @@ class _Teclado extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// Lo tecleado: cada cifra nueva sube a su lugar y el resto se recorre.
+class _Monto extends StatelessWidget {
+  final String texto;
+  final TextStyle estilo;
+  const _Monto(this.texto, this.estilo);
+
+  @override
+  Widget build(BuildContext context) {
+    var cifra = 0;
+    final comas = ','.allMatches(texto).length;
+    var coma = 0;
+    return Ajusta(
+      duration: corta,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final c in texto.split(''))
+          // Las comas se cuentan desde la derecha: así siguen siendo la misma al recorrerse.
+          _Sube(key: ValueKey(c == ',' ? 'coma ${comas - coma++}' : '$c ${cifra++}'), child: Text(c, style: estilo)),
+      ]),
+    );
+  }
+}
+
+class _Sube extends StatelessWidget {
+  final Widget child;
+  const _Sube({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+        tween: Tween(begin: quieto(context) ? 1.0 : 0.0, end: 1.0),
+        duration: dura(context, corta),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, hijo) => Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, 22 * (1 - v)), child: hijo),
+        ),
+        child: child,
+      );
 }

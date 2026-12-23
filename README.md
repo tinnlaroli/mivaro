@@ -16,17 +16,25 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 
 **Español** · [English](README.en.md)
 
-<img src="docs/capturas/inicio.png" alt="Inicio: cuánto queda, la gráfica del saldo y un gasto por aprobar" width="24%">
-<img src="docs/capturas/mes.png" alt="Mes: lo que entró, lo que se gastó y un mosaico por categoría" width="24%">
+<img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto y ver en qué se fue el mes" width="24%">
+<img src="docs/capturas/tarjetas.png" alt="Tarjetas: una cartera con débito, crédito, ahorro y efectivo" width="24%">
 <img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="24%">
-<img src="docs/capturas/gastos-oscuro.png" alt="Gastos por categoría en modo oscuro, con sus límites" width="24%">
+<img src="docs/capturas/mes-oscuro.png" alt="Mes en modo oscuro: ingresos, egresos y un mosaico por categoría" width="24%">
 
 <sub>Pantallas de la versión en desarrollo, con datos inventados.</sub>
 
 </div>
 
 > [!WARNING]
-> **Versión 0.2, en desarrollo.** Pasa sus pruebas y la 0.1 ya abrió en un teléfono real, pero falta probar la detección con avisos de bancos y no hay instalador para descargar. No la uses como tu único registro.
+> **Versión 0.3, en desarrollo.** Pasa sus pruebas y la 0.1 ya abrió en un teléfono real, pero falta probar la detección con avisos de bancos. No la uses como tu único registro.
+
+## Instalar
+
+1. Descarga el `.apk` de la [última versión](https://github.com/tinnlaroli/mivaro/releases/latest) en un teléfono con Android 8 o superior.
+2. Ábrelo y permite instalar desde tu navegador.
+3. Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
+
+Las siguientes versiones llegan a la app y se instalan desde ahí, sin perder tus datos.
 
 ## Por qué
 
@@ -35,6 +43,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 ## Qué hace hoy
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
+- **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
 - **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
@@ -42,6 +51,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 - **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que borres o ignores.
 - **Se adapta a ti.** Modo claro u oscuro, montos ocultos y letra grande.
 - **Funciona sin internet.** Todo queda primero en tu teléfono.
+- **Se actualiza desde la app.** Avisa cuando hay una versión nueva; tú decides cuándo instalarla.
 - **Se lleva con tu hoja de cálculo.** Trae tus movimientos de Excel o conecta una hoja de Google, solo si quieres.
 
 ## Tus datos
@@ -63,9 +73,10 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [ ] Probar la detección con avisos reales de bancos
 - [x] Gráficas, búsqueda, límites, deshacer y modo oscuro
 - [x] Plantilla e importación desde Excel
-- [ ] Categorías propias, cuentas y efectivo
+- [x] Tarjetas, ahorro y efectivo
+- [x] Instalador firmado y actualizaciones desde la app
+- [ ] Categorías propias
 - [ ] Huella y respaldo
-- [ ] Primer instalador para descargar
 - [ ] Metas de ahorro y varias monedas
 - [ ] Seguimiento de bolsa y cripto
 
@@ -100,14 +111,7 @@ Necesitas Flutter, Java 17 o superior y el SDK de Android, con `ANDROID_HOME` ap
 ./compilar.ps1
 ```
 
-Corre las pruebas y deja el instalador en `build/app/outputs/flutter-apk/app-release.apk`. Se firma con la llave de depuración de tu computadora: para actualizar sin desinstalar, compila siempre en la misma.
-
-<details>
-<summary><b>Instalarla y dar permisos</b></summary>
-
-Al instalarla fuera de Play Store, Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
-
-</details>
+Corre las pruebas y deja el instalador en `build/app/outputs/flutter-apk/app-release.apk`. Se firma con la llave de depuración de tu computadora, así que no se instala encima de la versión descargada. Para publicar una versión, sigue [esta guía](docs/publicar.md).
 
 <details>
 <summary><b>Pruebas y estructura del código</b></summary>

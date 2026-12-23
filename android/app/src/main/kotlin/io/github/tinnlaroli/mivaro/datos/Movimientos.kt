@@ -7,7 +7,7 @@ import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
 import io.github.tinnlaroli.mivaro.dominio.dinero.PESOS
 import java.time.LocalDate
 
-class Movimientos(private val base: Base, private val catalogos: Catalogos) {
+class Movimientos(private val base: Base, private val catalogos: Catalogos, private val cuentas: Cuentas) {
     private val q = base.movimientosQueries
 
     fun todos(): List<Movimiento> = q.visibles(::leer).executeAsList()
@@ -29,13 +29,14 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos) {
         base.transaction {
             val categoria = catalogos.categoria(m.categoria, m.ingreso)
             val grupo = catalogos.grupo(m.grupo)
+            val cuenta = cuentas.valida(m.cuenta)
             if (q.estadoDe(id).executeAsOneOrNull() == null) {
                 q.insertar(
                     id, m.fecha.toString(), concepto, m.ingreso.aLong(), categoria, grupo,
-                    m.monto.moneda, m.monto.centavos, m.notas, Sync.SUBIR.ordinal.toLong(), 1,
+                    m.monto.moneda, m.monto.centavos, m.notas, Sync.SUBIR.ordinal.toLong(), 1, cuenta,
                 )
             } else {
-                q.cambiar(m.fecha.toString(), concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, id)
+                q.cambiar(m.fecha.toString(), concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, cuenta, id)
             }
         }
         return id
@@ -60,7 +61,7 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos) {
         for (m in l) q.insertar(
             if (conectado) nuevoId() else m.id, m.fecha.toString(), m.concepto, m.ingreso.aLong(),
             catalogos.categoria(m.categoria, m.ingreso, revisar = true), catalogos.grupo(m.grupo, revisar = true),
-            m.monto.moneda, m.monto.centavos, m.notas, (if (conectado) Sync.SUBIR else Sync.LISTO).ordinal.toLong(), 0,
+            m.monto.moneda, m.monto.centavos, m.notas, (if (conectado) Sync.SUBIR else Sync.LISTO).ordinal.toLong(), 0, null,
         )
         l.size
     }
@@ -106,7 +107,7 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos) {
             if (sync == null) {
                 q.insertar(
                     m.id, m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo,
-                    m.monto.moneda, m.monto.centavos, m.notas, Sync.LISTO.ordinal.toLong(), 0,
+                    m.monto.moneda, m.monto.centavos, m.notas, Sync.LISTO.ordinal.toLong(), 0, null,
                 )
             } else {
                 q.bajar(m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, m.id)
@@ -118,9 +119,9 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos) {
 
     private fun leer(
         id: String, fecha: String, concepto: String, ingreso: Long, categoria: String, grupo: String?, moneda: String,
-        centavos: Long, notas: String, sync: Long, rev: Long, error: String,
+        centavos: Long, notas: String, sync: Long, rev: Long, error: String, cuenta: String?,
     ) = Movimiento(
         id, LocalDate.parse(fecha), concepto, categoria, ingreso == 1L, Dinero(centavos, moneda), notas, grupo.orEmpty(),
-        Sync.entries[sync.toInt()], rev, error,
+        Sync.entries[sync.toInt()], rev, error, cuenta.orEmpty(),
     )
 }

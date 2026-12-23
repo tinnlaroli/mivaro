@@ -14,6 +14,20 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
 
+### Recorrido
+
+<img src="capturas/recorrido.gif" width="240" alt="Recorrido por la app">
+
+Se graba cuadro por cuadro:
+
+```powershell
+flutter test --update-goldens tool/recorrido.dart
+```
+
+```powershell
+ffmpeg -y -framerate 25 -i build/recorrido/%04d.png -vf "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none" docs/capturas/recorrido.gif
+```
+
 ## La propuesta completa
 
 Fuente editable: [mockups/index.html](mockups/index.html). Los movimientos son inventados. Colores, letra, medidas y movimiento están en [DESIGN.md](../DESIGN.md).

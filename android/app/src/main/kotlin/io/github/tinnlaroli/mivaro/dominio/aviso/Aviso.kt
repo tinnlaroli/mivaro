@@ -36,6 +36,8 @@ data class Aviso(
     val grupo: String,
     val duda: String,
     val estado: EstadoAviso,
+    /** Tarjeta que se propone según el banco que avisó; vacío si no se sabe. */
+    val cuenta: String = "",
 ) {
     val enDolares get() = monto.moneda == DOLARES
 }

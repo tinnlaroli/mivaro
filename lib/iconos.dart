@@ -47,6 +47,12 @@ abstract final class Iconos {
   static const salio = IconData(0xe030, fontFamily: _p);
   static const grupo = IconData(0xe466, fontFamily: _p);
   static const nota = IconData(0xe348, fontFamily: _p);
+  static const tarjetas = IconData(0xe68a, fontFamily: _p);
+  static const tarjeta = IconData(0xe1d2, fontFamily: _p);
+  static const ahorro = IconData(0xea04, fontFamily: _p);
+  static const efectivo = IconData(0xe588, fontFamily: _p);
+  static const pasar = IconData(0xe0a0, fontFamily: _p);
+  static const actualizar = IconData(0xe094, fontFamily: _p);
   static const leer = IconData(0xe40c, fontFamily: _p);
 
   /// Nombres que se guardan en la base para categorías y grupos.

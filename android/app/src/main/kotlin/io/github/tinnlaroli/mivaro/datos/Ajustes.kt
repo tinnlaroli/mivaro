@@ -37,6 +37,17 @@ class Ajustes(ctx: Context) {
         get() = p.getBoolean("ocultar", false)
         set(v) = p.edit().putBoolean("ocultar", v).apply()
 
+    /** Última versión publicada que se vio en GitHub, en JSON; vacío si ninguna. */
+    var version: String
+        get() = p.getString("version", "")!!
+        set(v) = p.edit().putString("version", v).apply()
+    var ultimaBusqueda: Long
+        get() = p.getLong("ultimaBusqueda", 0)
+        set(v) = p.edit().putLong("ultimaBusqueda", v).apply()
+    var buscarVersiones: Boolean
+        get() = p.getBoolean("buscarVersiones", true)
+        set(v) = p.edit().putBoolean("buscarVersiones", v).apply()
+
     val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
 
     /** El código es "https://script.google.com/macros/s/…/exec#clave". */

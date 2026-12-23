@@ -1,14 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/animar.dart';
 import 'package:mivaro/carga.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/iconos.dart';
 import 'package:mivaro/main.dart';
+import 'package:mivaro/menu.dart';
 import 'package:mivaro/graficas.dart';
+import 'package:mivaro/piezas.dart';
 import 'package:mivaro/resumen.dart';
 import 'package:mivaro/vista.dart';
 
@@ -28,6 +32,11 @@ void main() {
             'tipo': 'GASTO', 'centavos': 8500, 'lugar': 'DIDI', 'categoria': 'Transporte y viajes',
             'grupo': 'Salidas y transporte', 'dolares': 0, 'aviso': '',
           },
+        ],
+        'cuentas': [
+          {'id': 'nu', 'nombre': 'Nu', 'tipo': 'debito', 'color': 'azul', 'digitos': '1234', 'centavos': 500000},
+          {'id': 'oro', 'nombre': 'Oro', 'tipo': 'credito', 'color': 'vino', 'digitos': '', 'centavos': -80000},
+          {'id': 'ef', 'nombre': 'Cartera', 'tipo': 'efectivo', 'color': 'mostaza', 'digitos': '', 'centavos': 30000},
         ],
         'sinLeer': [], 'saldo': 900000, 'porSubir': 1, 'numApps': 1, 'ultimaSync': 0,
         'limites': {'Comida': 10000}, 'conectado': true, 'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
@@ -80,7 +89,7 @@ void main() {
     await t.pumpWidget(const App());
     await t.pumpAndSettle();
     expect(find.text('\$9,000'), findsOneWidget);
-    await t.tap(find.text('Anotar'));
+    await t.tap(find.byTooltip('Anotar'));
     await t.pumpAndSettle();
     await t.tap(find.text('Escribe el monto'));
     await t.pump();
@@ -90,13 +99,14 @@ void main() {
     }
     await t.tap(find.text('Comida').last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Guardar gasto de \$45.50'));
+    await t.tap(find.text('Guardar egreso de \$45.50'));
     await t.pumpAndSettle();
     final m = jsonDecode(llamadas.singleWhere((c) => c.method == 'guardar').arguments as String) as Map;
     expect(m['centavos'], 4550);
     expect(m['concepto'], 'Comida');
     expect(m['grupo'], 'Casa y comida');
     expect(m['ingreso'], false);
+    expect(m['cuenta'], 'nu', reason: 'se propone la del frente');
     expect(m['fecha'], iso(DateTime.now()));
   });
 
@@ -216,6 +226,12 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Movimientos'));
       await revisar();
+      await t.tap(find.text('Tarjetas'));
+      await revisar();
+      await t.tap(find.byTooltip('Agregar tarjeta'));
+      await revisar(tamano: letra < 2);
+      t.state<NavigatorState>(navegador).pop();
+      await t.pumpAndSettle();
       await t.tap(find.text('Mes'));
       await revisar();
       await t.tap(find.byTooltip('Anotar'));
@@ -224,4 +240,229 @@ void main() {
       s.dispose();
     });
   }
+
+  testWidgets('el menú lleva la marca a la sección, aunque se cambie a medio camino', (t) async {
+    t.view
+      ..physicalSize = const Size(400, 860)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mes'));
+    await t.pump(const Duration(milliseconds: 120));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('Movimientos').first);
+    await t.pumpAndSettle();
+    final marca = t.getCenter(find.descendant(of: find.byType(Menu), matching: find.byType(Positioned)).first);
+    expect(marca.dx, closeTo(t.getCenter(find.descendant(of: find.byType(Menu), matching: find.text('Movimientos'))).dx, 1));
+    expect(find.byTooltip('Anotar').hitTestable(), findsOneWidget);
+  });
+
+  group('cartera', () {
+    Future<void> irA(WidgetTester t) async {
+      t.view
+        ..physicalSize = const Size(400, 860)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const App());
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tarjetas'));
+      await t.pumpAndSettle();
+    }
+
+    List<Object?> ordenes() => [for (final c in llamadas) if (c.method == 'ordenarCuentas') jsonDecode(c.arguments as String)];
+
+    testWidgets('deslizar manda atrás y tocar trae al frente', (t) async {
+      await irA(t);
+      expect(find.text('\$4,500'), findsOneWidget, reason: 'la deuda se resta');
+      expect(find.text('Con Nu'), findsOneWidget);
+      await t.drag(find.bySemanticsLabel(RegExp('^Nu, débito')), const Offset(40, 0));
+      await t.pumpAndSettle();
+      expect(ordenes(), isEmpty, reason: 'un jalón corto regresa');
+      await t.drag(find.bySemanticsLabel(RegExp('^Nu, débito')), const Offset(-300, 0));
+      await t.pumpAndSettle();
+      expect(find.text('Con Oro'), findsOneWidget);
+      await t.tapAt(t.getTopLeft(find.bySemanticsLabel(RegExp('^Cartera, efectivo'))) + const Offset(60, 20));
+      await t.pumpAndSettle();
+      expect(ordenes(), [['oro', 'ef', 'nu'], ['ef', 'oro', 'nu']]);
+      expect(find.text('Con Cartera'), findsOneWidget);
+    });
+
+    testWidgets('crear una de crédito guarda la deuda en negativo', (t) async {
+      await irA(t);
+      await t.tap(find.byTooltip('Agregar tarjeta'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Crédito'));
+      await t.enterText(find.byKey(const Key('nombre')), 'Plata');
+      await t.enterText(find.byKey(const Key('saldo')), '1,200');
+      await t.enterText(find.byKey(const Key('digitos')), '4111111111111111');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar con deuda de \$1,200'));
+      await t.pumpAndSettle();
+      final c = jsonDecode(llamadas.singleWhere((c) => c.method == 'guardarCuenta').arguments as String) as Map;
+      expect([c['nombre'], c['tipo'], c['centavos']], ['Plata', 'credito', -120000]);
+      expect((c['digitos'] as String).length, lessThanOrEqualTo(4));
+    });
+
+    testWidgets('pasar dinero y deshacerlo', (t) async {
+      await irA(t);
+      await t.tap(find.text('Pasar dinero'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('pasar')), '300');
+      await t.pump();
+      await t.tap(find.text('Pasar \$300 a Oro'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Deshacer'));
+      await t.pumpAndSettle();
+      expect([for (final c in llamadas) if (c.method == 'pasar') jsonDecode(c.arguments as String)], [
+        {'de': 'nu', 'a': 'oro', 'centavos': 30000},
+        {'de': 'oro', 'a': 'nu', 'centavos': 30000},
+      ]);
+    });
+  });
+
+  testWidgets('avisa de una versión nueva, la baja y dice si falló', (t) async {
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var permiso = false;
+    m.setMockMethodCallHandler(const MethodChannel('mivaro'), (c) async {
+      llamadas.add(c);
+      return switch (c.method) {
+        'estado' => jsonEncode({...estado(), 'nueva': {'numero': '9.0.0', 'notas': '- Tarjetas', 'bytes': 21000000}}),
+        'actualizar' => permiso,
+        _ => null,
+      };
+    });
+    Future<void> nativo(String metodo, Object? valor) => m.handlePlatformMessage(
+        'mivaro', const StandardMethodCodec().encodeMethodCall(MethodCall(metodo, valor)), (_) {});
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ya salió MiVaro 9.0.0'));
+    await t.pumpAndSettle();
+    expect(find.text('- Tarjetas'), findsOneWidget);
+    await t.tap(find.text('Descargar e instalar (21 MB)'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Da permiso'), findsOneWidget);
+    permiso = true;
+    await t.tap(find.text('Descargar e instalar (21 MB)'));
+    await t.pump();
+    await nativo('avance', 40);
+    await t.pumpAndSettle();
+    await nativo('instalacion', 'Cancelaste la instalación');
+    await t.pumpAndSettle();
+    expect(find.text('Cancelaste la instalación'), findsOneWidget);
+    expect(find.text('Descargar e instalar (21 MB)'), findsOneWidget, reason: 'se puede volver a intentar');
+  });
+
+  testWidgets('si los datos tardan se ve un esqueleto y luego el inicio', (t) async {
+    final espera = Completer<void>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('mivaro'), (c) async {
+      if (c.method != 'estado') return null;
+      await espera.future;
+      return jsonEncode(estado());
+    });
+    await t.pumpWidget(const App());
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(EsqueletoInicio).hitTestable(), findsOneWidget);
+    expect(find.byType(LogoAnimado), findsNothing);
+    espera.complete();
+    await t.pumpAndSettle();
+    expect(find.byType(EsqueletoInicio), findsNothing);
+    expect(find.text('Quedan').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('el formulario crece desde el renglón y el gesto de volver lo encoge', (t) async {
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Pollo'), 120, scrollable: find.byType(Scrollable).hitTestable().first);
+    await Scrollable.ensureVisible(t.element(find.text('Pollo')), alignment: .5);
+    await t.pumpAndSettle();
+    final fila = t.getRect(find.byType(FilaMov));
+    Rect caja() => t.getRect(find.byKey(const ValueKey('caja')));
+    await t.tap(find.text('Pollo'));
+    await t.pump();
+    await t.pump(); // el primer cuadro solo mide
+    expect(caja(), rectMoreOrLessEquals(fila, epsilon: 1));
+    await t.pumpAndSettle();
+    final todo = caja();
+    expect(todo, Offset.zero & const Size(800, 600));
+
+    Future<void> gesto(String metodo, [double avance = 0]) => t.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'flutter/backgesture',
+          const StandardMethodCodec().encodeMethodCall(MethodCall(
+              metodo, metodo.contains('commit') || metodo.contains('cancel') ? null : {'touchOffset': [5.0, 300.0], 'progress': avance, 'swipeEdge': 0})),
+          (_) {},
+        );
+    // Arrepentirse la regresa entera.
+    await gesto('startBackGesture');
+    await gesto('updateBackGestureProgress', .5);
+    await t.pump();
+    expect(caja().width, lessThanOrEqualTo(todo.width));
+    expect(caja().height, lessThan(todo.height));
+    await gesto('cancelBackGesture');
+    await t.pumpAndSettle();
+    expect(caja(), todo);
+    // Soltarla la cierra sin volver a pantalla completa.
+    await gesto('startBackGesture');
+    await gesto('updateBackGestureProgress', 1);
+    await t.pump();
+    final suelta = caja().height;
+    await gesto('commitBackGesture');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(caja().height, lessThanOrEqualTo(suelta + 1));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('caja')), findsNothing);
+  });
+
+  testWidgets('las listas abren y cierran espacio, y deshacer a medias no rompe nada', (t) async {
+    Widget lista(String s) => MaterialApp(
+          home: SingleChildScrollView(child: ListaViva(children: [for (final c in s.split('')) SizedBox(key: ValueKey(c), height: 100)])),
+        );
+    double alto() => t.getSize(find.byType(ListaViva)).height;
+    await t.pumpWidget(lista('abc'));
+    expect(alto(), 300);
+    await t.pumpWidget(lista('ac'));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(alto(), allOf(greaterThan(200), lessThan(300)));
+    await t.pumpWidget(lista('abc'));
+    await t.pumpAndSettle();
+    expect(alto(), 300);
+    await t.pumpWidget(lista('dabc'));
+    await t.pumpAndSettle();
+    expect(alto(), 400);
+    expect(t.getTopLeft(find.byKey(const ValueKey('d')).last).dy, 0);
+    await t.pumpWidget(lista('xyzwv'));
+    await t.pump();
+    expect(alto(), 500, reason: 'un cambio grande no se anima');
+  });
+
+  test('mezclar deja en su lugar lo que se fue', () {
+    String? m(String a, String b) => mezclar(a.split(''), b.split(''), (x) => x)?.join();
+    expect(m('abcd', 'ad'), 'abcd');
+    expect(m('abc', 'xbc'), 'axbc');
+    expect(m('abc', 'cab'), 'cab');
+    expect(m('abcdef', 'x'), isNull);
+  });
+
+  testWidgets('con "Quitar animaciones" todo cambia al instante', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await t.pumpWidget(const App());
+    for (var i = 0; i < 6; i++) {
+      await t.pump();
+    }
+    expect(find.text('Quedan').hitTestable(), findsOneWidget);
+    await t.tap(find.text('Mes'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('En qué se fue').hitTestable(), findsOneWidget);
+    expect(find.text('Quedan').hitTestable(), findsOneWidget);
+    await t.tap(find.byTooltip('Anotar'));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const Key('guardar')).hitTestable(), findsOneWidget);
+    expect(t.binding.transientCallbackCount, 0);
+  });
 }

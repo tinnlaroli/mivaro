@@ -48,6 +48,18 @@ class Tonos extends ThemeExtension<Tonos> {
         );
 }
 
+/// Colores para reconocer cada tarjeta. Sobre todos se lee el texto blanco.
+const coloresTarjeta = {
+  'azul': Color(0xFF274F7A),
+  'verde': Color(0xFF2D6B4A),
+  'morado': Color(0xFF5B3F80),
+  'vino': Color(0xFF7D2E43),
+  'terracota': Color(0xFF98492D),
+  'mostaza': Color(0xFF75590C),
+  'grafito': Color(0xFF353E3A),
+};
+Color colorTarjeta(String nombre) => coloresTarjeta[nombre] ?? coloresTarjeta['azul']!;
+
 /// Las letras son variables: el grosor se pide con el eje `wght`, no solo con fontWeight.
 extension Letra on TextStyle {
   TextStyle grosor(int w) =>
@@ -144,7 +156,10 @@ ThemeData tema(Brightness b) {
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.surfaceContainerLow, showDragHandle: true),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
     dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1, thickness: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

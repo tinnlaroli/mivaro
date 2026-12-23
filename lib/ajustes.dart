@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'carga.dart';
+import 'animar.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
@@ -90,6 +90,21 @@ class PantallaAjustes extends StatelessWidget {
                 listo: e.conectado && e.error.isEmpty ? true : null,
               ),
               _Renglon(Iconos.bajar, 'Descargar la plantilla', 'Hoja lista para usar, en GitHub', () => Nativo.texto('abrir', '$_repo/tree/main/plantilla')),
+              const Seccion('Actualizaciones'),
+              _Renglon(
+                Iconos.actualizar,
+                e.nueva == null ? 'Buscar una versión nueva' : 'Actualizar a ${e.nueva!.numero}',
+                'Tienes la ${e.version}',
+                app.verVersion,
+              ),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.aviso),
+                title: const Text('Buscar sola'),
+                subtitle: const Text('Pregunta a GitHub una vez al día'),
+                value: e.buscarVersiones,
+                onChanged: (v) => app.hacer(() => Nativo.buscarVersiones(v)),
+              ),
               const Seccion('Acerca de'),
               _Renglon(Iconos.codigo, 'Código abierto', 'Mira cómo funciona o ayuda a mejorarla', () => Nativo.texto('abrir', _repo)),
               _Renglon(
@@ -374,8 +389,15 @@ class _ElegirAppsState extends State<ElegirApps> {
           ),
         ),
       ),
-      body: apps == null
-          ? const Center(child: LogoAnimado())
+      body: AnimatedSwitcher(
+        duration: dura(context, media),
+        child: apps == null
+          ? const Esqueleto(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: EdgeInsets.fromLTRB(margen, 4, margen, 8), child: Hueco(alto: 56, radio: 12)),
+                Expanded(child: SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: HuecoFilas(9, conMonto: false))),
+              ]),
+            )
           : Column(children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 4, margen, 8),
@@ -397,6 +419,7 @@ class _ElegirAppsState extends State<ElegirApps> {
                 ]),
               ),
             ]),
+      ),
     );
   }
 }

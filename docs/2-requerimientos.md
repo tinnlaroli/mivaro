@@ -49,10 +49,10 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
-| RF-06 | Ver el saldo de cada cuenta y del efectivo | A | Falta | La suma de cuentas y "Sin asignar" es igual al total de esa moneda |
-| RF-07 | Mover dinero entre cuentas | A | Falta | Retiro, cambio por efectivo o pase propio: el total no cambia |
-| RF-08 | Agregar, editar y archivar cuentas | A | Falta | Solo se archiva una cuenta en cero; su historial se conserva |
-| RF-09 | Repartir el dinero sin asignar | A | Falta | Escribo cuánto hay en cada cuenta y la app hace los pases |
+| RF-06 | Ver el saldo de cada cuenta y del efectivo | A | Hecho | La suma de cuentas y "Sin asignar" es igual al total de esa moneda |
+| RF-07 | Mover dinero entre cuentas | A | Hecho | Retiro, cambio por efectivo o pase propio: el total no cambia |
+| RF-08 | Agregar, editar y archivar cuentas | A | Parcial | Solo se archiva una cuenta en cero; su historial se conserva |
+| RF-09 | Repartir el dinero sin asignar | A | Hecho | Escribo cuánto hay en cada cuenta y la app hace los pases |
 | RF-33 | Llevar tarjetas de crédito y préstamos | B | Falta | Comprar a crédito es gasto y aumenta la deuda; pagar la tarjeta no es otro gasto |
 | RF-34 | Cuadrar una cuenta | A | Falta | Escribo lo que hay; si no coincide, muestra la diferencia y los movimientos desde la última vez que cuadró |
 
@@ -92,7 +92,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 |---|---|---|---|---|
 | RF-10 | Detectar cobros, envíos, depósitos y retiros | A | Parcial | Acierta monto y tipo en al menos 9 de 10 avisos reales de cada banco |
 | RF-11 | Pedir aprobación con una notificación | A | Hecho | Aparece en menos de 5 segundos, aun con la app cerrada |
-| RF-12 | Proponer la cuenta según el banco que avisó | A | Falta | Un cobro de Mercado Pago ya trae esa cuenta |
+| RF-12 | Proponer la cuenta según el banco que avisó | A | Hecho | Un cobro de Mercado Pago ya trae esa cuenta |
 | RF-13 | Decir qué fue: gasto, ingreso, cambio por efectivo, entre mis cuentas, ajeno o repetido | A | Falta | Solo gasto e ingreso cambian el total; queda guardada la decisión |
 | RF-14 | Advertir posibles repetidos | A | Hecho | Dos avisos del mismo monto en una hora se advierten; la persona decide |
 | RF-15 | Deshacer una decisión | A | Parcial | El aviso vuelve a pendientes y se retira lo que haya creado |

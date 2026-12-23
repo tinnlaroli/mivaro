@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _canal = MethodChannel('mivaro');
@@ -16,6 +17,12 @@ class Nativo {
   static Future<void> ignorar(int aviso) => _canal.invokeMethod('ignorar', aviso);
   static Future<void> recuperar(int aviso) => _canal.invokeMethod('recuperar', aviso);
 
+  static Future<void> guardarCuenta(Cuenta c) => _canal.invokeMethod('guardarCuenta', jsonEncode(c.aJson()));
+  static Future<void> quitarCuenta(String id) => _canal.invokeMethod('quitarCuenta', id);
+  static Future<void> ordenarCuentas(List<String> ids) => _canal.invokeMethod('ordenarCuentas', jsonEncode(ids));
+  static Future<void> pasar(String de, String a, int centavos) =>
+      _canal.invokeMethod('pasar', jsonEncode({'de': de, 'a': a, 'centavos': centavos}));
+
   /// Con 0 se quita el límite.
   static Future<void> limite(String categoria, int centavos) =>
       _canal.invokeMethod('limite', jsonEncode({'categoria': categoria, 'centavos': centavos}));
@@ -31,11 +38,31 @@ class Nativo {
   static Future<void> texto(String metodo, String valor) => _canal.invokeMethod(metodo, valor);
   static Future<void> hacer(String metodo) => _canal.invokeMethod(metodo);
 
-  static void alCambiar(void Function()? f) => _canal.setMethodCallHandler(f == null ? null : (_) async => f());
+  /// Si hay una versión nueva. Sin [forzar] pregunta a lo mucho una vez al día.
+  static Future<bool> buscarVersion({bool forzar = false}) async => await _canal.invokeMethod<bool>('buscarVersion', forzar) ?? false;
+  static Future<void> buscarVersiones(bool si) => _canal.invokeMethod('buscarVersiones', si);
+
+  /// Baja la versión nueva y abre la confirmación de Android. `false` si primero hay que dar permiso.
+  static Future<bool> actualizar() async => await _canal.invokeMethod<bool>('actualizar') ?? false;
+
+  /// Qué tanto va la descarga, de 0 a 100, y cómo terminó la instalación.
+  static final avance = ValueNotifier<int?>(null);
+  static final instalacion = ValueNotifier<String?>(null);
+
+  static void alCambiar(void Function()? f) => _canal.setMethodCallHandler(f == null
+      ? null
+      : (c) async => switch (c.method) {
+            'avance' => avance.value = c.arguments as int,
+            'instalacion' => instalacion.value = c.arguments as String,
+            _ => f(),
+          });
 }
 
 class Mov {
   final String id, fecha, concepto, categoria, notas, grupo, error;
+
+  /// Id de la tarjeta; vacío si no se eligió.
+  final String cuenta;
   final bool ingreso, porSubir;
   final int centavos;
 
@@ -49,6 +76,7 @@ class Mov {
     this.notas = '',
     this.grupo = '',
     this.error = '',
+    this.cuenta = '',
     this.porSubir = false,
   });
 
@@ -60,14 +88,35 @@ class Mov {
         notas = j['notas'] as String,
         grupo = j['grupo'] as String,
         error = j['error'] as String,
+        cuenta = j['cuenta'] as String? ?? '',
         ingreso = j['ingreso'] == 1,
         porSubir = j['sync'] != 0,
         centavos = j['centavos'] as int;
 
   Map<String, dynamic> aJson() => {
         'id': id, 'fecha': fecha, 'concepto': concepto, 'categoria': categoria,
-        'ingreso': ingreso, 'centavos': centavos, 'notas': notas, 'grupo': grupo,
+        'ingreso': ingreso, 'centavos': centavos, 'notas': notas, 'grupo': grupo, 'cuenta': cuenta,
       };
+}
+
+/// Una tarjeta, el ahorro o el efectivo. [centavos] es negativo si se debe.
+class Cuenta {
+  final String id, nombre, tipo, color, digitos;
+  final int centavos;
+  const Cuenta({this.id = '', required this.nombre, required this.tipo, this.color = 'azul', this.digitos = '', this.centavos = 0});
+
+  Cuenta.deJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        nombre = j['nombre'] as String,
+        tipo = j['tipo'] as String,
+        color = j['color'] as String,
+        digitos = j['digitos'] as String,
+        centavos = j['centavos'] as int;
+
+  bool get debe => centavos < 0;
+
+  Map<String, dynamic> aJson() =>
+      {'id': id, 'nombre': nombre, 'tipo': tipo, 'color': color, 'digitos': digitos, 'centavos': centavos};
 }
 
 /// Lo que traería un archivo de Excel, antes de guardarlo.
@@ -88,7 +137,7 @@ class Archivo {
 class Detectado {
   final int id, centavos;
   final DateTime momento;
-  final String app, texto, tipo, lugar, categoria, grupo, aviso;
+  final String app, texto, tipo, lugar, categoria, grupo, aviso, cuenta;
   final bool dolares;
 
   Detectado(Map<String, dynamic> j)
@@ -102,19 +151,34 @@ class Detectado {
         categoria = j['categoria'] as String,
         grupo = j['grupo'] as String,
         aviso = j['aviso'] as String,
+        cuenta = j['cuenta'] as String? ?? '',
         dolares = j['dolares'] == 1;
 
   bool get ingreso => tipo == 'INGRESO';
   String get titulo => lugar.isNotEmpty ? lugar : (tipo == 'RETIRO' ? 'Retiro de efectivo' : 'Movimiento de $app');
 }
 
+/// Versión publicada en GitHub, más reciente que la instalada.
+class VersionNueva {
+  final String numero, notas;
+  final int bytes;
+  VersionNueva(Map<String, dynamic> j)
+      : numero = j['numero'] as String,
+        notas = j['notas'] as String,
+        bytes = j['bytes'] as int;
+}
+
 class Estado {
   final List<Mov> movimientos;
   final List<Detectado> pendientes, sinLeer;
+
+  /// La primera es la del frente en la cartera.
+  final List<Cuenta> cuentas;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
   final String error, nombre, tema, version;
-  final bool ocultar;
+  final bool ocultar, buscarVersiones;
+  final VersionNueva? nueva;
   final Map<String, int> limites;
   final List<String> ingresos, egresos, grupos;
   /// [iconos] y [iconosGrupo]: nombre visible → nombre del icono, ver iconos.dart.
@@ -124,6 +188,7 @@ class Estado {
       : movimientos = _lista(j['movimientos'], Mov.deJson),
         pendientes = _lista(j['pendientes'], Detectado.new),
         sinLeer = _lista(j['sinLeer'], Detectado.new),
+        cuentas = _lista(j['cuentas'] ?? const [], Cuenta.deJson),
         saldo = j['saldo'] as int,
         porSubir = j['porSubir'] as int,
         numApps = j['numApps'] as int,
@@ -136,6 +201,8 @@ class Estado {
         tema = j['tema'] as String? ?? 'sistema',
         version = j['version'] as String? ?? '',
         ocultar = j['ocultar'] as bool? ?? false,
+        buscarVersiones = j['buscarVersiones'] as bool? ?? true,
+        nueva = j['nueva'] == null ? null : VersionNueva(j['nueva'] as Map<String, dynamic>),
         limites = (j['limites'] as Map? ?? {}).cast<String, int>(),
         ingresos = (j['ingresos'] as List).cast<String>(),
         egresos = (j['egresos'] as List).cast<String>(),
@@ -157,6 +224,9 @@ String pesos(int centavos) {
   final resto = abs % 100;
   return '${centavos < 0 ? '-' : ''}\$$enteros${resto == 0 ? '' : '.${resto.toString().padLeft(2, '0')}'}';
 }
+
+/// Monto como se teclea, para volver a editarlo: 123450 → 1234.50.
+String escrito(int c) => c % 100 == 0 ? '${c ~/ 100}' : (c / 100).toStringAsFixed(2);
 
 /// Centavos a partir de lo escrito ("1,234.5"); null si no es un monto válido.
 int? centavosDe(String s) {

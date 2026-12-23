@@ -14,19 +14,24 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.github.tinnlaroli.mivaro.datos.Ajustes
+import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
+import io.github.tinnlaroli.mivaro.sistema.Instalacion
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
 import java.util.concurrent.Executors
 
 /** Ventana de la app: conecta Flutter con el [Puente] y abre los permisos de Android. */
 class MainActivity : FlutterActivity() {
     private val hilo = Executors.newSingleThreadExecutor()
+    /** Aparte, para que una descarga no detenga lo demás. */
+    private val red = Executors.newSingleThreadExecutor()
     private val principal = Handler(Looper.getMainLooper())
     private var canal: MethodChannel? = null
     @Volatile private var ruta: String? = null
     @Volatile private var archivo: Uri? = null
     private var esperaArchivo: MethodChannel.Result? = null
+    private val alInstalar: (String) -> Unit = { m -> principal.post { canal?.invokeMethod("instalacion", m) } }
     private val refrescar: () -> Unit = { principal.post { canal?.invokeMethod("cambio", null) } }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -39,6 +44,7 @@ class MainActivity : FlutterActivity() {
                 // Estos dos no pasan por la base: el tema se pide antes de dibujar y el selector espera a la persona.
                 if (c.method == "tema") return@setMethodCallHandler r.success(Ajustes(this@MainActivity).tema)
                 if (c.method == "elegirArchivo") return@setMethodCallHandler elegirArchivo(r)
+                if (c.method == "buscarVersion" || c.method == "actualizar") return@setMethodCallHandler enRed(c.method, c.arguments, r)
                 hilo.execute {
                     try {
                         val v = puente.atender(c)
@@ -50,7 +56,27 @@ class MainActivity : FlutterActivity() {
             }
         }
         Avisar.alCambiar = refrescar
+        Instalacion.alTerminar = alInstalar
         Sincronizar.pedirla(this)
+    }
+
+    /** "buscarVersion" dice si hay una nueva. "actualizar" devuelve `false` si antes hay que dar permiso. */
+    private fun enRed(metodo: String, forzar: Any?, r: MethodChannel.Result) {
+        val a = Actualizar(this)
+        if (metodo == "actualizar" && !a.puedeInstalar()) {
+            startActivity(a.permiso())
+            return r.success(false)
+        }
+        red.execute {
+            try {
+                val v = if (metodo == "buscarVersion") a.buscar(forzar == true)
+                else { a.instalar { p -> principal.post { canal?.invokeMethod("avance", p) } }; true }
+                principal.post { r.success(v) }
+            } catch (e: Exception) {
+                val causa = if (e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) "Sin conexión a internet" else e.message
+                principal.post { r.error("error", causa ?: "Algo falló", null) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -61,9 +87,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         if (Avisar.alCambiar === refrescar) Avisar.alCambiar = null
+        if (Instalacion.alTerminar === alInstalar) Instalacion.alTerminar = null
         canal?.setMethodCallHandler(null)
         canal = null
         hilo.shutdown()
+        red.shutdownNow()
         super.onDestroy()
     }
 

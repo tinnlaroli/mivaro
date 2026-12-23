@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'animar.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
@@ -27,6 +28,20 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
 
   Estado get e => widget.e;
   bool get filtrado => tipo != Tipo.todo || categoria != null || buscar.text.trim().isNotEmpty;
+
+  /// Lo que se dibuja: los movimientos y, por un momento, los que se acaban de borrar.
+  late List<Mov> visibles = e.movimientos;
+  final entran = <String>{};
+
+  @override
+  void didUpdateWidget(SeccionMovimientos o) {
+    super.didUpdateWidget(o);
+    if (identical(o.e, e)) return;
+    final antes = {for (final m in visibles) m.id};
+    final juntos = quieto(context) ? null : mezclar(visibles, e.movimientos, (m) => m.id);
+    if (juntos != null) entran.addAll([for (final m in e.movimientos) if (!antes.contains(m.id)) m.id]);
+    visibles = juntos ?? e.movimientos;
+  }
 
   @override
   void dispose() {
@@ -66,18 +81,20 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final l = [
-      for (final m in e.movimientos)
+    final siguen = {for (final m in e.movimientos) m.id};
+    final todos = [
+      for (final m in visibles)
         if ((tipo == Tipo.todo || m.ingreso == (tipo == Tipo.entro)) &&
             (categoria == null || m.categoria == categoria) &&
             coincide(m, buscar.text))
           m,
     ];
+    final l = [for (final m in todos) if (siguen.contains(m.id)) m];
     int suma(bool ingreso) => l.where((m) => m.ingreso == ingreso).fold(0, (a, m) => a + m.centavos);
     // Una sola lista de encabezados y filas, para dibujar solo lo que se ve.
     final filas = <Object>[];
     String? dia;
-    for (final m in l) {
+    for (final m in todos) {
       if (m.fecha != dia) filas.add(dia = m.fecha);
       filas.add(m);
     }
@@ -109,7 +126,7 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: margen),
           child: Row(spacing: 8, children: [
-            for (final (x, n) in const [(Tipo.todo, 'Todo'), (Tipo.gastos, 'Gastos'), (Tipo.entro, 'Entró')])
+            for (final (x, n) in const [(Tipo.todo, 'Todo'), (Tipo.gastos, 'Egresos'), (Tipo.entro, 'Ingresos')])
               ChoiceChip(label: Text(n), selected: tipo == x, showCheckmark: false, onSelected: (_) => setState(() => tipo = x)),
             InputChip(
               avatar: Icon(categoria == null ? Iconos.filtro : Iconos.de(e.iconos[categoria]), size: 18, color: t.colorScheme.primary),
@@ -125,8 +142,14 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
         ),
         const SizedBox(height: 6),
         Expanded(
-          child: l.isEmpty
+          child: AnimatedSwitcher(
+            duration: dura(context, media),
+            reverseDuration: dura(context, const Duration(milliseconds: 90)),
+            transitionBuilder: (w, a) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: const Interval(.25, 1)), child: w),
+            child: todos.isEmpty
               ? SingleChildScrollView(
+                  key: const ValueKey('vacio'),
+                  primary: false,
                   child: filtrado
                       ? Vacio(
                           icono: Iconos.buscar,
@@ -145,7 +168,10 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
                         ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 96),
+                  // Cambiar de filtro es otra lista; escribir en la búsqueda no.
+                  key: ValueKey((tipo, categoria)),
+                  primary: false,
+                  padding: EdgeInsets.only(bottom: 84 + MediaQuery.paddingOf(context).bottom),
                   itemCount: filas.length + 1,
                   itemBuilder: (context, i) {
                     if (i == 0) {
@@ -163,7 +189,15 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
                       );
                     }
                     final f = filas[i - 1];
-                    if (f is Mov) return FilaMov(e, f, alTocar: () => widget.app.anotar(mov: f));
+                    if (f is Mov) {
+                      return Pliegue(
+                        key: ValueKey(f.id),
+                        entra: entran.contains(f.id),
+                        sale: !siguen.contains(f.id),
+                        alSalir: () => setState(() => visibles = [for (final m in visibles) if (m.id != f.id) m]),
+                        child: FilaMov(e, f, alTocar: (c) => widget.app.anotar(mov: f, desde: c)),
+                      );
+                    }
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(margen, 18, margen, 2),
                       child: Row(children: [
@@ -173,6 +207,7 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
                     );
                   },
                 ),
+          ),
         ),
       ]),
     );
