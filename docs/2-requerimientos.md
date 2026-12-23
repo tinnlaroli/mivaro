@@ -95,7 +95,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RF-12 | Proponer la cuenta según el banco que avisó | A | Falta | Un cobro de Mercado Pago ya trae esa cuenta |
 | RF-13 | Decir qué fue: gasto, ingreso, cambio por efectivo, entre mis cuentas, ajeno o repetido | A | Falta | Solo gasto e ingreso cambian el total; queda guardada la decisión |
 | RF-14 | Advertir posibles repetidos | A | Hecho | Dos avisos del mismo monto en una hora se advierten; la persona decide |
-| RF-15 | Deshacer una decisión | A | Falta | El aviso vuelve a pendientes y se retira lo que haya creado |
+| RF-15 | Deshacer una decisión | A | Parcial | El aviso vuelve a pendientes y se retira lo que haya creado |
 | RF-16 | Mostrar avisos con monto que no se entendieron | A | Hecho | Nunca se descartan en silencio |
 | RF-17 | Recordar correcciones por comercio | B | Hecho | La segunda compra propone la categoría corregida |
 
@@ -105,8 +105,8 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 |---|---|---|---|---|
 | RF-18 | Ver cuánto queda | A | Hecho | Coincide con la suma de las cuentas de uso diario |
 | RF-19 | Ver gastos del mes por categoría, grupo o cuenta | A | Parcial | Cada forma de verlos suma el mismo total |
-| RF-20 | Buscar y filtrar movimientos | B | Falta | Encuentra por concepto, monto, categoría o cuenta |
-| RF-21 | Poner un límite mensual por categoría | B | Falta | Avisa al llegar a 80% y al pasarse |
+| RF-20 | Buscar y filtrar movimientos | B | Hecho | Encuentra por concepto, monto, categoría o cuenta |
+| RF-21 | Poner un límite mensual por categoría | B | Parcial | Avisa al llegar a 80% y al pasarse |
 | RF-22 | Recordar pagos e ingresos fijos | B | Falta | Semanal, quincenal, mensual o anual; se registra con un toque o se salta esa vez |
 | RF-23 | Exportar una copia | A | Falta | CSV para abrir en Excel y respaldo completo, cifrado con contraseña |
 
@@ -115,7 +115,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
 | RF-24 | Pedir huella al abrir | A | Falta | Se pide al abrir y tras 1 minuto fuera; si falla, sirve el PIN o patrón del teléfono |
-| RF-25 | Ocultar montos | B | Falta | Un toque los tapa y se recuerda |
+| RF-25 | Ocultar montos | B | Hecho | Un toque los tapa y se recuerda |
 | RF-26 | Subir y bajar cambios de la hoja | A | Hecho | Es opcional; sin internet nada se pierde y reenviar no duplica |
 | RF-27 | Crear el mes nuevo en la hoja | A | Parcial | La pestaña existe **y** Resumen y Grupos ya la suman |
 | RF-28 | Decir si algo no se subió y qué hacer | A | Hecho | El movimiento afectado muestra la causa |

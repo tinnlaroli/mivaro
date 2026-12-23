@@ -14,10 +14,10 @@ idGrupo:
 SELECT id FROM grupo WHERE nombre = ?;
 
 crearCategoria:
-INSERT INTO categoria (id, nombre, ingreso, grupo_id, orden, revisar) VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO categoria (id, nombre, ingreso, grupo_id, orden, revisar, icono) VALUES (?, ?, ?, ?, ?, ?, ?);
 
 crearGrupo:
-INSERT INTO grupo (id, nombre, orden, revisar) VALUES (?, ?, ?, ?);
+INSERT INTO grupo (id, nombre, orden, revisar, icono) VALUES (?, ?, ?, ?, ?);
 
 -- Para completar lo que viene de versiones anteriores, que no guardaban orden, icono ni grupo sugerido.
 ordenarCategoria:
@@ -45,3 +45,12 @@ UPDATE categoria SET nombre = :nombre WHERE id = :id;
 
 renombrarGrupo:
 UPDATE grupo SET nombre = :nombre WHERE id = :id;
+
+limites:
+SELECT c.nombre, l.centavos FROM limite l JOIN categoria c ON c.id = l.categoria_id WHERE l.moneda = ? AND l.sync <> 2;
+
+quitarLimite:
+DELETE FROM limite WHERE categoria_id = ? AND moneda = ?;
+
+ponerLimite:
+INSERT INTO limite (id, categoria_id, moneda, centavos) VALUES (?, ?, ?, ?);

@@ -4,3 +4,4 @@
 *.ttf binary
 *.png binary
 docs/diagramas.html linguist-generated
+*.xlsx binary

@@ -4,6 +4,9 @@ import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.MethodCall
 import io.github.tinnlaroli.mivaro.datos.Ajustes
+import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
+import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
+import io.github.tinnlaroli.mivaro.datos.Contenido
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
@@ -20,6 +23,7 @@ import java.time.LocalDate
 class Puente(private val actividad: MainActivity) {
     private val libro = Libro.de(actividad)
     private val ajustes = Ajustes(actividad)
+    private var leido: Contenido? = null
 
     /** Devuelve [NADA] si Flutter pide algo que no existe. */
     fun atender(c: MethodCall): Any? = when (c.method) {
@@ -38,6 +42,21 @@ class Puente(private val actividad: MainActivity) {
             libro.avisos.descartar(id)
             Avisar.quitar(actividad, id)
             null
+        }
+        "recuperar" -> { libro.avisos.recuperar((c.arguments as Number).toLong()); null }
+        "limite" -> {
+            val a = JSONObject(c.arguments as String)
+            libro.catalogos.ponerLimite(a.getString("categoria"), a.getLong("centavos"))
+            null
+        }
+        "ponerTema" -> { ajustes.tema = c.arguments as String; actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }; null }
+        "ocultar" -> { ajustes.ocultar = c.arguments as Boolean; null }
+        "abrir" -> { actividad.runOnUiThread { actividad.abrir(c.arguments as String) }; null }
+        "leerArchivo" -> leerArchivo().toString()
+        "importar" -> {
+            val l = leido ?: throw ArchivoInvalido("Vuelve a elegir el archivo.")
+            leido = null
+            libro.movimientos.importar(l.movimientos, ajustes.conectado).also { subir() }
         }
         "apps" -> apps().toString()
         "elegirApps" -> {
@@ -71,6 +90,8 @@ class Puente(private val actividad: MainActivity) {
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
             .put("porSubir", libro.movimientos.cuantosPorSubir())
             .put("conectado", ajustes.conectado).put("ultimaSync", ajustes.ultimaSync).put("error", ajustes.error)
+            .put("tema", ajustes.tema).put("ocultar", ajustes.ocultar).put("limites", JSONObject(libro.catalogos.limites()))
+            .put("version", actividad.packageManager.getPackageInfo(actividad.packageName, 0).versionName)
             .put("nombre", ajustes.nombre).put("numApps", ajustes.apps.size)
             .put("permisoLeer", actividad.packageName in NotificationManagerCompat.getEnabledListenerPackages(actividad))
             .put("permisoAvisar", NotificationManagerCompat.from(actividad).areNotificationsEnabled())
@@ -78,6 +99,19 @@ class Puente(private val actividad: MainActivity) {
             .put("grupoDe", JSONObject(categorias.associate { it.nombre to it.grupo }))
             .put("iconos", JSONObject(categorias.associate { it.nombre to it.icono }))
             .put("iconosGrupo", JSONObject(grupos.associate { it.nombre to it.icono }))
+    }
+
+    /** Lee el archivo elegido y dice qué traería, sin guardar nada todavía. */
+    private fun leerArchivo(): JSONObject {
+        val uri = actividad.usarArchivo() ?: throw ArchivoInvalido("Vuelve a elegir el archivo.")
+        val c = (actividad.contentResolver.openInputStream(uri) ?: throw ArchivoInvalido("No pude abrir el archivo.")).use(ArchivoExcel::leer)
+        leido = c
+        val nuevos = libro.movimientos.nuevos(c.movimientos)
+        fun suma(ingreso: Boolean) = nuevos.filter { it.ingreso == ingreso }.sumOf { it.monto.centavos }
+        return JSONObject().put("total", c.movimientos.size).put("nuevos", nuevos.size)
+            .put("entro", suma(true)).put("gastado", suma(false)).put("inicial", c.inicial)
+            .put("desde", nuevos.minOfOrNull { it.fecha }?.toString().orEmpty())
+            .put("hasta", nuevos.maxOfOrNull { it.fecha }?.toString().orEmpty())
     }
 
     private fun subir(): Any? {

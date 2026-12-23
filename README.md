@@ -16,16 +16,17 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 
 **Español** · [English](README.en.md)
 
-<img src="docs/capturas/inicio.png" alt="Inicio: quedan $4,320 y hay un gasto de $85 por aprobar" width="30%">
-<img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="30%">
-<img src="docs/capturas/inicio-oscuro.png" alt="Inicio en modo oscuro" width="30%">
+<img src="docs/capturas/inicio.png" alt="Inicio: cuánto queda, la gráfica del saldo y un gasto por aprobar" width="24%">
+<img src="docs/capturas/mes.png" alt="Mes: lo que entró, lo que se gastó y un mosaico por categoría" width="24%">
+<img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="24%">
+<img src="docs/capturas/gastos-oscuro.png" alt="Gastos por categoría en modo oscuro, con sus límites" width="24%">
 
 <sub>Pantallas de la versión en desarrollo, con datos inventados.</sub>
 
 </div>
 
 > [!WARNING]
-> **Versión 0.1, en desarrollo.** Compila y pasa sus pruebas, pero ya abre en un teléfono real, pero falta probar la detección con avisos de bancos y no hay instalador para descargar. No la uses como tu único registro.
+> **Versión 0.2, en desarrollo.** Pasa sus pruebas y la 0.1 ya abrió en un teléfono real, pero falta probar la detección con avisos de bancos y no hay instalador para descargar. No la uses como tu único registro.
 
 ## Por qué
 
@@ -33,12 +34,15 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 
 ## Qué hace hoy
 
+- **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
 - **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
 - **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
+- **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que borres o ignores.
+- **Se adapta a ti.** Modo claro u oscuro, montos ocultos y letra grande.
 - **Funciona sin internet.** Todo queda primero en tu teléfono.
-- **Se copia a tu hoja de Google,** solo si quieres.
+- **Se lleva con tu hoja de cálculo.** Trae tus movimientos de Excel o conecta una hoja de Google, solo si quieres.
 
 ## Tus datos
 
@@ -57,10 +61,12 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Base de datos con cuentas, metas, monedas e inversiones
 - [x] Instalarla en un teléfono real
 - [ ] Probar la detección con avisos reales de bancos
-- [ ] Categorías propias, cuentas y efectivo, y deshacer
-- [ ] Huella, búsqueda y respaldo
+- [x] Gráficas, búsqueda, límites, deshacer y modo oscuro
+- [x] Plantilla e importación desde Excel
+- [ ] Categorías propias, cuentas y efectivo
+- [ ] Huella y respaldo
 - [ ] Primer instalador para descargar
-- [ ] Metas de ahorro, varias monedas y límites
+- [ ] Metas de ahorro y varias monedas
 - [ ] Seguimiento de bolsa y cripto
 
 El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
@@ -68,6 +74,23 @@ El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una
 ## Ayuda con tu banco
 
 Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu banco](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), con datos inventados. Si programas, sigue la [guía](CONTRIBUTING.md#agregar-un-banco).
+
+## Tu hoja de cálculo
+
+¿Ya llevas tus cuentas en Excel o Google Sheets? Descarga la [plantilla](plantilla/), pasa tus movimientos y elige **Ajustes > Traer de Excel o Google Sheets**. La app muestra lo que encontró antes de guardarlo y no repite lo que ya tienes.
+
+### Conectar una hoja de Google
+
+Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app.
+
+1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
+2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).
+3. **Implementar > Nueva implementación > Aplicación web**. En "Ejecutar como" elige tu cuenta y en "Quién tiene acceso", **Cualquier usuario**.
+4. Ejecuta la función `mostrarCodigo` y pega el código en **Ajustes > Hoja de Google**.
+
+**El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
+
+Si las categorías de tu hoja tienen emojis, la app los respeta. Si ya habías pegado el script, reemplázalo por el actual y vuelve a implementarlo.
 
 ## Compilar
 
@@ -83,27 +106,6 @@ Corre las pruebas y deja el instalador en `build/app/outputs/flutter-apk/app-rel
 <summary><b>Instalarla y dar permisos</b></summary>
 
 Al instalarla fuera de Play Store, Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
-
-</details>
-
-<details>
-<summary><b>Conectar una hoja de Google (opcional)</b></summary>
-
-Todavía no hay una plantilla. La hoja debe tener una pestaña por mes ("Enero 2027"), con movimientos desde la fila 7:
-
-| A | B | C | D | E | F | G | H |
-|---|---|---|---|---|---|---|---|
-| Fecha | Concepto | Categoría | Entró | Salió | Queda | Notas | Grupo |
-
-En `B4` va el saldo con el que empieza el mes y en `F4` con el que termina.
-
-1. En la hoja abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).
-2. **Implementar > Nueva implementación > Aplicación web**. En "Ejecutar como" elige tu cuenta y en "Quién tiene acceso", **Cualquier usuario**.
-3. Ejecuta la función `mostrarCodigo` y pega el código en **Ajustes > Hoja de Google**.
-
-**El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
-
-La app no usa emojis, pero si las categorías de tu hoja los tienen, los respeta. Si ya habías pegado el script, reemplázalo por el actual y vuelve a implementarlo.
 
 </details>
 
@@ -124,6 +126,7 @@ python docs/probar_esquema.py
 - `android/app/src/main/kotlin/`: reglas (`dominio/`), base local y hoja (`datos/`), y detección, notificaciones y sincronización (`sistema/`). Es nativo para funcionar con la app cerrada.
 - `android/app/src/main/sqldelight/`: esquema de la base y sus consultas en SQL.
 - `apps-script/`: script de la hoja y su prueba.
+- `plantilla/`: hoja vacía, ejemplo y el programa que las crea.
 - `docs/`: [requerimientos, base de datos, arquitectura, UML y pantallas](docs/README.md).
 
 </details>

@@ -11,14 +11,15 @@ Personal finance for Android. No accounts, no server, no ads.
 
 [Español](README.md) · **English**
 
-<img src="docs/capturas/inicio.png" alt="Home: $4,320 left and an $85 expense to approve" width="30%">
-<img src="docs/capturas/anotar.png" alt="Logging a $45 food expense" width="30%">
-<img src="docs/capturas/inicio-oscuro.png" alt="Home in dark mode" width="30%">
+<img src="docs/capturas/inicio.png" alt="Home: what's left, a balance chart and an expense to approve" width="24%">
+<img src="docs/capturas/mes.png" alt="Month: income, spending and a mosaic by category" width="24%">
+<img src="docs/capturas/anotar.png" alt="Logging a $45 food expense" width="24%">
+<img src="docs/capturas/gastos-oscuro.png" alt="Spending by category in dark mode, with limits" width="24%">
 
 </div>
 
 > [!WARNING]
-> **Version 0.1, in development.** It builds and passes its tests, but detection hasn't been tried with real bank notifications yet and there is no installer to download. Don't rely on it as your only record.
+> **Version 0.2, in development.** It builds and passes its tests, but detection hasn't been tried with real bank notifications yet and there is no installer to download. Don't rely on it as your only record.
 
 *Varo* is Mexican slang for money. The app is in Spanish and its rules target Mexican banks; translations and other countries are welcome.
 
@@ -28,13 +29,15 @@ Personal finance for Android. No accounts, no server, no ads.
 - **Only reads the apps you pick.** Other notifications are discarded without reading their text.
 - **Flags doubts:** possible duplicates, withdrawals, transfers between your own accounts and charges in dollars.
 - **Learns** when you correct a merchant.
-- **Works offline.** Copying to your own Google Sheet is optional.
+- **Shows where money goes:** balance chart, spending mosaic, month comparison and category limits.
+- **Search, undo, and light or dark mode.**
+- **Works offline.** Import from Excel with the [template](plantilla/), or sync with your own Google Sheet. Both are optional.
 
 It never asks for bank passwords, moves money or gives investment advice.
 
 ## Next
 
-Real-device testing, custom categories, accounts and cash, fingerprint lock, backups, a first installer, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
+Testing with real banks, custom categories, accounts and cash, fingerprint lock, backups, a first installer, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
 
 If this is useful to you, **a star** helps others find it.
 

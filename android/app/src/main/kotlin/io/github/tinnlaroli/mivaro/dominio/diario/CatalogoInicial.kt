@@ -45,6 +45,25 @@ object CatalogoInicial {
         else -> ""
     }
 
+    private val dibujos = listOf(
+        "piggy-bank" to listOf("ahorro"), "airplane" to listOf("viaje", "vacacion"), "calendar" to listOf("semana", "quincena"),
+        "graduation-cap" to listOf("gradua", "título", "titulo"), "backpack" to listOf("escuela", "colegio", "universidad"),
+        "identification-card" to listOf("pasaporte", "trámite", "tramite", "licencia"), "tree" to listOf("terreno", "jardín", "jardin"),
+        "buildings" to listOf("depa", "edificio", "oficina"), "house-line" to listOf("casa", "renta", "hogar", "mueble"),
+        "hand-coins" to listOf("envío", "envio", "préstamo", "prestamo", "apoyo", "deuda"), "wrench" to listOf("repara", "tecnolog"),
+        "device-mobile" to listOf("saldo", "recarga", "celular", "teléfono"), "car" to listOf("coche", "carro", "auto", "gasolina"),
+        "paw-print" to listOf("mascota", "perro", "gato", "croqueta", "veterinari"), "pill" to listOf("salud", "medic", "doctor"),
+        "t-shirt" to listOf("ropa", "zapato"), "fork-knife" to listOf("comida", "restaurante", "despensa"),
+        "gift" to listOf("regalo"), "books" to listOf("libro"), "lightning" to listOf("luz", "agua", "internet", "servicio"),
+        "heart" to listOf("familia", "bebé", "bebe"), "briefcase" to listOf("proyecto", "trabajo", "sueldo"),
+    )
+
+    /** Icono para un nombre que no está en el catálogo inicial; vacío si nada se parece. */
+    fun iconoPara(nombre: String): String {
+        val t = nombre.lowercase()
+        return dibujos.firstOrNull { (_, claves) -> claves.any { Regex("(?<!\\p{L})" + Regex.escape(it)).containsMatchIn(t) } }?.first.orEmpty()
+    }
+
     private val pistas = listOf(
         SALDO to listOf("telcel", "at&t", "bait", "movistar", "recarga", "tiempo aire"),
         COMIDA to listOf("uber eats", "didi food", "rappi"),

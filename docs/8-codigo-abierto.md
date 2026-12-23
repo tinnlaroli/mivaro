@@ -8,7 +8,7 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 
 - [ ] Probarla en un teléfono real con avisos reales.
 - [ ] Firmar con una llave propia, guardada y respaldada fuera del repo. Hoy se firma con la llave de depuración de cada computadora.
-- [ ] Plantilla de hoja de Google.
+- [x] [Plantilla de hoja de cálculo](../plantilla/README.md).
 - [ ] Categorías editables desde la app (RF-29, RF-30).
 
 ## Lo que necesita quien colabora
@@ -22,7 +22,7 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 | `PRIVACY.md` | Qué lee, qué guarda y qué sale del teléfono |
 | `CODE_OF_CONDUCT.md` | Qué trato se espera |
 | Plantilla "Agregar un banco" | Texto del aviso con datos cambiados, paquete de la app y resultado esperado |
-| Plantilla de hoja de Google (falta) | Hoja vacía con Resumen y Grupos, para no depender de una hoja personal |
+| `plantilla/` | Hoja vacía con Resumen y un ejemplo inventado, para no depender de una hoja personal |
 
 **La mejor puerta de entrada son los bancos.** Cada lector es una clase chica con sus pruebas: alguien puede sumar el suyo sin entender el resto.
 

@@ -14,6 +14,17 @@ class Nativo {
   static Future<bool> aprobar(int aviso, [Mov? m]) async =>
       await _canal.invokeMethod<bool>('aprobar', jsonEncode({'aviso': aviso, if (m != null) 'mov': m.aJson()})) ?? false;
   static Future<void> ignorar(int aviso) => _canal.invokeMethod('ignorar', aviso);
+  static Future<void> recuperar(int aviso) => _canal.invokeMethod('recuperar', aviso);
+
+  /// Con 0 se quita el límite.
+  static Future<void> limite(String categoria, int centavos) =>
+      _canal.invokeMethod('limite', jsonEncode({'categoria': categoria, 'centavos': centavos}));
+  static Future<String?> tema() => _canal.invokeMethod<String>('tema');
+  static Future<void> ocultar(bool si) => _canal.invokeMethod('ocultar', si);
+  static Future<bool> elegirArchivo() async => await _canal.invokeMethod<bool>('elegirArchivo') ?? false;
+  static Future<Archivo> leerArchivo() async =>
+      Archivo(jsonDecode((await _canal.invokeMethod<String>('leerArchivo'))!) as Map<String, dynamic>);
+  static Future<int> importar() async => await _canal.invokeMethod<int>('importar') ?? 0;
   static Future<List<Map<String, dynamic>>> apps() async =>
       (jsonDecode((await _canal.invokeMethod<String>('apps'))!) as List).cast<Map<String, dynamic>>();
   static Future<void> elegirApps(List<String> l) => _canal.invokeMethod('elegirApps', jsonEncode(l));
@@ -59,6 +70,21 @@ class Mov {
       };
 }
 
+/// Lo que traería un archivo de Excel, antes de guardarlo.
+class Archivo {
+  final int total, nuevos, entro, gastado, inicial;
+  final String desde, hasta;
+
+  Archivo(Map<String, dynamic> j)
+      : total = j['total'] as int,
+        nuevos = j['nuevos'] as int,
+        entro = j['entro'] as int,
+        gastado = j['gastado'] as int,
+        inicial = j['inicial'] as int,
+        desde = j['desde'] as String,
+        hasta = j['hasta'] as String;
+}
+
 class Detectado {
   final int id, centavos;
   final DateTime momento;
@@ -87,7 +113,9 @@ class Estado {
   final List<Detectado> pendientes, sinLeer;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
-  final String error, nombre;
+  final String error, nombre, tema, version;
+  final bool ocultar;
+  final Map<String, int> limites;
   final List<String> ingresos, egresos, grupos;
   /// [iconos] y [iconosGrupo]: nombre visible → nombre del icono, ver iconos.dart.
   final Map<String, String> grupoDe, iconos, iconosGrupo;
@@ -105,6 +133,10 @@ class Estado {
         permisoAvisar = j['permisoAvisar'] as bool,
         error = j['error'] as String,
         nombre = j['nombre'] as String,
+        tema = j['tema'] as String? ?? 'sistema',
+        version = j['version'] as String? ?? '',
+        ocultar = j['ocultar'] as bool? ?? false,
+        limites = (j['limites'] as Map? ?? {}).cast<String, int>(),
         ingresos = (j['ingresos'] as List).cast<String>(),
         egresos = (j['egresos'] as List).cast<String>(),
         grupos = (j['grupos'] as List).cast<String>(),
@@ -141,6 +173,11 @@ const meses = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
   'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
 ];
+
+String mesBonito(DateTime d, {bool anio = true}) {
+  final m = meses[d.month - 1];
+  return '${m[0].toUpperCase()}${m.substring(1)}${anio ? ' ${d.year}' : ''}';
+}
 
 String diaBonito(String fecha, {DateTime? hoy}) {
   final d = DateTime.parse(fecha), h = hoy ?? DateTime.now();

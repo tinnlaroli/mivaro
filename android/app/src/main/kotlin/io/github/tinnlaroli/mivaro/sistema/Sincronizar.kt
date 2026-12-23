@@ -28,8 +28,15 @@ class Sincronizar(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         if (!ajustes.conectado) return Result.success()
         val resultado = try {
             val movimientos = Libro.de(applicationContext).movimientos
+            val hoja = HojaAppsScript(ajustes.url, ajustes.clave)
+            // Primero se baja la hoja para reconocer lo que vino de un archivo y no subirlo repetido.
+            if (movimientos.faltaUnir()) {
+                val r = hoja.enviar(emptyList())
+                if (isStopped) return Result.failure()
+                movimientos.aplicar(emptyList(), r)
+            }
             val cambios = movimientos.porSubir()
-            val r = HojaAppsScript(ajustes.url, ajustes.clave).enviar(cambios)
+            val r = hoja.enviar(cambios)
             // Si ya hay otra en cola, esa vuelve a mandar lo mismo; el id evita duplicados en la hoja.
             if (isStopped) return Result.failure()
             movimientos.aplicar(cambios, r)

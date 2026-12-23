@@ -16,6 +16,6 @@ Cada etapa termina con algo que se puede usar y comprobar. Primero lo diario; ah
 
 La etapa 1 va primero porque puede cambiar lo demás: si un banco no avisa con monto, para ese banco habría que anotar a mano.
 
-**Avance:** la etapa 2 está programada y pasa sus pruebas en la computadora; falta abrirla en un teléfono. La etapa 1 sigue pendiente.
+**Avance:** la etapa 2 está lista. De las siguientes ya se adelantaron las pantallas principales, la búsqueda, los límites, deshacer, la importación desde Excel y la plantilla. La etapa 1 sigue pendiente: falta probar con avisos reales de cada banco.
 
 Las tablas de ahorro e inversiones ya existen desde la etapa 2, aunque sus pantallas lleguen después. Así no hace falta otra migración.

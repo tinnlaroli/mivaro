@@ -57,3 +57,16 @@ WHERE id = :id AND sync = 0;
 
 quitar:
 DELETE FROM mov WHERE id = ? AND sync = 0;
+
+-- Al conectar la hoja, lo importado de un archivo toma el id que ya tiene allá.
+importados:
+SELECT id, sync FROM mov WHERE id >= 'imp-' AND id < 'imp.';
+
+cambiarId:
+UPDATE mov SET id = :nuevo WHERE id = :viejo;
+
+pedirSubida:
+UPDATE mov SET sync = 1, rev = rev + 1 WHERE id = ?;
+
+olvidar:
+DELETE FROM mov WHERE id = ?;

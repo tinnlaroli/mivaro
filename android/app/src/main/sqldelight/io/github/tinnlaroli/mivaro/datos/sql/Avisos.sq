@@ -45,3 +45,8 @@ WHERE r.lugar = ?;
 
 aprender:
 INSERT OR REPLACE INTO regla (lugar, concepto, categoria_id, grupo_id) VALUES (?, ?, ?, ?);
+
+-- Deshacer "Ignorar". Sin monto es de los que no se entendieron.
+recuperar:
+UPDATE aviso SET estado = CASE WHEN centavos > 0 THEN 'pendiente' ELSE 'no_entendido' END, motivo = NULL, decidido = NULL
+WHERE id = ? AND estado = 'descartado';

@@ -87,6 +87,10 @@ Paleta "Botánica y confiable": verdes de planta, tierra y papel crema. Cálida,
 - **Egreso** (#C98268): gasto y límite pasado.
 - **Fondo** (#FAF8F4), **Superficie** (#FFFFFF), **Tinta** (#1E2421), **Gris** (#525E58).
 
+**Panel.** El encabezado de Inicio es la única superficie grande de color: verde primario de día y un verde profundo (#1E3D2D) de noche. Ahí vive el saldo.
+
+**Tema.** Sigue al teléfono, o se fija en claro u oscuro desde Ajustes.
+
 En la app viven en `lib/tema.dart`: `ColorScheme` más la extensión `Tonos`. No se usa el color del fondo de pantalla del teléfono, porque cambiaría el significado.
 
 ### Contraste
@@ -130,6 +134,17 @@ Plano por defecto; la profundidad se da con tonos. Solo dos sombras: el botón A
 Controles de 12dp, tarjetas de 16dp, billete de 6dp. El vale no tiene esquinas redondas: talón de color a la izquierda, línea punteada y borde perforado a la derecha.
 
 ## Components
+
+### Gráficas
+Están en `lib/graficas.dart` y se dibujan con los colores de la app.
+- **Línea del saldo:** la moneda del logo marca hoy y sigue al dedo. Si el saldo cruza cero, aparece una raya punteada.
+- **Columnas:** verde lo que entró y terracota lo gastado, siempre con leyenda. Tocar una cambia el mes o muestra el día.
+- **Mosaico:** más gasto es más grande y más intenso. Un solo tono, cinco cuadros como máximo y "Lo demás".
+- **Barra:** sin límite compara con el gasto mayor; con límite muestra cuánto se ha usado y lo dice con texto.
+- Cada gráfica se describe para TalkBack y sus cifras aparecen también en una lista.
+
+### Teclado
+Propio, para que el monto, las categorías y Guardar queden a la vista al mismo tiempo. Se esconde al escribir texto.
 
 ### Vale
 Un movimiento que espera respuesta. Es la única pieza con esa forma. Talón de 46dp con el icono de la categoría; monto, lugar, origen, duda si la hay, y dos acciones.

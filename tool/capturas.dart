@@ -1,6 +1,7 @@
 // Dibuja las pantallas reales con datos inventados y las guarda en docs/capturas:
 //   flutter test --update-goldens tool/capturas.dart
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,13 +19,33 @@ void main() {
         'centavos': centavos, 'notas': '', 'grupo': '', 'sync': 0, 'error': '',
       };
 
+  // Seis meses inventados pero siempre iguales, contados hacia atrás desde hoy.
+  final azar = Random(4);
+  final hoy = DateTime.now();
+  const habituales = [
+    ('Tortillas y verdura', 'Comida', 90, 260), ('Tacos', 'Comida', 110, 290), ('Despensa', 'Comida', 420, 780),
+    ('Taxi', 'Transporte y viajes', 60, 140), ('Pasajes', 'Transporte y viajes', 40, 110), ('Recarga', 'Saldo y recargas', 50, 100),
+    ('Farmacia', 'Salud', 80, 390), ('Cine', 'Personal y salidas', 160, 380), ('Libros', 'Escuela y trámites', 120, 450),
+  ];
+  final inventados = <Map<String, dynamic>>[
+    mov(0, 'Tortillas y verdura', 'Comida', 12000),
+    mov(0, 'Taxi', 'Transporte y viajes', 6500),
+    mov(1, 'Recarga', 'Saldo y recargas', 5000),
+    for (var d = 1; d < 185; d++) ...[
+      if (hoy.subtract(Duration(days: d)).day case 1 || 15) mov(d, 'Sueldo', 'Sueldo', 520000, ingreso: 1),
+      if (hoy.subtract(Duration(days: d)).day == 3) mov(d, 'Renta', 'Casa y servicios', 280000),
+      if (hoy.subtract(Duration(days: d)).day == 18) mov(d, 'Luz', 'Casa y servicios', 36000),
+      if (d == 72) mov(d, 'Viaje a la playa', 'Transporte y viajes', 385000),
+      if (azar.nextInt(10) < 7)
+        if (habituales[azar.nextInt(habituales.length)] case (final n, final c, final a, final b))
+          mov(d, n, c, (a + azar.nextInt(b - a)) ~/ 5 * 500),
+    ],
+  ];
+  final saldo = inventados.fold<int>(0, (a, m) => a + (m['ingreso'] == 1 ? 1 : -1) * (m['centavos'] as int));
+
   final estado = {
     'movimientos': [
-      mov(0, 'Tortillas y verdura', 'Comida', 12000),
-      mov(0, 'Taxi', 'Transporte y viajes', 6500),
-      mov(1, 'Recarga', 'Saldo y recargas', 5000),
-      mov(1, 'Sueldo', 'Sueldo', 650000, ingreso: 1),
-      mov(2, 'Farmacia', 'Salud', 18450),
+      ...inventados,
     ],
     'pendientes': [
       {
@@ -32,7 +53,7 @@ void main() {
         'centavos': 8500, 'lugar': 'Didi', 'categoria': 'Transporte y viajes', 'grupo': '', 'dolares': 0, 'aviso': '',
       },
     ],
-    'sinLeer': <Object>[], 'saldo': 432000, 'porSubir': 0, 'numApps': 2, 'ultimaSync': 1, 'conectado': true,
+    'sinLeer': <Object>[], 'saldo': saldo, 'limites': {'Comida': 250000, 'Personal y salidas': 40000}, 'version': '0.2.0', 'porSubir': 0, 'numApps': 2, 'ultimaSync': DateTime.now().millisecondsSinceEpoch - 120000, 'conectado': true,
     'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
     'ingresos': ['Sueldo', 'Ventas'],
     'egresos': [
@@ -74,7 +95,7 @@ void main() {
       locale: const Locale('es', 'MX'),
       supportedLocales: const [Locale('es', 'MX')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const Inicio(),
+      home: const Principal(),
     ));
     await t.pumpAndSettle();
   }
@@ -89,24 +110,44 @@ void main() {
     debugDisableShadows = true;
   }
 
-  testWidgets('inicio', (t) async {
-    await abrir(t, Brightness.light);
-    await guardar(t, 'inicio');
-  });
+  for (final (b, sufijo) in [(Brightness.light, ''), (Brightness.dark, '-oscuro')]) {
+    testWidgets('secciones$sufijo', (t) async {
+      await abrir(t, b);
+      await guardar(t, 'inicio$sufijo');
+      await t.tap(find.text('Movimientos'));
+      await t.pumpAndSettle();
+      await guardar(t, 'movimientos$sufijo');
+      await t.tap(find.text('Mes'));
+      await t.pumpAndSettle();
+      await guardar(t, 'mes$sufijo');
+    });
 
-  testWidgets('inicio oscuro', (t) async {
-    await abrir(t, Brightness.dark);
-    await guardar(t, 'inicio-oscuro');
-  });
+    testWidgets('anotar$sufijo', (t) async {
+      await abrir(t, b);
+      await t.tap(find.text('Anotar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('4'));
+      await t.tap(find.text('5'));
+      await t.tap(find.text('Comida').last);
+      await t.pumpAndSettle();
+      await guardar(t, 'anotar$sufijo');
+    });
 
-  testWidgets('anotar', (t) async {
-    await abrir(t, Brightness.light);
-    await t.tap(find.text('Anotar'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('monto')), '45');
-    await t.tap(find.text('Comida').last);
-    FocusManager.instance.primaryFocus?.unfocus();
-    await t.pumpAndSettle();
-    await guardar(t, 'anotar');
-  });
+    testWidgets('otras$sufijo', (t) async {
+      await abrir(t, b);
+      await t.tap(find.byTooltip('Ajustes'));
+      await t.pumpAndSettle();
+      await guardar(t, 'ajustes$sufijo');
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      await t.tap(find.text('Mes'));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).last, const Offset(0, -420));
+      await t.pumpAndSettle();
+      await guardar(t, 'gastos$sufijo');
+      await t.tap(find.text('Comida').last);
+      await t.pumpAndSettle();
+      await guardar(t, 'categoria$sufijo');
+    });
+  }
 }

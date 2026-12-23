@@ -1,5 +1,21 @@
 # 6. Pantallas
 
+## Las que ya existen
+
+Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/capturas.dart`.
+
+| | Claro | Oscuro |
+|---|---|---|
+| Inicio | <img src="capturas/inicio.png" width="200"> | <img src="capturas/inicio-oscuro.png" width="200"> |
+| Movimientos | <img src="capturas/movimientos.png" width="200"> | <img src="capturas/movimientos-oscuro.png" width="200"> |
+| Mes | <img src="capturas/mes.png" width="200"> | <img src="capturas/mes-oscuro.png" width="200"> |
+| En qué se fue | <img src="capturas/gastos.png" width="200"> | <img src="capturas/gastos-oscuro.png" width="200"> |
+| Categoría y límite | <img src="capturas/categoria.png" width="200"> | <img src="capturas/categoria-oscuro.png" width="200"> |
+| Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
+| Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
+
+## La propuesta completa
+
 Fuente editable: [mockups/index.html](mockups/index.html). Los movimientos son inventados. Colores, letra, medidas y movimiento están en [DESIGN.md](../DESIGN.md).
 
 ![Pantallas propuestas](mockups/pantallas.png)

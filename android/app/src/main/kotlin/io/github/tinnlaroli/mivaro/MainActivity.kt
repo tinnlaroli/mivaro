@@ -1,8 +1,11 @@
 package io.github.tinnlaroli.mivaro
 
 import android.Manifest
+import android.app.UiModeManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +25,8 @@ class MainActivity : FlutterActivity() {
     private val principal = Handler(Looper.getMainLooper())
     private var canal: MethodChannel? = null
     @Volatile private var ruta: String? = null
+    @Volatile private var archivo: Uri? = null
+    private var esperaArchivo: MethodChannel.Result? = null
     private val refrescar: () -> Unit = { principal.post { canal?.invokeMethod("cambio", null) } }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -31,6 +36,9 @@ class MainActivity : FlutterActivity() {
         val puente by lazy { Puente(this) }
         canal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mivaro").apply {
             setMethodCallHandler { c, r ->
+                // Estos dos no pasan por la base: el tema se pide antes de dibujar y el selector espera a la persona.
+                if (c.method == "tema") return@setMethodCallHandler r.success(Ajustes(this@MainActivity).tema)
+                if (c.method == "elegirArchivo") return@setMethodCallHandler elegirArchivo(r)
                 hilo.execute {
                     try {
                         val v = puente.atender(c)
@@ -64,6 +72,64 @@ class MainActivity : FlutterActivity() {
     /** Se usa una sola vez, para no reabrir el formulario si Android recrea la pantalla. */
     private fun tomarRuta(i: Intent?) {
         i?.getStringExtra("ruta")?.let { ruta = it; i.removeExtra("ruta") }
+        if (i?.action == Intent.ACTION_SEND) {
+            // Una hoja compartida desde Google Sheets o Archivos.
+            @Suppress("DEPRECATION")
+            val uri = i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            i.removeExtra(Intent.EXTRA_STREAM)
+            if (uri?.scheme == "content") { archivo = uri; ruta = "archivo" }
+        }
+    }
+
+    fun usarArchivo(): Uri? = archivo.also { archivo = null }
+
+    /** Contesta `true` si se eligió un archivo; se lee después con "leerArchivo". */
+    private fun elegirArchivo(r: MethodChannel.Result) {
+        esperaArchivo?.success(false)
+        esperaArchivo = r
+        try {
+            // Algunas apps no declaran bien el tipo, así que se dejan ver todos y se revisa al leer.
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ARCHIVO)
+        } catch (_: ActivityNotFoundException) {
+            esperaArchivo = null
+            r.error("error", "Este teléfono no tiene un explorador de archivos", null)
+        }
+    }
+
+    @Deprecated("La clase de Flutter todavía usa esta forma")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != ARCHIVO) {
+            @Suppress("DEPRECATION")
+            return super.onActivityResult(requestCode, resultCode, data)
+        }
+        data?.data?.let { archivo = it }
+        esperaArchivo?.success(resultCode == RESULT_OK && data?.data != null)
+        esperaArchivo = null
+    }
+
+    /** Desde Android 12 el sistema también usa el tema elegido en la pantalla de arranque. */
+    fun aplicarTema(tema: String) {
+        if (Build.VERSION.SDK_INT < 31) return
+        getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (tema) {
+                "claro" -> UiModeManager.MODE_NIGHT_NO
+                "oscuro" -> UiModeManager.MODE_NIGHT_YES
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            }
+        )
+    }
+
+    fun abrir(url: String) {
+        if (!url.startsWith("https://")) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+
+    private companion object {
+        const val ARCHIVO = 2
     }
 
     /** Android solo pregunta las primeras veces; después hay que abrir sus ajustes. */

@@ -1,178 +1,336 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'carga.dart';
 import 'datos.dart';
 import 'iconos.dart';
+import 'main.dart';
+import 'piezas.dart';
+import 'vista.dart';
 
-class PantallaAjustes extends StatefulWidget {
-  const PantallaAjustes({super.key});
+const _repo = 'https://github.com/tinnlaroli/mivaro';
+
+void _abrir(BuildContext c, Widget p) => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => p));
+
+/// Renglón de ajustes: qué es, cómo está y a dónde lleva.
+class _Renglon extends StatelessWidget {
+  final IconData icono;
+  final String titulo, detalle;
+  final VoidCallback alTocar;
+
+  /// Si no es null, marca si ese paso ya quedó.
+  final bool? listo;
+  const _Renglon(this.icono, this.titulo, this.detalle, this.alTocar, {this.listo});
 
   @override
-  State<PantallaAjustes> createState() => _PantallaAjustesState();
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return MergeSemantics(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+        minTileHeight: 64,
+        leading: IconoCirculo(icono),
+        title: Text(titulo, style: t.textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600)),
+        subtitle: Text(detalle),
+        trailing: listo == true
+            ? Icon(Iconos.listo, color: t.colorScheme.primary, semanticLabel: 'Listo')
+            : const Icon(Iconos.derecha, size: 20),
+        onTap: alTocar,
+      ),
+    );
+  }
 }
 
-class _PantallaAjustesState extends State<PantallaAjustes> with WidgetsBindingObserver {
-  Estado? e;
-  final codigo = TextEditingController(), nombre = TextEditingController();
-  bool _nombreListo = false;
+class PantallaAjustes extends StatelessWidget {
+  final PrincipalState app;
+  const PantallaAjustes(this.app, {super.key});
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    Nativo.alCambiar(cargar);
-    cargar();
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: app.estado,
+        builder: (context, estado, _) {
+          final e = estado!;
+          final faltan = [e.numApps > 0, e.permisoAvisar, e.permisoLeer].where((x) => !x).length;
+          return Scaffold(
+            appBar: AppBar(title: const Text('Ajustes')),
+            body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+              const Seccion('Apariencia'),
+              const _Tema(),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.ocultar),
+                title: const Text('Ocultar montos al abrir'),
+                subtitle: const Text('Se muestran al tocar el ojo'),
+                value: e.ocultar,
+                onChanged: (v) {
+                  montosOcultos.value = v;
+                  app.hacer(() => Nativo.ocultar(v));
+                },
+              ),
+              const Seccion('Tus gastos'),
+              _Renglon(
+                Iconos.aviso,
+                'Detección automática',
+                faltan == 0 ? 'Activa en ${e.numApps == 1 ? '1 app' : '${e.numApps} apps'}' : faltan == 1 ? 'Falta 1 paso' : 'Faltan $faltan pasos',
+                () => _abrir(context, PantallaDeteccion(app)),
+                listo: faltan == 0,
+              ),
+              const Seccion('Tus datos'),
+              _Renglon(Iconos.excel, 'Traer de Excel o Google Sheets', 'Agrega los movimientos de un archivo .xlsx', app.importar),
+              _Renglon(
+                Iconos.hoja,
+                'Hoja de Google conectada',
+                !e.conectado
+                    ? 'Opcional: guarda una copia que se actualiza sola'
+                    : e.error.isNotEmpty
+                        ? e.error
+                        : e.ultimaSync == 0
+                            ? 'Todavía no se sincroniza'
+                            : 'Al día, ${_hora(e.ultimaSync)}',
+                () => _abrir(context, PantallaHoja(app)),
+                listo: e.conectado && e.error.isEmpty ? true : null,
+              ),
+              _Renglon(Iconos.bajar, 'Descargar la plantilla', 'Hoja lista para usar, en GitHub', () => Nativo.texto('abrir', '$_repo/tree/main/plantilla')),
+              const Seccion('Acerca de'),
+              _Renglon(Iconos.codigo, 'Código abierto', 'Mira cómo funciona o ayuda a mejorarla', () => Nativo.texto('abrir', _repo)),
+              _Renglon(
+                Iconos.informacion,
+                'MiVaro ${e.version}',
+                'Licencias de lo que usa',
+                () => showLicensePage(context: context, applicationName: 'MiVaro', applicationVersion: e.version),
+              ),
+            ]),
+          );
+        },
+      );
+}
+
+String _hora(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  return '${diaBonito(iso(d)).toLowerCase()} a las ${d.hour}:${'${d.minute}'.padLeft(2, '0')}';
+}
+
+class _Tema extends StatelessWidget {
+  const _Tema();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(margen, 0, margen, 8),
+        child: SegmentedButton<ThemeMode>(
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: ThemeMode.system, icon: Icon(Iconos.telefono), label: Text('Auto')),
+            ButtonSegment(value: ThemeMode.light, icon: Icon(Iconos.claro), label: Text('Claro')),
+            ButtonSegment(value: ThemeMode.dark, icon: Icon(Iconos.oscuro), label: Text('Oscuro')),
+          ],
+          selected: {temaElegido.value},
+          onSelectionChanged: (s) {
+            temaElegido.value = s.first;
+            Nativo.texto('ponerTema', temas.entries.firstWhere((x) => x.value == s.first).key);
+          },
+        ),
+      );
+}
+
+/// Los tres pasos para leer los avisos del banco.
+class PantallaDeteccion extends StatefulWidget {
+  final PrincipalState app;
+  const PantallaDeteccion(this.app, {super.key});
+
+  @override
+  State<PantallaDeteccion> createState() => _PantallaDeteccionState();
+}
+
+class _PantallaDeteccionState extends State<PantallaDeteccion> {
+  late final nombre = TextEditingController(text: widget.app.estado.value!.nombre);
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    codigo.dispose();
     nombre.dispose();
     super.dispose();
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) cargar();
-  }
-
-  Future<void> cargar() async {
-    final n = await Nativo.estado();
-    if (!mounted) return;
-    setState(() {
-      e = n;
-      if (!_nombreListo) {
-        nombre.text = n.nombre;
-        _nombreListo = true;
-      }
-    });
-  }
-
-  Future<void> hacer(Future<void> Function() f, [String? listo]) async {
-    String? s = listo;
-    try {
-      await f();
-    } on PlatformException catch (x) {
-      s = x.message ?? 'Algo falló';
-    }
-    await cargar();
-    if (s == null || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(s)));
-  }
-
-  Widget _titulo(String s) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
-        child: Text(s, style: Theme.of(context).textTheme.titleMedium),
-      );
-
-  Widget _paso(bool listo, String titulo, String detalle, VoidCallback f) => ListTile(
-        leading: Icon(listo ? Iconos.listo : Iconos.falta,
-            color: listo ? Theme.of(context).colorScheme.primary : null),
-        title: Text(titulo),
-        subtitle: Text(detalle),
-        trailing: const Icon(Iconos.derecha),
-        onTap: f,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final e = this.e;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
-      body: e == null
-          ? const Center(child: LogoAnimado())
-          : ListView(padding: const EdgeInsets.only(bottom: 32), children: [
-              _titulo('Detectar gastos'),
-              _paso(e.numApps > 0, 'Apps de dinero', e.numApps == 0 ? 'Elige tus bancos' : 'Elegidas: ${e.numApps}', () async {
-                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ElegirApps()));
-                await cargar();
-              }),
-              _paso(e.permisoAvisar, 'Mostrar notificaciones', 'Para pedirte que apruebes cada gasto',
-                  () => hacer(() => Nativo.hacer('pedirAvisar'))),
-              _paso(e.permisoLeer, 'Leer notificaciones del banco', 'Solo se lee el texto de las apps que elegiste',
-                  () => hacer(() => Nativo.hacer('pedirLeer'))),
-              if (!e.permisoLeer)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(72, 0, 16, 8),
-                  child: Text('Si Android dice "Configuración restringida", abre Información de la app, '
-                      'toca los tres puntos y elige "Permitir configuración restringida".'),
-                ),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: widget.app.estado,
+        builder: (context, estado, _) {
+          final e = estado!, t = Theme.of(context), app = widget.app;
+          return Scaffold(
+            appBar: AppBar(title: const Text('Detección automática')),
+            body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: const EdgeInsets.fromLTRB(margen, 0, margen, 8),
+                child: Text(
+                  'Cuando tu banco avisa de un movimiento, MiVaro lo lee y te pregunta si lo registra. Nada sale del teléfono.',
+                  style: t.textTheme.bodyLarge,
+                ),
+              ),
+              _Renglon(
+                Iconos.banco, 'Elige tus bancos', e.numApps == 0 ? 'Solo se leen las apps que marques' : 'Elegidas: ${e.numApps}',
+                () async {
+                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ElegirApps()));
+                  await app.cargar();
+                },
+                listo: e.numApps > 0,
+              ),
+              _Renglon(
+                Iconos.aviso, 'Permite que te avise', 'Para preguntarte por cada movimiento',
+                () => app.hacer(() => Nativo.hacer('pedirAvisar')),
+                listo: e.permisoAvisar,
+              ),
+              _Renglon(
+                Iconos.leer, 'Permite leer los avisos', 'Android abre su pantalla: activa MiVaro ahí',
+                () => app.hacer(() => Nativo.hacer('pedirLeer')),
+                listo: e.permisoLeer,
+              ),
+              if (!e.permisoLeer)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(margen, 8, margen, 0),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Icon(Iconos.informacion, size: 20),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text('Si dice "Configuración restringida", abre Información de la app, toca los tres puntos '
+                              'y elige "Permitir configuración restringida".'),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              const Seccion('Afínala'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: margen),
                 child: TextField(
                   controller: nombre,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
-                    labelText: 'Tu nombre como sale en el banco (opcional)',
-                    helperText: 'Sirve para reconocer pases entre tus propias cuentas',
-                    helperMaxLines: 2,
+                    prefixIcon: Icon(Iconos.persona),
+                    labelText: 'Tu nombre como sale en el banco',
+                    helperText: 'Opcional. Sirve para reconocer pases entre tus propias cuentas.',
+                    helperMaxLines: 3,
                   ),
                   onChanged: (s) => Nativo.texto('nombre', s),
                 ),
               ),
+              const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                padding: const EdgeInsets.symmetric(horizontal: margen),
                 child: OutlinedButton(
-                  onPressed: () => hacer(() => Nativo.hacer('probar'), 'Listo: baja la barra de notificaciones. Es de prueba, tócale Ignorar.'),
-                  child: const Text('Enviar notificación de prueba'),
+                  onPressed: () => app.hacer(
+                    () => Nativo.hacer('probar'),
+                    const Hecho('Baja la barra de notificaciones. Es de prueba: tócale Ignorar.'),
+                  ),
+                  child: const Text('Enviar aviso de prueba'),
                 ),
               ),
-              _titulo('Hoja de Google'),
-              if (e.conectado) ...[
-                ListTile(
-                  leading: Icon(e.error.isEmpty ? Iconos.nubeLista : Iconos.nubeFalla),
-                  title: Text(e.error.isEmpty ? 'Conectada' : e.error),
-                  subtitle: Text(e.ultimaSync == 0 ? 'Todavía no se sincroniza' : 'Última vez: ${_hora(e.ultimaSync)}'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(children: [
-                    FilledButton(
-                      onPressed: () => hacer(() => Nativo.hacer('sincronizar'), 'Sincronizando'),
-                      child: const Text('Sincronizar ahora'),
-                    ),
-                    TextButton(
-                      onPressed: () => hacer(() => Nativo.hacer('desconectar'), 'Desconectada. Tus datos siguen en el teléfono.'),
-                      child: const Text('Desconectar'),
-                    ),
-                  ]),
-                ),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    TextField(
-                      controller: codigo,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Código de conexión',
-                        helperText: 'Sale en Apps Script al ejecutar mostrarCodigo. No lo compartas: da acceso a tu hoja.',
-                        helperMaxLines: 3,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => hacer(() async {
-                        await Nativo.texto('conectar', codigo.text);
-                        codigo.clear();
-                      }, 'Conectada. Bajando tus movimientos'),
-                      child: const Text('Conectar'),
-                    ),
-                  ]),
-                ),
             ]),
-    );
+          );
+        },
+      );
+}
+
+/// Conexión opcional con una hoja de Google.
+class PantallaHoja extends StatefulWidget {
+  final PrincipalState app;
+  const PantallaHoja(this.app, {super.key});
+
+  @override
+  State<PantallaHoja> createState() => _PantallaHojaState();
+}
+
+class _PantallaHojaState extends State<PantallaHoja> {
+  final codigo = TextEditingController();
+
+  @override
+  void dispose() {
+    codigo.dispose();
+    super.dispose();
   }
 
-  String _hora(int ms) {
-    final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return '${diaBonito(iso(d)).toLowerCase()} a las ${d.hour}:${'${d.minute}'.padLeft(2, '0')}';
-  }
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: widget.app.estado,
+        builder: (context, estado, _) {
+          final e = estado!, t = Theme.of(context), app = widget.app;
+          return Scaffold(
+            appBar: AppBar(title: const Text('Hoja de Google')),
+            body: ListView(padding: const EdgeInsets.fromLTRB(margen, 4, margen, 32), children: [
+              if (e.conectado) ...[
+                Row(children: [
+                  IconoCirculo(e.error.isEmpty ? Iconos.nubeLista : Iconos.nubeFalla, color: e.error.isEmpty ? null : t.colorScheme.error),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(e.error.isEmpty ? 'Conectada' : e.error, style: t.textTheme.titleMedium),
+                      Text(e.ultimaSync == 0 ? 'Todavía no se sincroniza' : 'Última vez: ${_hora(e.ultimaSync)}', style: t.textTheme.bodySmall),
+                      if (e.porSubir > 0) Text('Por subir: ${e.porSubir}', style: t.textTheme.bodySmall),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: () => app.hacer(() => Nativo.hacer('sincronizar'), const Hecho('Sincronizando')),
+                  child: const Text('Sincronizar ahora'),
+                ),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () => app.hacer(() => Nativo.hacer('desconectar'), const Hecho('Desconectada. Tus datos siguen en el teléfono.')),
+                  child: const Text('Desconectar'),
+                ),
+              ] else ...[
+                Text('Lo que anotes aquí se copia a tu hoja, y lo que edites allá llega a la app.', style: t.textTheme.bodyLarge),
+                const SizedBox(height: 14),
+                for (final (i, s) in const [
+                  'En una computadora, abre tu hoja o la plantilla de MiVaro en Google Sheets.',
+                  'Entra a Extensiones > Apps Script y pega el script de MiVaro.',
+                  'Impleméntalo como aplicación web y ejecuta mostrarCodigo.',
+                  'Pega aquí el código que te muestra.',
+                ].indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: 28, child: Text('${i + 1}.', style: t.textTheme.titleMedium)),
+                      Expanded(child: Text(s, style: t.textTheme.bodyLarge)),
+                    ]),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Nativo.texto('abrir', '$_repo#conectar-una-hoja-de-google'),
+                    child: const Text('Ver los pasos completos'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: codigo,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Código de conexión',
+                    helperText: 'No lo compartas: da acceso a tu hoja.',
+                    helperMaxLines: 3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: codigo.text.trim().isEmpty
+                      ? null
+                      : () => app.hacer(() async {
+                            await Nativo.texto('conectar', codigo.text);
+                            codigo.clear();
+                            return null;
+                          }, const Hecho('Conectada. Bajando tus movimientos')),
+                  child: const Text('Conectar'),
+                ),
+              ],
+            ]),
+          );
+        },
+      );
 }
 
 class ElegirApps extends StatefulWidget {
@@ -184,6 +342,7 @@ class ElegirApps extends StatefulWidget {
 
 class _ElegirAppsState extends State<ElegirApps> {
   List<Map<String, dynamic>>? apps;
+  String busca = '';
 
   @override
   void initState() {
@@ -202,23 +361,42 @@ class _ElegirAppsState extends State<ElegirApps> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Apps de dinero')),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton(onPressed: apps == null ? null : guardar, child: const Text('Guardar')),
+  Widget build(BuildContext context) {
+    final n = apps?.where((a) => a['elegida'] == true).length ?? 0;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Elige tus bancos')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(margen, 8, margen, 10),
+          child: FilledButton(
+            onPressed: apps == null ? null : guardar,
+            child: Text(n == 0 ? 'Guardar sin ninguna' : n == 1 ? 'Guardar 1 app' : 'Guardar $n apps'),
           ),
         ),
-        body: apps == null
-            ? const Center(child: LogoAnimado())
-            : ListView(children: [
-                for (final a in apps!)
-                  CheckboxListTile(
-                    title: Text(a['nombre'] as String),
-                    value: a['elegida'] as bool,
-                    onChanged: (v) => setState(() => a['elegida'] = v),
-                  ),
-              ]),
-      );
+      ),
+      body: apps == null
+          ? const Center(child: LogoAnimado())
+          : Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(margen, 4, margen, 8),
+                child: TextField(
+                  onChanged: (s) => setState(() => busca = s.trim().toLowerCase()),
+                  decoration: const InputDecoration(hintText: 'Buscar app', prefixIcon: Icon(Iconos.buscar)),
+                ),
+              ),
+              Expanded(
+                child: ListView(children: [
+                  for (final a in apps!)
+                    if ((a['nombre'] as String).toLowerCase().contains(busca))
+                      CheckboxListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                        title: Text(a['nombre'] as String),
+                        value: a['elegida'] as bool,
+                        onChanged: (v) => setState(() => a['elegida'] = v),
+                      ),
+                ]),
+              ),
+            ]),
+    );
+  }
 }

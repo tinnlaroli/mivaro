@@ -29,6 +29,14 @@ class Ajustes(ctx: Context) {
         get() = p.getBoolean("yaPidioAvisar", false)
         set(v) = p.edit().putBoolean("yaPidioAvisar", v).apply()
 
+    /** "sistema", "claro" u "oscuro". */
+    var tema: String
+        get() = p.getString("tema", "sistema")!!
+        set(v) = p.edit().putString("tema", v).apply()
+    var ocultar: Boolean
+        get() = p.getBoolean("ocultar", false)
+        set(v) = p.edit().putBoolean("ocultar", v).apply()
+
     val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
 
     /** El código es "https://script.google.com/macros/s/…/exec#clave". */

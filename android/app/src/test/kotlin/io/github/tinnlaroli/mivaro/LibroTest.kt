@@ -2,6 +2,8 @@ package io.github.tinnlaroli.mivaro
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
+import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
 import io.github.tinnlaroli.mivaro.datos.Esquema
 import io.github.tinnlaroli.mivaro.datos.HojaAppsScript
 import io.github.tinnlaroli.mivaro.datos.HojaRechazo
@@ -281,5 +283,76 @@ class LibroTest {
         assertEquals(listOf("Comida", "Casa y comida"), libro.movimientos.todos().single().let { listOf(it.categoria, it.grupo) })
         assertEquals("no se repite la categoría", antes, libro.catalogos.categorias().size)
         assertEquals(listOf("Regalos", "Café & más", "\uD83C\uDF81"), listOf("\uD83C\uDF81 Regalos", "Café & más", "\uD83C\uDF81").map(::sinEmoji))
+    }
+
+    // ---------- archivo de Excel ----------
+
+    private fun excel(nombre: String) = java.io.File("../../plantilla/$nombre").inputStream().use(ArchivoExcel::leer)
+
+    @Test fun laPlantillaSeEntiendeYEmpiezaVacia() {
+        val c = excel("MiVaro-plantilla.xlsx")
+        assertEquals(0, c.movimientos.size)
+        assertEquals(0L, c.inicial)
+    }
+
+    @Test fun importaElEjemploUnaSolaVez() {
+        val c = excel("MiVaro-ejemplo.xlsx")
+        val n = c.movimientos.size
+        assertTrue("$n movimientos", n > 100)
+        assertEquals(n, libro.movimientos.importar(c.movimientos, conectado = false))
+        assertEquals("sin hoja no queda nada por subir", 0L, libro.movimientos.cuantosPorSubir())
+        assertEquals(0, libro.movimientos.importar(c.movimientos, conectado = false))
+        val primero = libro.movimientos.todos().last { it.ingreso }
+        assertEquals(listOf(LocalDate.of(2027, 1, 1), "Sueldo", 650000L), listOf(primero.fecha, primero.categoria, primero.monto.centavos))
+        assertTrue("no crea categorías", libro.catalogos.categorias().size == CatalogoInicial.ingresos.size + CatalogoInicial.egresos.size)
+    }
+
+    @Test fun archivosQueNoSirven() {
+        assertThrows(ArchivoInvalido::class.java) { ArchivoExcel.leer("hola".byteInputStream()) }
+        assertThrows(ArchivoInvalido::class.java) { ArchivoExcel.leer(java.io.File("build.gradle.kts").inputStream()) }
+    }
+
+    @Test fun conectarLaHojaNoRepiteLoImportado() {
+        val m = libro.movimientos
+        val pan = gasto(500, "\uD83C\uDF57 Comida").copy(concepto = "Pan")
+        val archivo = listOf(pan, pan, gasto(900), gasto(1000), gasto(1100), gasto(1200))
+        assertEquals(6, m.importar(archivo, conectado = false))
+        fun con(c: Long) = m.todos().first { it.monto.centavos == c }
+        m.guardar(con(900).copy(concepto = "Editado")) // antes de conectar
+        m.borrar(con(1000).id)
+        assertTrue(m.faltaUnir())
+        // La hoja tiene todo menos el de 1200, con sus propios ids.
+        val hoja = archivo.dropLast(1).mapIndexed { i, x -> x.copy(id = "h$i", sync = Sync.LISTO) }
+        m.aplicar(emptyList(), hoja(*hoja.toTypedArray()))
+        assertFalse(m.faltaUnir())
+        assertEquals(listOf("h0", "h1"), m.todos().filter { it.concepto == "Pan" }.map { it.id }.sorted())
+        val suben = m.porSubir().associateBy { it.monto.centavos }
+        assertEquals(setOf(900L, 1000L, 1200L), suben.keys)
+        assertEquals(listOf("h2", "Editado"), suben[900L]!!.let { listOf(it.id, it.concepto) })
+        assertEquals(listOf("h3", Sync.BORRAR), suben[1000L]!!.let { listOf(it.id, it.sync) })
+        assertEquals(5, m.todos().size)
+        assertEquals("ya estaba todo", 0, m.importar(hoja.take(2) + hoja[4], conectado = true))
+    }
+
+    // ---------- límites y deshacer ----------
+
+    @Test fun limitePorCategoria() {
+        val c = libro.catalogos
+        c.ponerLimite("Comida", 120000)
+        c.ponerLimite("Comida", 150000)
+        c.ponerLimite("Salud", 100)
+        c.ponerLimite("Salud", 0)
+        assertEquals(mapOf("Comida" to 150000L), c.limites())
+    }
+
+    @Test fun deshacerIgnorarYBorrar() {
+        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        libro.avisos.descartar(id)
+        libro.avisos.recuperar(id)
+        assertEquals(EstadoAviso.PENDIENTE, libro.avisos.uno(id)!!.estado)
+        val m = libro.movimientos.let { it.guardar(gasto()); it.todos().single() }
+        libro.movimientos.borrar(m.id)
+        libro.movimientos.guardar(m)
+        assertEquals(m.id, libro.movimientos.todos().single().id)
     }
 }

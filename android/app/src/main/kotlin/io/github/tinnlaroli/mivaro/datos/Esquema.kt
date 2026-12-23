@@ -78,14 +78,14 @@ object Esquema : SqlSchema<QueryResult.Value<Unit>> {
         q.categoriasAlFinal()
         q.gruposAlFinal()
         val grupos = CatalogoInicial.grupos.withIndex().associate { (i, nombre) ->
-            val id = q.idGrupo(nombre).executeAsOneOrNull() ?: "g:$nombre".also { q.crearGrupo(it, nombre, 0, 0) }
+            val id = q.idGrupo(nombre).executeAsOneOrNull() ?: "g:$nombre".also { q.crearGrupo(it, nombre, 0, 0, "") }
             q.ordenarGrupo(i.toLong(), CatalogoInicial.iconosGrupo.getValue(nombre), id)
             nombre to id
         }
         for ((ingreso, nombres) in listOf(1L to CatalogoInicial.ingresos, 0L to CatalogoInicial.egresos)) {
             nombres.forEachIndexed { i, nombre ->
                 val id = q.idCategoria(ingreso, nombre).executeAsOneOrNull()
-                    ?: "c$ingreso:$nombre".also { q.crearCategoria(it, nombre, ingreso, null, 0, 0) }
+                    ?: "c$ingreso:$nombre".also { q.crearCategoria(it, nombre, ingreso, null, 0, 0, "") }
                 q.ordenarCategoria(i.toLong(), CatalogoInicial.iconos.getValue(nombre), grupos[CatalogoInicial.grupoPara(nombre)], id)
             }
         }

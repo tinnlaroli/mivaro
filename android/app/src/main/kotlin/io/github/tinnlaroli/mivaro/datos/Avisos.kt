@@ -96,6 +96,9 @@ class Avisos(private val base: Base, private val movimientos: Movimientos, priva
         q.descartar(motivo.enBase(), System.currentTimeMillis(), id)
     }
 
+    /** Deshace [descartar]. */
+    fun recuperar(id: Long) { q.recuperar(id) }
+
     private fun leer(
         id: Long, app: String, texto: String?, momento: Long, tipo: String, moneda: String, centavos: Long, lugar: String,
         categoria: String?, grupo: String?, duda: String, estado: String,
