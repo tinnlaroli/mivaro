@@ -63,6 +63,9 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   int seccion = 0;
   bool _ocupado = false, _primera = true;
 
+  /// Por dónde va la moneda de Anotar entre el menú y el formulario.
+  final viaje = ProxyAnimation(kAlwaysDismissedAnimation);
+
   @override
   void initState() {
     super.initState();
@@ -128,13 +131,16 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   }
 
   /// [desde] es lo que se tocó: el formulario crece desde ahí.
-  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, Color? color}) async {
+  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, Color? color, bool moneda = false}) async {
     final e = estado.value;
     if (e == null || _ocupado) return;
     _ocupado = true;
     // Un aviso de abajo taparía el botón de guardar.
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    final hecho = await abrirDesde<Hecho>(context, desde, Anotar(estado: e, mov: mov, aviso: aviso), color: color);
+    final pagina = Anotar(estado: e, mov: mov, aviso: aviso);
+    final hecho = moneda && desde != null
+        ? await abrirDesdeMoneda<Hecho>(context, desde, pagina, viaje)
+        : await abrirDesde<Hecho>(context, desde, pagina, color: color);
     _ocupado = false;
     await cargar();
     if (hecho != null) decir(hecho);
@@ -176,9 +182,12 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   void ignorar(Detectado d) =>
       hacer(() => Nativo.ignorar(d.id), Hecho('${d.titulo}: ignorado', () => Nativo.recuperar(d.id)));
 
+  final _secciones = GlobalKey<SeccionesState>();
+
+  /// Tocar la sección en la que ya estás la regresa al principio.
   void ir(int i) {
-    if (i == seccion) return;
     HapticFeedback.selectionClick();
+    if (i == seccion) return _secciones.currentState?.subir();
     setState(() => seccion = i);
   }
 
@@ -211,7 +220,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     final cuerpo = ValueListenableBuilder(
       valueListenable: montosOcultos,
       builder: (_, _, _) =>
-          Secciones(actual: seccion, children: [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionTarjetas(this, e), SeccionMes(this, e)]),
+          Secciones(key: _secciones, actual: seccion, children: [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionTarjetas(this, e), SeccionMes(this, e)]),
     );
     return PopScope(
       canPop: seccion == 0,
@@ -234,7 +243,8 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
             : Menu(
                 actual: seccion,
                 alElegir: ir,
-                alAnotar: (desde) => anotar(desde: desde, color: Theme.of(context).colorScheme.primary),
+                viaje: viaje,
+                alAnotar: (desde) => anotar(desde: desde, moneda: true),
               ),
         extendBody: true,
         body: !ancha

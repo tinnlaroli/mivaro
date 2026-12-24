@@ -120,6 +120,123 @@ class _Crece<T> extends PageRoute<T> {
   );
 }
 
+const ladoMoneda = 56.0;
+
+/// Parte del viaje en que la moneda salta, antes de abrirse.
+const _brinco = .28;
+
+/// Cuánto ha subido la moneda. De regreso es una caída: empieza lenta y acelera.
+double saltoMoneda(double v) => 38 * Curves.easeOutCubic.transform(_tramo(v, 0, _brinco));
+
+/// El signo de más de Anotar.
+class PintorMas extends CustomPainter {
+  final Color color;
+  final double giro, tamano, opaco;
+  const PintorMas(this.color, {this.giro = 0, this.tamano = 1, this.opaco = 1});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final trazo = Paint()
+      ..color = color.withValues(alpha: opaco)
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round;
+    canvas
+      ..translate(size.width / 2, size.height / 2)
+      ..scale(tamano)
+      ..rotate(giro)
+      ..drawLine(const Offset(-10, 0), const Offset(10, 0), trazo)
+      ..drawLine(const Offset(0, -10), const Offset(0, 10), trazo);
+  }
+
+  @override
+  bool shouldRepaint(PintorMas o) => o.color != color || o.giro != giro || o.tamano != tamano || o.opaco != opaco;
+}
+
+/// Abre [pagina] desde la moneda de Anotar: salta de su hueco girando y se expande hasta llenar la pantalla.
+/// Al volver hace lo mismo al revés. [viaje] le dice al menú por dónde va, para que cierre y abra el hueco.
+Future<T?> abrirDesdeMoneda<T>(BuildContext context, BuildContext desde, Widget pagina, ProxyAnimation viaje) =>
+    Navigator.of(context).push<T>(_Moneda(pagina, desde, Theme.of(context).colorScheme.primary, quieto(context), viaje));
+
+class _Moneda<T> extends _Crece<T> {
+  final ProxyAnimation viaje;
+  _Moneda(Widget pagina, BuildContext desde, Color color, bool sinMover, this.viaje)
+      : super(pagina, desde, color, ladoMoneda / 2, sinMover);
+
+  @override
+  Duration get transitionDuration => sinMover ? Duration.zero : const Duration(milliseconds: 540);
+  @override
+  Duration get reverseTransitionDuration => sinMover ? Duration.zero : const Duration(milliseconds: 460);
+
+  @override
+  void install() {
+    super.install();
+    // No `animation`: esa vale 1 en el primer cuadro, mientras Flutter mide la página, y el menú parpadearía.
+    viaje.parent = controller!;
+  }
+
+  @override
+  void dispose() {
+    if (viaje.parent == controller) viaje.parent = kAlwaysDismissedAnimation;
+    super.dispose();
+  }
+
+  @override
+  Widget buildTransitions(BuildContext context, Animation<double> a, Animation<double> b, Widget child) => _GestoVolver(
+        ruta: this,
+        child: LayoutBuilder(
+          builder: (context, c) => AnimatedBuilder(
+            animation: a,
+            child: child,
+            builder: (context, child) {
+              // La misma cuenta de ida y de vuelta: si se cierra a medio camino, no brinca.
+              final v = a.value, u = Curves.easeInOutCubic.transform(_tramo(v, _brinco, 1));
+              final centro = _origen.center - Offset(0, saltoMoneda(v));
+              final lejos = Offset(math.max(centro.dx, c.maxWidth - centro.dx), math.max(centro.dy, c.maxHeight - centro.dy)).distance;
+              final circulo = Rect.fromCircle(center: centro, radius: ladoMoneda / 2 + (lejos - ladoMoneda / 2) * u);
+              final tapa = 1 - _tramo(u, .06, .5);
+              return Stack(fit: StackFit.expand, children: [
+                if (v < 1) IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: .28 * u))),
+                ClipOval(
+                  key: const ValueKey('circulo'),
+                  clipper: _Circulo(circulo),
+                  clipBehavior: v < 1 ? Clip.antiAlias : Clip.none,
+                  child: Stack(fit: StackFit.expand, children: [
+                    Transform.translate(offset: Offset(0, 48 * (1 - _tramo(u, .1, 1))), child: child),
+                    if (tapa > 0)
+                      IgnorePointer(
+                        child: Stack(children: [
+                          Positioned.fill(child: ColoredBox(color: color.withValues(alpha: tapa))),
+                          Positioned.fromRect(
+                            rect: Rect.fromCircle(center: centro, radius: ladoMoneda / 2),
+                            child: CustomPaint(
+                              painter: PintorMas(
+                                Theme.of(context).colorScheme.onPrimary,
+                                giro: math.pi * Curves.easeOut.transform(_tramo(v, 0, .5)),
+                                tamano: 1 + 3 * u,
+                                opaco: 1 - _tramo(u, .02, .25),
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                  ]),
+                ),
+              ]);
+            },
+          ),
+        ),
+      );
+}
+
+class _Circulo extends CustomClipper<Rect> {
+  final Rect r;
+  const _Circulo(this.r);
+  @override
+  Rect getClip(Size size) => r;
+  @override
+  bool shouldReclip(_Circulo o) => o.r != r;
+}
+
 /// Con el gesto de volver de Android, la pantalla se encoge siguiendo al dedo.
 class _GestoVolver extends StatefulWidget {
   final _Crece<Object?> ruta;
@@ -189,24 +306,43 @@ class Secciones extends StatefulWidget {
   const Secciones({super.key, required this.actual, required this.children});
 
   @override
-  State<Secciones> createState() => _SeccionesState();
+  State<Secciones> createState() => SeccionesState();
 }
 
-class _SeccionesState extends State<Secciones> with SingleTickerProviderStateMixin {
+class SeccionesState extends State<Secciones> with SingleTickerProviderStateMixin {
   late final paso = AnimationController(vsync: this, duration: media, value: 1);
   late int antes = widget.actual;
 
+  /// Uno por sección, para poder regresar su lista al principio.
+  late final listas = [for (final _ in widget.children) ScrollController()];
+
+  /// Sube la lista de la sección que se está viendo.
+  void subir() {
+    for (final p in [...listas[widget.actual].positions]) {
+      if (p.pixels <= 0) continue;
+      // Desde muy lejos se acerca primero: pasar cientos de filas en medio segundo se vería trabado.
+      final cerca = p.viewportDimension * 3;
+      if (p.pixels > cerca) p.jumpTo(cerca);
+      quieto(context)
+          ? p.jumpTo(0)
+          : p.animateTo(0, duration: Duration(milliseconds: (320 + p.pixels / 6).clamp(320, 640).round()), curve: Curves.easeInOutCubic);
+    }
+  }
+
   @override
-  void didUpdateWidget(Secciones o) {
-    super.didUpdateWidget(o);
-    if (o.actual == widget.actual) return;
-    antes = o.actual;
+  void didUpdateWidget(Secciones oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.actual == widget.actual) return;
+    antes = oldWidget.actual;
     quieto(context) ? paso.value = 1 : paso.forward(from: 0);
   }
 
   @override
   void dispose() {
     paso.dispose();
+    for (final l in listas) {
+      l.dispose();
+    }
     super.dispose();
   }
 
@@ -234,7 +370,7 @@ class _SeccionesState extends State<Secciones> with SingleTickerProviderStateMix
                     ignoring: !entra,
                     child: Opacity(
                       opacity: entra ? (antes == i ? 1 : _tramo(u, .12, .6)) : 1 - _tramo(u, 0, .35),
-                      child: Transform.translate(offset: Offset(x, 0), child: s),
+                      child: Transform.translate(offset: Offset(x, 0), child: PrimaryScrollController(controller: listas[i], child: s)),
                     ),
                   ),
                 ),

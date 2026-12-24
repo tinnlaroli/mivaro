@@ -253,9 +253,71 @@ void main() {
     await t.pump(const Duration(milliseconds: 60));
     await t.tap(find.text('Movimientos').first);
     await t.pumpAndSettle();
-    final marca = t.getCenter(find.descendant(of: find.byType(Menu), matching: find.byType(Positioned)).first);
+    final marca = t.getCenter(find.byKey(const ValueKey('marca')));
     expect(marca.dx, closeTo(t.getCenter(find.descendant(of: find.byType(Menu), matching: find.text('Movimientos'))).dx, 1));
     expect(find.byTooltip('Anotar').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('la moneda abre Anotar, y si se cierra a medio camino regresa a su hueco', (t) async {
+    t.view
+      ..physicalSize = const Size(400, 860)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    final lugar = t.getCenter(find.byTooltip('Anotar'));
+    expect(lugar.dx, 200);
+    Rect circulo() => t.widget<ClipOval>(find.byKey(const ValueKey('circulo'))).clipper!.getClip(Size.zero);
+
+    await t.tap(find.byTooltip('Anotar'));
+    // En el primer cuadro Flutter solo mide la página.
+    await t.pump();
+    await t.pump();
+    expect(circulo().center, lugar);
+    expect(circulo().width, 56);
+    await t.pump(const Duration(milliseconds: 320));
+    final abierto = circulo();
+    expect(abierto.width, greaterThan(56));
+    t.state<NavigatorState>(find.byType(Navigator)).pop();
+    await t.pump();
+    expect(circulo().width, closeTo(abierto.width, 1));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('circulo')), findsNothing);
+    expect(t.getCenter(find.byTooltip('Anotar')), lugar);
+
+    // El nombre de abajo también lo abre, y el formulario queda completo y usable.
+    await t.tap(find.descendant(of: find.byType(Menu), matching: find.text('Anotar')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('guardar')).hitTestable(), findsOneWidget);
+    t.state<NavigatorState>(find.byType(Navigator)).pop();
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Anotar').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('tocar la sección en la que ya estás sube su lista', (t) async {
+    t.view
+      ..physicalSize = const Size(400, 420)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    for (final s in ['Inicio', 'Movimientos', 'Mes']) {
+      final boton = find.descendant(of: find.byType(Menu), matching: find.text(s));
+      await t.tap(boton);
+      await t.pumpAndSettle();
+      final lista = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).hitTestable().first;
+      double donde() => t.state<ScrollableState>(lista).position.pixels;
+      await t.drag(lista, const Offset(0, -120));
+      await t.pumpAndSettle();
+      final abajo = donde();
+      expect(abajo, greaterThan(0), reason: s);
+      await t.tap(boton);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 160));
+      expect(donde(), inExclusiveRange(0, abajo), reason: '$s sube con animación');
+      await t.pumpAndSettle();
+      expect(donde(), 0, reason: s);
+    }
   });
 
   group('cartera', () {

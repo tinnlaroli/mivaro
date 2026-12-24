@@ -1,6 +1,6 @@
 # 1. Estado actual
 
-Versión 0.3.0. La 0.1 ya abrió en un Galaxy A35; las pantallas nuevas solo se han visto en imágenes hechas en la computadora. **Falta probar la detección con bancos reales y la sincronización con una hoja real.**
+Versión 0.3.1. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales. Las tarjetas, sus saldos y los límites todavía no se copian a la hoja.**
 
 ## Qué está programado
 

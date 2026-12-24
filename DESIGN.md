@@ -157,10 +157,11 @@ Tarjetas apiladas, en `lib/tarjetas.dart`. La del frente se ve completa y es la 
 - En chico (124dp) sirve para elegir de cuál sale o a cuál llega.
 
 ### Menú
-Barra flotante de 66dp con las cuatro secciones, y Anotar a su lado en la misma línea (`lib/menu.dart`). Así ningún botón tapa montos. En pantallas anchas es un riel.
+Barra flotante de 66dp con dos secciones a cada lado y Anotar al centro (`lib/menu.dart`). Anotar es un círculo verde liso de 56dp, sin borde ni degradado, que descansa en un hueco de la barra como la moneda en el bolsillo del logo. En pantallas anchas es un riel.
 - La marca se estira hacia la sección elegida y luego se encoge, 420 ms.
+- Tocar la sección en la que ya estás sube su lista al principio.
 - Al llegar, cada icono hace su gesto una vez: la casa brinca, el recibo sale, la cartera se mece y las barras crecen.
-- Anotar se hunde y su signo gira al tocarlo.
+- Al tocarlo, salta girando, el hueco se cierra y se expande hasta ser el formulario, 540 ms. Al volver hace lo mismo al revés, cae y rebota en su hueco (`abrirDesdeMoneda`).
 
 ### Logo en Inicio
 El logo horizontal hace de título (`LogoTitulo`). Sus dos monedas saltan al abrir, al tocarlo y cuando cambia el saldo.

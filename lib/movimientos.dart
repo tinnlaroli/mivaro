@@ -149,7 +149,6 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
             child: todos.isEmpty
               ? SingleChildScrollView(
                   key: const ValueKey('vacio'),
-                  primary: false,
                   child: filtrado
                       ? Vacio(
                           icono: Iconos.buscar,
@@ -170,7 +169,6 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
               : ListView.builder(
                   // Cambiar de filtro es otra lista; escribir en la búsqueda no.
                   key: ValueKey((tipo, categoria)),
-                  primary: false,
                   padding: EdgeInsets.only(bottom: 84 + MediaQuery.paddingOf(context).bottom),
                   itemCount: filas.length + 1,
                   itemBuilder: (context, i) {
