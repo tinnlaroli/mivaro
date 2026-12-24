@@ -45,7 +45,7 @@ Download the `.apk` from the [latest release](https://github.com/tinnlaroli/miva
 
 ## Next
 
-Testing with real banks, fingerprint lock, backups, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
+Testing with real banks, reconciling card balances, sorting categories, fingerprint lock, encrypted file backups, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
 
 If this is useful to you, **a star** helps others find it.
 

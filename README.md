@@ -26,7 +26,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 </div>
 
 > [!WARNING]
-> **Versión 0.3, en desarrollo.** Pasa sus pruebas y la 0.1 ya abrió en un teléfono real, pero falta probar la detección con avisos de bancos. No la uses como tu único registro.
+> **Versión 0.3, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero falta probar la detección con avisos de bancos. No la uses como tu único registro.
 
 ## Instalar
 
@@ -78,7 +78,9 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Tarjetas, ahorro y efectivo
 - [x] Instalador firmado y actualizaciones desde la app
 - [x] Categorías y grupos propios
-- [x] Respaldo de tarjetas y límites en tu hoja
+- [x] Respaldo de tarjetas, límites y categorías en tu hoja
+- [ ] Cuadrar el saldo de una tarjeta con el del banco
+- [ ] Ordenar las categorías a tu gusto
 - [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
 - [ ] Seguimiento de bolsa y cripto

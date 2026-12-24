@@ -6,8 +6,9 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 
 ## Qué falta para la primera versión instalable
 
-- [ ] Probarla en un teléfono real con avisos reales.
-- [ ] Firmar con una llave propia, guardada y respaldada fuera del repo. Hoy se firma con la llave de depuración de cada computadora.
+- [x] Instalarla en un teléfono real.
+- [ ] Probar la detección con avisos reales de bancos.
+- [x] Firmar con una llave propia, guardada fuera del repo.
 - [x] [Plantilla de hoja de cálculo](../plantilla/README.md).
 - [x] Categorías editables desde la app (RF-29, RF-30).
 
