@@ -14,7 +14,9 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos, priv
 
     fun saldo(moneda: String = PESOS) = Dinero(q.saldo(moneda).executeAsOne(), moneda)
 
-    fun porSubir(): List<Movimiento> = q.porSubir(::leer).executeAsList()
+    fun porSubir(): List<Movimiento> = q.porSubir { id, fecha, concepto, ingreso, categoria, grupo, moneda, centavos, notas, sync, rev, error, cuenta, nombre ->
+        leer(id, fecha, concepto, ingreso, categoria, grupo, moneda, centavos, notas, sync, rev, error, cuenta).copy(nombreCuenta = nombre)
+    }.executeAsList()
 
     fun cuantosPorSubir(): Long = q.cuantosPorSubir().executeAsOne()
 
@@ -96,25 +98,27 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos, priv
             } else r.errores[e.id]?.let { q.conError(it, e.id) }
         }
         unir(r.movimientos)
-        val aqui = q.estados().executeAsList().associate { it.id to it.sync }
+        val aqui = q.estados().executeAsList().associateBy { it.id }
         val vistos = HashSet<String>()
         for (m in r.movimientos) {
             vistos += m.id
-            val sync = aqui[m.id]
+            val sync = aqui[m.id]?.sync
             if (sync != null && sync != Sync.LISTO.ordinal.toLong()) continue
             val categoria = catalogos.categoria(m.categoria, m.ingreso, revisar = true)
             val grupo = catalogos.grupo(m.grupo, revisar = true)
+            // Un nombre que no es de ninguna tarjeta no cambia nada: pudo ser un error al escribir en la hoja.
+            val cuenta = if (m.nombreCuenta == "") null else m.nombreCuenta?.let(cuentas::conNombre) ?: aqui[m.id]?.cuenta_id
             if (sync == null) {
                 q.insertar(
                     m.id, m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo,
-                    m.monto.moneda, m.monto.centavos, m.notas, Sync.LISTO.ordinal.toLong(), 0, null,
+                    m.monto.moneda, m.monto.centavos, m.notas, Sync.LISTO.ordinal.toLong(), 0, cuenta,
                 )
             } else {
-                q.bajar(m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, m.id)
+                q.bajar(m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, cuenta, m.id)
             }
         }
         // Lo que ya estaba copiado y no viene en la hoja, se borró allá.
-        for ((id, sync) in aqui) if (sync == Sync.LISTO.ordinal.toLong() && id !in vistos) q.quitar(id)
+        for ((id, x) in aqui) if (x.sync == Sync.LISTO.ordinal.toLong() && id !in vistos) q.quitar(id)
     }
 
     private fun leer(

@@ -1,0 +1,86 @@
+-- Lo que se copia a la pestaña App de la hoja: tarjetas, pases y límites.
+cuentasPorSubir:
+SELECT id, nombre, tipo, moneda, color, digitos, orden, rev FROM cuenta WHERE sync <> 0;
+
+pasesPorSubir:
+SELECT id, fecha, de, a, moneda_sale, sale, moneda_llega, llega, motivo, nota, rev FROM pase WHERE sync <> 0;
+
+limitesPorSubir:
+SELECT l.id, c.nombre AS categoria, l.moneda, l.centavos, l.rev
+FROM limite l JOIN categoria c ON c.id = l.categoria_id WHERE l.sync <> 0;
+
+quitados:
+SELECT id, tipo FROM quitado;
+
+cuantos:
+SELECT (SELECT COUNT(*) FROM cuenta WHERE sync <> 0) + (SELECT COUNT(*) FROM pase WHERE sync <> 0)
+  + (SELECT COUNT(*) FROM limite WHERE sync <> 0) + (SELECT COUNT(*) FROM quitado);
+
+estados:
+SELECT id, sync FROM cuenta UNION ALL SELECT id, sync FROM pase UNION ALL SELECT id, sync FROM limite;
+
+-- Respuesta de la hoja. La revisión evita dar por subido algo que cambió durante el envío.
+cuentaSubida:
+UPDATE cuenta SET sync = 0 WHERE id = ? AND rev = ?;
+
+paseSubido:
+UPDATE pase SET sync = 0 WHERE id = ? AND rev = ?;
+
+limiteSubido:
+UPDATE limite SET sync = 0 WHERE id = ? AND rev = ?;
+
+anotarQuitado:
+INSERT OR REPLACE INTO quitado (id, tipo) VALUES (?, ?);
+
+olvidarQuitado:
+DELETE FROM quitado WHERE id = ?;
+
+-- La hoja ya no lo tiene: se vuelve a subir en lugar de borrarlo aquí.
+resubirCuenta:
+UPDATE cuenta SET sync = 1 WHERE id = ?;
+
+resubirPase:
+UPDATE pase SET sync = 1 WHERE id = ?;
+
+resubirLimite:
+UPDATE limite SET sync = 1 WHERE id = ?;
+
+-- Libera el nombre mientras se acomodan varias: dos pudieron intercambiarlo.
+apartarNombre:
+UPDATE cuenta SET nombre = id WHERE id = ?;
+
+renombrarCuenta:
+UPDATE cuenta SET nombre = :nombre, sync = 1, rev = rev + 1 WHERE id = :id;
+
+bajarCuentaNueva:
+INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, orden, sync) VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+
+bajarCuenta:
+UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos WHERE id = :id;
+
+bajarPase:
+UPDATE pase SET fecha = :fecha, de = :de, a = :a, moneda_sale = :moneda, sale = :centavos, moneda_llega = :moneda,
+  llega = :centavos, motivo = :motivo, nota = :nota WHERE id = :id;
+
+bajarPaseNuevo:
+INSERT INTO pase (id, fecha, de, a, moneda_sale, sale, moneda_llega, llega, motivo, nota, sync)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0);
+
+borrarPase:
+DELETE FROM pase WHERE id = ?;
+
+borrarLimite:
+DELETE FROM limite WHERE id = ?;
+
+-- Se quitó desde otro teléfono: lo que la usaba queda sin asignar.
+soltarMovimientos:
+UPDATE mov SET cuenta_id = NULL WHERE cuenta_id = ?;
+
+borrarRepartos:
+DELETE FROM pase WHERE (de = :id AND a IS NULL) OR (a = :id AND de IS NULL);
+
+soltarSalidas:
+UPDATE pase SET de = NULL, motivo = 'asignar' WHERE de = ?;
+
+soltarLlegadas:
+UPDATE pase SET a = NULL, motivo = 'asignar' WHERE a = ?;

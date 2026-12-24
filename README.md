@@ -76,7 +76,8 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Tarjetas, ahorro y efectivo
 - [x] Instalador firmado y actualizaciones desde la app
 - [ ] Categorías propias
-- [ ] Huella y respaldo
+- [x] Respaldo de tarjetas y límites en tu hoja
+- [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
 - [ ] Seguimiento de bolsa y cripto
 
@@ -92,7 +93,7 @@ Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu ban
 
 ### Conectar una hoja de Google
 
-Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app.
+Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos y límites, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
 
 1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
 2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).

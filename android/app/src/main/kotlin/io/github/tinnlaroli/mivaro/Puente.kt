@@ -47,18 +47,18 @@ class Puente(private val actividad: MainActivity) {
             null
         }
         "recuperar" -> { libro.avisos.recuperar((c.arguments as Number).toLong()); null }
-        "guardarCuenta" -> libro.cuentas.guardar(cuentaDe(JSONObject(c.arguments as String)))
-        "quitarCuenta" -> { libro.cuentas.quitar(c.arguments as String); null }
+        "guardarCuenta" -> libro.cuentas.guardar(cuentaDe(JSONObject(c.arguments as String))).also { subir() }
+        "quitarCuenta" -> { libro.cuentas.quitar(c.arguments as String); subir() }
         "ordenarCuentas" -> { libro.cuentas.ordenar(textos(JSONArray(c.arguments as String))); null }
         "pasar" -> {
             val p = JSONObject(c.arguments as String)
             libro.cuentas.pasar(p.getString("de"), p.getString("a"), p.getLong("centavos"))
-            null
+            subir()
         }
         "limite" -> {
             val a = JSONObject(c.arguments as String)
             libro.catalogos.ponerLimite(a.getString("categoria"), a.getLong("centavos"))
-            null
+            subir()
         }
         "ponerTema" -> { ajustes.tema = c.arguments as String; actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }; null }
         "ocultar" -> { ajustes.ocultar = c.arguments as Boolean; null }
@@ -101,7 +101,7 @@ class Puente(private val actividad: MainActivity) {
             .put("saldo", libro.movimientos.saldo().centavos)
             .put("cuentas", JSONArray(libro.cuentas.todas().map { it.aJson() }))
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
-            .put("porSubir", libro.movimientos.cuantosPorSubir())
+            .put("porSubir", libro.cuantosPorSubir())
             .put("conectado", ajustes.conectado).put("ultimaSync", ajustes.ultimaSync).put("error", ajustes.error)
             .put("tema", ajustes.tema).put("ocultar", ajustes.ocultar).put("limites", JSONObject(libro.catalogos.limites()))
             .put("version", actividad.packageManager.getPackageInfo(actividad.packageName, 0).versionName)

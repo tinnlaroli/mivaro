@@ -1,6 +1,6 @@
 # 1. Estado actual
 
-Versión 0.3.1. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales. Las tarjetas, sus saldos y los límites todavía no se copian a la hoja.**
+Versión 0.3.2. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales.**
 
 ## Qué está programado
 
@@ -11,9 +11,9 @@ Versión 0.3.1. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **
 | Versiones | GitHub compila y firma el instalador; la app avisa, lo baja, comprueba su huella y lo instala | `publicar.yml`, `Actualizar.kt` |
 | Detector (Kotlin) | Lee avisos de las apps elegidas y saca monto, tipo y lugar | `Escucha.kt`, `dominio/aviso/lectores/` |
 | Aprobación | Notificación con Registrar, Editar e Ignorar | `Avisar.kt` |
-| Datos | Base SQLite versión 3 en el teléfono; recuerda correcciones por comercio y migra las versiones 1 y 2 | `datos/`, `sqldelight/` |
+| Datos | Base SQLite versión 4 en el teléfono; recuerda correcciones por comercio y migra las versiones anteriores | `datos/`, `sqldelight/` |
 | Importar | Lee un .xlsx con el formato de la plantilla, muestra lo que trae y no repite. Al conectar esa misma hoja, reconoce lo importado | `ArchivoExcel.kt`, `Movimientos.kt` |
-| Sincronización | Sube cambios y baja la hoja cuando hay internet | `Sincronizar.kt`, `apps-script/Codigo.gs` |
+| Sincronización | Sube cambios y baja la hoja cuando hay internet. También tarjetas, saldos, pases y límites: un teléfono nuevo los recupera al conectar la hoja | `Sincronizar.kt`, `Respaldo.kt`, `apps-script/Codigo.gs` |
 | Acceso rápido | Botón en el panel rápido y al dejar presionado el icono | `Mosaico.kt` |
 
 ## Qué está probado
@@ -36,6 +36,6 @@ No hay pruebas automáticas de la conexión con la hoja desde Android ni de los 
 5. **Los meses nuevos no se suman solos** en el Resumen de una hoja propia. La plantilla ya trae los 12 del año.
 6. **Sin hoja conectada no hay respaldo**: perder el teléfono es perder los datos.
 7. **Categorías y grupos ya viven en la base,** pero aún no hay pantalla para crearlos, renombrarlos ni ocultarlos.
-8. **Los límites y las tarjetas viven solo en el teléfono;** todavía no se copian a la hoja.
+8. **La tarjeta que se propone para cada banco y lo aprendido de los avisos viven solo en el teléfono.** El orden de la cartera tampoco pasa de un teléfono a otro.
 9. **Solo maneja pesos.** Las tablas de metas e inversiones existen, sin pantallas.
 10. **Actualizar desde la app no se ha probado en un teléfono;** hace falta que haya dos versiones publicadas.

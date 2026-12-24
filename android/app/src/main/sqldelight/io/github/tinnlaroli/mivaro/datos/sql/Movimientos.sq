@@ -8,8 +8,10 @@ ORDER BY m.fecha DESC, m.rowid DESC;
 
 porSubir:
 SELECT m.id, m.fecha, m.concepto, m.ingreso, c.nombre AS categoria, g.nombre AS grupo, m.moneda, m.centavos,
-  m.notas, m.sync, m.rev, m.error, m.cuenta_id AS cuenta
+  m.notas, m.sync, m.rev, m.error, m.cuenta_id AS cuenta,
+  COALESCE(t.nombre, '') AS nombre_cuenta
 FROM mov m JOIN categoria c ON c.id = m.categoria_id LEFT JOIN grupo g ON g.id = m.grupo_id
+  LEFT JOIN cuenta t ON t.id = m.cuenta_id
 WHERE m.sync <> 0
 ORDER BY m.rowid;
 
@@ -26,7 +28,7 @@ estadoDe:
 SELECT sync FROM mov WHERE id = ?;
 
 estados:
-SELECT id, sync FROM mov;
+SELECT id, sync, cuenta_id FROM mov;
 
 insertar:
 INSERT INTO mov (id, fecha, concepto, ingreso, categoria_id, grupo_id, moneda, centavos, notas, sync, rev, cuenta_id)
@@ -52,7 +54,7 @@ UPDATE mov SET error = :error WHERE id = :id;
 
 bajar:
 UPDATE mov SET fecha = :fecha, concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria_id,
-  grupo_id = :grupo_id, centavos = :centavos, notas = :notas
+  grupo_id = :grupo_id, centavos = :centavos, notas = :notas, cuenta_id = :cuenta_id
 WHERE id = :id AND sync = 0;
 
 quitar:

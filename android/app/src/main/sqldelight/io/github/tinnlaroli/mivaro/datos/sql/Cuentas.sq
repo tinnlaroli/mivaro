@@ -11,6 +11,14 @@ SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM saldo_cuenta WHERE cuent
 existe:
 SELECT COUNT(*) FROM cuenta WHERE id = ?;
 
+nombreDe:
+SELECT nombre FROM cuenta WHERE id = ?;
+
+-- En la hoja cada movimiento lleva el nombre de su tarjeta: si cambia, hay que volver a subirlos,
+-- también los que van en camino con el nombre anterior.
+resubirMovimientos:
+UPDATE mov SET sync = MAX(sync, 1), rev = rev + 1 WHERE cuenta_id = ?;
+
 conNombre:
 SELECT id FROM cuenta WHERE nombre = ? COLLATE NOCASE;
 
@@ -32,16 +40,19 @@ VALUES (:id, :fecha, :de, :a, :moneda, :centavos, :moneda, :centavos, :motivo);
 
 -- Quitar una cuenta: su dinero vuelve a quedar sin asignar y el total no cambia.
 soltarMovimientos:
-UPDATE mov SET cuenta_id = NULL WHERE cuenta_id = ?;
+UPDATE mov SET cuenta_id = NULL, sync = MAX(sync, 1), rev = rev + 1 WHERE cuenta_id = ?;
+
+anotarRepartos:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'pase' FROM pase WHERE (de = :id AND a IS NULL) OR (a = :id AND de IS NULL);
 
 borrarRepartos:
 DELETE FROM pase WHERE (de = :id AND a IS NULL) OR (a = :id AND de IS NULL);
 
 soltarSalidas:
-UPDATE pase SET de = NULL, motivo = 'asignar' WHERE de = ?;
+UPDATE pase SET de = NULL, motivo = 'asignar', sync = 1, rev = rev + 1 WHERE de = ?;
 
 soltarLlegadas:
-UPDATE pase SET a = NULL, motivo = 'asignar' WHERE a = ?;
+UPDATE pase SET a = NULL, motivo = 'asignar', sync = 1, rev = rev + 1 WHERE a = ?;
 
 borrar:
 DELETE FROM cuenta WHERE id = ?;

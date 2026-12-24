@@ -1,6 +1,6 @@
 # 3. Base de datos
 
-SQLite dentro del teléfono: 19 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y el paso desde la versión 1 en [migracion-1-a-2.sql](../android/app/src/main/resources/migracion-1-a-2.sql).
+SQLite dentro del teléfono: 20 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y los pasos desde versiones anteriores en [resources](../android/app/src/main/resources).
 
 Los diagramas omiten columnas de control. `sync`, `rev` y `error` están en todas las tablas que se copian.
 
@@ -214,6 +214,7 @@ Línea punteada: relación que resuelve la app; un aviso se conserva aunque se d
 | `pase` | Dinero que cambia de lugar o de moneda | Sí |
 | `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Sí |
 | `limite` | Tope mensual por categoría | Sí |
+| `quitado` | Lo que se quitó aquí y falta avisar a la hoja | Va como marca de quitado |
 | `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Sí |
 | `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Sí |
 | `activo`, `operacion` | Qué se tiene invertido y cómo se llegó ahí | Sí |
@@ -240,7 +241,7 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 - **Lo usado se oculta; lo no usado se puede borrar.** La base lo impide si hay movimientos.
 - **Cada movimiento guarda su grupo.** La categoría solo lo sugiere.
 - **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
-- **La cola de subida es la propia fila** (`sync`). No hay otra tabla que pueda quedar desfasada.
+- **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, los pases y los límites que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
 - **Al bajar la hoja se actualiza fila por fila.** Borrar todo y volver a insertarlo rompería los enlaces con los avisos.
 
 ## Lo que la base impide

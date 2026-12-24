@@ -10,7 +10,7 @@ import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 
 /** Crea la base o la trae desde una versión anterior. Android lo corre dentro de una sola transacción. */
 object Esquema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version = 3L
+    override val version = 4L
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         Base.Schema.create(driver)
@@ -31,6 +31,7 @@ object Esquema : SqlSchema<QueryResult.Value<Unit>> {
             quitarEmojis(driver)
             sembrar(driver)
         }
+        if (oldVersion < 4) correr(driver, leer("/migracion-3-a-4.sql"))
         return QueryResult.Unit
     }
 

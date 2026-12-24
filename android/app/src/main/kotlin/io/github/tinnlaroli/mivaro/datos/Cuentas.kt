@@ -28,7 +28,10 @@ class Cuentas(private val base: Base) {
         val id = c.id.ifEmpty { nuevoId() }
         val tipo = c.tipo.name.lowercase()
         if (c.id.isEmpty()) q.insertar(id, nombre, tipo, PESOS, c.color, c.digitos)
-        else q.cambiar(nombre, tipo, c.color, c.digitos, id)
+        else {
+            if (q.nombreDe(id).executeAsOneOrNull() != nombre) q.resubirMovimientos(id)
+            q.cambiar(nombre, tipo, c.color, c.digitos, id)
+        }
         val falta = c.centavos - q.saldoDe(id).executeAsOne()
         if (falta > 0) anotarPase(null, id, falta, "asignar") else if (falta < 0) anotarPase(id, null, -falta, "asignar")
         id
@@ -46,11 +49,16 @@ class Cuentas(private val base: Base) {
     /** Sus movimientos se conservan y su dinero queda sin asignar. */
     fun quitar(id: String) = base.transaction {
         q.soltarMovimientos(id)
+        q.anotarRepartos(id)
         q.borrarRepartos(id)
         q.soltarSalidas(id)
         q.soltarLlegadas(id)
         q.borrar(id)
+        base.respaldoQueries.anotarQuitado(id, "cuenta")
     }
+
+    /** Id de la que tiene ese nombre en la hoja; null si aquí no existe. */
+    internal fun conNombre(nombre: String): String? = q.conNombre(nombre.trim()).executeAsOneOrNull()
 
     /** El id, o null si está vacío o esa cuenta ya no existe. */
     internal fun valida(id: String): String? = id.ifEmpty { null }?.takeIf { q.existe(it).executeAsOne() > 0 }

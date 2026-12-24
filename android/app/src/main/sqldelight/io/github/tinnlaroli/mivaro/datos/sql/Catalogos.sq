@@ -52,5 +52,6 @@ SELECT c.nombre, l.centavos FROM limite l JOIN categoria c ON c.id = l.categoria
 quitarLimite:
 DELETE FROM limite WHERE categoria_id = ? AND moneda = ?;
 
+-- La revisión es el momento: quitarlo y volverlo a poner durante un envío no debe darlo por subido.
 ponerLimite:
-INSERT INTO limite (id, categoria_id, moneda, centavos) VALUES (?, ?, ?, ?);
+INSERT OR REPLACE INTO limite (id, categoria_id, moneda, centavos, sync, rev) VALUES (?, ?, ?, ?, ?, ?);

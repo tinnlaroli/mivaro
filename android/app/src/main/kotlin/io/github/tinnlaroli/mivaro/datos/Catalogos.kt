@@ -24,9 +24,22 @@ class Catalogos(private val base: Base) {
     /** Con 0 se quita el límite. */
     fun ponerLimite(categoria: String, centavos: Long, moneda: String = PESOS) = base.transaction {
         val id = categoria(categoria, ingreso = false)
-        q.quitarLimite(id, moneda)
-        if (centavos > 0) q.ponerLimite(nuevoId(), id, moneda, centavos)
+        val limite = idLimite(sinEmoji(categoria), moneda)
+        if (centavos > 0) {
+            q.ponerLimite(limite, id, moneda, centavos, 1, System.currentTimeMillis())
+            base.respaldoQueries.olvidarQuitado(limite)
+        } else {
+            q.quitarLimite(id, moneda)
+            base.respaldoQueries.anotarQuitado(limite, "limite")
+        }
     }
+
+    /** Un límite que vino de la hoja. */
+    internal fun bajarLimite(categoria: String, centavos: Long, moneda: String) =
+        q.ponerLimite(idLimite(sinEmoji(categoria), moneda), categoria(categoria, ingreso = false, revisar = true), moneda, centavos, 0, 0)
+
+    /** Igual en todos los teléfonos, para que no haya dos límites de lo mismo. */
+    private fun idLimite(categoria: String, moneda: String) = "limite:$moneda:$categoria"
 
     /** Id de la categoría. Si no existe se crea; [revisar] la marca cuando el nombre viene de la hoja. */
     internal fun categoria(escrito: String, ingreso: Boolean, revisar: Boolean = false): String {

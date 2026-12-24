@@ -12,22 +12,27 @@ import java.net.URL
 import java.time.DateTimeException
 import java.time.LocalDate
 
-/** [errores] va por id de movimiento. [movimientos] es todo lo que tiene la hoja. */
-class RespuestaHoja(val hechos: Set<String>, val errores: Map<String, String>, val movimientos: List<Movimiento>)
+/**
+ * [errores] va por id. [movimientos] y [extras] son todo lo que tiene la hoja; [extras] es null si su script
+ * es de antes de que se copiaran las tarjetas.
+ */
+class RespuestaHoja(
+    val hechos: Set<String>, val errores: Map<String, String>, val movimientos: List<Movimiento>, val extras: List<Extra>? = null,
+)
 
 /** La hoja contestó, pero no aceptó el envío. El mensaje se le muestra a la persona. */
 class HojaRechazo(mensaje: String) : Exception(mensaje)
 
-/** Copia de los movimientos fuera del teléfono. */
+/** Copia de los datos fuera del teléfono. */
 fun interface HojaRemota {
     /** Sube los cambios y baja todo. Lanza [IOException] si conviene reintentar. */
-    fun enviar(cambios: List<Movimiento>): RespuestaHoja
+    fun enviar(cambios: List<Movimiento>, extras: List<Extra>): RespuestaHoja
 }
 
 /** Habla con apps-script/Codigo.gs. */
 class HojaAppsScript(private val url: String, private val clave: String) : HojaRemota {
 
-    override fun enviar(cambios: List<Movimiento>): RespuestaHoja = leer(pedir(escribir(clave, cambios)))
+    override fun enviar(cambios: List<Movimiento>, extras: List<Extra>): RespuestaHoja = leer(pedir(escribir(clave, cambios, extras)))
 
     /** Apps Script contesta con una redirección que se lee con GET. */
     private fun pedir(cuerpo: JSONObject): JSONObject {
@@ -63,11 +68,14 @@ class HojaAppsScript(private val url: String, private val clave: String) : HojaR
 
     /** Formato del contrato, en docs/4-arquitectura.md. */
     companion object {
-        fun escribir(clave: String, cambios: List<Movimiento>): JSONObject =
+        fun escribir(clave: String, cambios: List<Movimiento>, extras: List<Extra> = emptyList()): JSONObject =
             JSONObject().put("clave", clave).put("cambios", JSONArray(cambios.map { m ->
                 JSONObject().put("id", m.id).put("borrar", m.sync == Sync.BORRAR).put("fecha", m.fecha.toString())
                     .put("concepto", m.concepto).put("categoria", m.categoria).put("grupo", m.grupo)
                     .put("ingreso", m.ingreso).put("centavos", m.monto.centavos).put("notas", m.notas)
+                    .put("cuenta", m.nombreCuenta.orEmpty())
+            })).put("extras", JSONArray(extras.map { e ->
+                JSONObject().put("id", e.id).put("tipo", e.tipo).put("datos", e.datos ?: JSONObject().put("quitado", true))
             }))
 
         fun leer(r: JSONObject): RespuestaHoja {
@@ -75,11 +83,18 @@ class HojaAppsScript(private val url: String, private val clave: String) : HojaR
             val hechos = r.getJSONArray("hechos")
             val errores = r.getJSONObject("errores")
             val movimientos = r.getJSONArray("movimientos")
+            val extras = r.optJSONArray("extras")
             return RespuestaHoja(
                 (0 until hechos.length()).map(hechos::getString).toSet(),
                 errores.keys().asSequence().associateWith(errores::getString),
                 (0 until movimientos.length()).map { movimiento(movimientos.getJSONObject(it)) },
+                extras?.let { l -> (0 until l.length()).map { extra(l.getJSONObject(it)) } },
             )
+        }
+
+        private fun extra(h: JSONObject): Extra {
+            val datos = h.getJSONObject("datos")
+            return Extra(h.getString("id"), h.getString("tipo"), datos.takeUnless { it.optBoolean("quitado") })
         }
 
         private fun movimiento(h: JSONObject) = Movimiento(
@@ -87,6 +102,7 @@ class HojaAppsScript(private val url: String, private val clave: String) : HojaR
             try { LocalDate.parse(h.getString("fecha")) } catch (e: DateTimeException) { throw JSONException("Fecha inválida") },
             h.getString("concepto"), h.getString("categoria"), h.getBoolean("ingreso"), Dinero(h.getLong("centavos")),
             h.getString("notas"), h.getString("grupo"), Sync.LISTO,
+            nombreCuenta = if (h.has("cuenta")) h.getString("cuenta").trim() else null,
         )
     }
 }

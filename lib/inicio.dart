@@ -138,8 +138,8 @@ class _SeccionInicioState extends State<SeccionInicio> {
     final (icono, texto) = switch (e) {
       Estado(conectado: false) => (Iconos.telefono, 'Guardado en el teléfono'),
       Estado(:final error) when error.isNotEmpty => (Iconos.nubeFalla, error),
-      Estado(porSubir: 1) => (Iconos.nubeSubir, '1 movimiento por subir a la hoja'),
-      Estado(:final porSubir) when porSubir > 0 => (Iconos.nubeSubir, '$porSubir movimientos por subir a la hoja'),
+      Estado(porSubir: 1) => (Iconos.nubeSubir, '1 cambio por subir a la hoja'),
+      Estado(:final porSubir) when porSubir > 0 => (Iconos.nubeSubir, '$porSubir cambios por subir a la hoja'),
       _ => (Iconos.nubeLista, 'Al día con la hoja'),
     };
     final fin = DateTime(hoy.year, hoy.month, hoy.day);

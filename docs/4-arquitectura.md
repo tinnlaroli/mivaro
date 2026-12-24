@@ -116,9 +116,10 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
       "ingreso": false, "centavos": 8500, "notas": "", "cuenta": "Efectivo" }
   ],
   "extras": [
-    { "id": "uuid", "tipo": "pase", "borrar": false,
-      "datos": { "fecha": "2027-01-15", "de": "Banco Azteca", "a": "Efectivo",
-                 "centavos": 100000, "motivo": "retiro", "nota": "" } }
+    { "id": "uuid", "tipo": "pase",
+      "datos": { "fecha": "2027-01-15", "de": "uuid", "a": "uuid", "monedaSale": "MXN", "sale": 100000,
+                 "monedaLlega": "MXN", "llega": 100000, "motivo": "retiro", "nota": "" } },
+    { "id": "uuid", "tipo": "cuenta", "datos": { "quitado": true } }
   ]
 }
 ```
@@ -128,8 +129,10 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
 ```
 
 - El `id` va en la columna I, oculta, y la cuenta en la J. Repetir un envío actualiza la fila.
-- `extras` son catálogos, cuentas, pases, cortes, límites, fijos, metas, activos y operaciones; viven en la pestaña oculta App.
-- La hoja y el contrato usan **nombres** de categoría y cuenta; la app los convierte a `id`. Un nombre desconocido se crea marcado por revisar.
+- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases y límites; después irán catálogos, cortes, fijos, metas, activos y operaciones.
+- Lo que se quita se marca con `quitado` en lugar de borrarse. Si la pestaña App se pierde, el teléfono la vuelve a llenar; no entiende que todo se quitó.
+- Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)".
+- Los movimientos usan **nombres** de categoría y cuenta; la app los convierte a `id`. Una categoría desconocida se crea marcada por revisar; una cuenta desconocida se ignora y el movimiento conserva la que tenía.
 - Las pestañas de cada mes solo reciben la moneda principal, porque sus fórmulas suman todo junto. Lo demás va a una pestaña "Otras monedas".
 - Un error en un movimiento no detiene a los demás.
 - Conflictos: lo que está por subir desde el teléfono gana; en lo demás gana la hoja.

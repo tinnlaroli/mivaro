@@ -119,7 +119,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RF-26 | Subir y bajar cambios de la hoja | A | Hecho | Es opcional; sin internet nada se pierde y reenviar no duplica |
 | RF-27 | Crear el mes nuevo en la hoja | A | Parcial | La pestaña existe **y** Resumen y Grupos ya la suman |
 | RF-28 | Decir si algo no se subió y qué hacer | A | Hecho | El movimiento afectado muestra la causa |
-| RF-50 | Restaurar un respaldo | A | Falta | En un teléfono nuevo quedan los mismos saldos |
+| RF-50 | Restaurar un respaldo | A | Parcial: con la hoja conectada; falta desde un archivo | En un teléfono nuevo quedan los mismos saldos |
 | RF-51 | Llevar libros separados | C | Falta | "Mi dinero" y "El de la casa" no comparten cuentas, categorías ni hoja |
 | RF-52 | Mostrar solo lo que se usa | A | Falta | Metas, inversiones, monedas y detección se activan por separado; apagadas no aparecen |
 

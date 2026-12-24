@@ -119,7 +119,7 @@ class LibroTest {
         val m = libro.movimientos.todos().single()
         assertEquals(nu, m.cuenta)
         libro.movimientos.aplicar(listOf(m), hoja(m.copy(sync = Sync.LISTO, cuenta = "", concepto = "Desde la hoja"), hechos = setOf(id)))
-        assertEquals("la hoja no conoce la tarjeta y no debe borrarla", nu, libro.movimientos.todos().single().cuenta)
+        assertEquals("un script viejo no conoce la tarjeta y no debe borrarla", nu, libro.movimientos.todos().single().cuenta)
         libro.movimientos.guardar(m.copy(cuenta = ""))
         assertEquals(mapOf("Nu" to 100000L), saldos())
     }
@@ -275,7 +275,7 @@ class LibroTest {
 
     @Test fun contratoConLaHoja() {
         val c = HojaAppsScript.escribir("k", listOf(gasto(id = "a").copy(sync = Sync.BORRAR))).getJSONArray("cambios").getJSONObject(0)
-        assertEquals(setOf("id", "borrar", "fecha", "concepto", "categoria", "grupo", "ingreso", "centavos", "notas"), c.keys().asSequence().toSet())
+        assertEquals(setOf("id", "borrar", "fecha", "concepto", "categoria", "grupo", "ingreso", "centavos", "notas", "cuenta"), c.keys().asSequence().toSet())
         assertTrue(c.getBoolean("borrar"))
         val r = HojaAppsScript.leer(JSONObject("""{"ok":true,"hechos":["a"],"errores":{"b":"causa"},"movimientos":[
             {"id":"x","fecha":"2027-01-15","concepto":"Taxi","categoria":"T","ingreso":false,"centavos":8500,"notas":"","grupo":"","cuenta":""}]}"""))
@@ -428,6 +428,188 @@ class LibroTest {
         assertEquals(listOf("h3", Sync.BORRAR), suben[1000L]!!.let { listOf(it.id, it.sync) })
         assertEquals(5, m.todos().size)
         assertEquals("ya estaba todo", 0, m.importar(hoja.take(2) + hoja[4], conectado = true))
+    }
+
+    // ---------- respaldo de tarjetas, pases y límites ----------
+
+    /** Se porta como Codigo.gs: guarda lo que llega y devuelve todo. El JSON va y viene de verdad. */
+    private class HojaFalsa {
+        val movs = LinkedHashMap<String, JSONObject>()
+        val extras = LinkedHashMap<String, JSONObject>()
+
+        private fun filas(p: JSONObject, clave: String) = p.getJSONArray(clave).let { l -> (0 until l.length()).map(l::getJSONObject) }
+
+        fun recibir(p: JSONObject): RespuestaHoja {
+            val hechos = org.json.JSONArray()
+            for (c in filas(p, "cambios")) c.let {
+                if (it.getBoolean("borrar")) movs.remove(it.getString("id")) else movs[it.getString("id")] = it
+                hechos.put(it["id"])
+            }
+            for (e in filas(p, "extras")) e.let { extras[it.getString("id")] = it; hechos.put(it["id"]) }
+            return HojaAppsScript.leer(JSONObject(JSONObject().put("ok", true).put("hechos", hechos).put("errores", JSONObject())
+                .put("movimientos", org.json.JSONArray(movs.values)).put("extras", org.json.JSONArray(extras.values)).toString()))
+        }
+    }
+
+    private fun otroTelefono(): Libro {
+        val d = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })
+        Esquema.create(d)
+        return Libro(d)
+    }
+
+    private fun Libro.sincronizar(h: HojaFalsa): String {
+        repeat(2) {
+            val m = movimientos.porSubir()
+            val e = respaldo.porSubir()
+            val r = aplicar(m, e, h.recibir(HojaAppsScript.escribir("k", m, e)))
+            if (!r.falta) return r.error
+        }
+        return ""
+    }
+
+    private fun Libro.foto() = listOf(
+        cuentas.todas().map { listOf(it.id, it.nombre, it.tipo, it.color, it.digitos, it.centavos) }.toSet(),
+        catalogos.limites(), movimientos.saldo(), movimientos.todos().map { it.id to it.cuenta }.toSet(),
+    )
+
+    @Test fun unTelefonoNuevoRecuperaTodo() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 300000)
+        val oro = tarjeta("Oro", -80000, TipoCuenta.CREDITO)
+        libro.cuentas.pasar(nu, oro, 5000)
+        libro.catalogos.ponerLimite("Comida", 150000)
+        libro.movimientos.guardar(gasto(25000).copy(cuenta = nu))
+        assertTrue(libro.cuantosPorSubir() > 0)
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(0L, libro.cuantosPorSubir())
+        assertEquals("Nu", h.movs.values.single().getString("cuenta"))
+
+        val nuevo = otroTelefono()
+        assertEquals("", nuevo.sincronizar(h))
+        assertEquals(libro.foto(), nuevo.foto())
+        assertEquals(mapOf("Nu" to 270000L, "Oro" to -75000L), saldos())
+        assertEquals("recuperar no deja nada por subir", 0L, nuevo.cuantosPorSubir())
+        nuevo.sincronizar(h)
+        assertEquals("repetir no cambia nada", libro.foto(), nuevo.foto())
+    }
+
+    @Test fun losCambiosPasanDeUnTelefonoAOtro() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 300000)
+        val otra = tarjeta("Otra", 1000)
+        libro.cuentas.pasar(nu, otra, 20000)
+        val gasto = libro.movimientos.guardar(gasto(25000).copy(cuenta = nu))
+        libro.catalogos.ponerLimite("Comida", 100)
+        libro.sincronizar(h)
+        val b = otroTelefono().also { it.sincronizar(h) }
+
+        b.cuentas.guardar(b.cuentas.todas().first { it.id == otra }.copy(nombre = "Ahorro", centavos = 50000))
+        b.cuentas.quitar(nu)
+        b.catalogos.ponerLimite("Comida", 0)
+        b.sincronizar(h)
+        libro.sincronizar(h)
+        assertEquals(b.foto(), libro.foto())
+        assertEquals(mapOf("Ahorro" to 50000L), saldos())
+        assertEquals("", libro.movimientos.todos().single { it.id == gasto }.cuenta)
+        assertEquals("", h.movs.getValue(gasto).getString("cuenta"))
+        assertTrue(libro.catalogos.limites().isEmpty())
+        // Volver a poner un límite que se había quitado.
+        libro.catalogos.ponerLimite("Comida", 200)
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        assertEquals(mapOf("Comida" to 200L), b.catalogos.limites())
+        assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+
+    @Test fun siLaPestanaAppSePierdeElTelefonoLaVuelveALlenar() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 300000)
+        libro.movimientos.guardar(gasto(100).copy(cuenta = nu))
+        libro.catalogos.ponerLimite("Comida", 100)
+        libro.sincronizar(h)
+        val antes = libro.foto()
+        val extras = h.extras.size
+        h.extras.clear()
+        libro.sincronizar(h)
+        assertEquals(antes, libro.foto())
+        assertEquals(extras, h.extras.size)
+        assertEquals(0L, libro.cuantosPorSubir())
+    }
+
+    @Test fun conUnScriptViejoNoSePierdeNadaYSeAvisa() {
+        tarjeta("Nu", 300000)
+        val antes = libro.foto()
+        val e = libro.respaldo.porSubir()
+        val r = libro.aplicar(emptyList(), e, RespuestaHoja(e.map { it.id }.toSet(), emptyMap(), emptyList(), null))
+        assertTrue(r.error.contains("script"))
+        assertEquals(antes, libro.foto())
+        assertEquals(e.size, libro.respaldo.porSubir().size)
+    }
+
+    @Test fun loQueCambiaDuranteElEnvioSeVuelveASubir() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 1000)
+        libro.catalogos.ponerLimite("Comida", 100)
+        val gasto = libro.movimientos.guardar(gasto(100).copy(cuenta = nu))
+        val e = libro.respaldo.porSubir()
+        val m = libro.movimientos.porSubir()
+        val r = h.recibir(HojaAppsScript.escribir("k", m, e))
+        libro.cuentas.guardar(libro.cuentas.todas().single().copy(nombre = "Nu nueva"))
+        Thread.sleep(2)
+        libro.catalogos.ponerLimite("Comida", 200)
+        libro.aplicar(m, e, r)
+        assertEquals("el gasto también, con el nombre nuevo", listOf(gasto to "Nu nueva"), libro.movimientos.porSubir().map { it.id to it.nombreCuenta })
+        assertEquals("Nu nueva", libro.cuentas.todas().single().nombre)
+        assertEquals(setOf(nu, "limite:MXN:Comida"), libro.respaldo.porSubir().map { it.id }.toSet())
+    }
+
+    @Test fun dosTarjetasConElMismoNombreSeConservan() {
+        val h = HojaFalsa()
+        val aqui = tarjeta("Nu", 1000)
+        libro.sincronizar(h)
+        val b = otroTelefono()
+        val suya = b.cuentas.guardar(Cuenta(nombre = "nu", tipo = TipoCuenta.AHORRO, centavos = 500))
+        val m = b.movimientos.guardar(gasto(100).copy(cuenta = suya))
+        b.sincronizar(h)
+        assertEquals(mapOf(aqui to "Nu", suya to "nu (2)"), b.cuentas.todas().associate { it.id to it.nombre })
+        assertEquals(suya, b.movimientos.todos().single { it.id == m }.cuenta)
+        assertEquals("nu (2)", h.movs.getValue(m).getString("cuenta"))
+        libro.sincronizar(h)
+        assertEquals(b.foto(), libro.foto())
+    }
+
+    @Test fun filasDanadasOEscritasAManoNoRompenNada() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 1000)
+        val m = libro.movimientos.guardar(gasto(100).copy(cuenta = nu))
+        libro.sincronizar(h)
+        val antes = libro.foto()
+        fun fila(id: String, tipo: String, datos: String) { h.extras[id] = JSONObject().put("id", id).put("tipo", tipo).put("datos", JSONObject(datos)) }
+        fila("x", "cuenta", "{}")
+        fila("y", "pase", """{"fecha":"2027-01-01","de":"nadie","a":"","monedaSale":"MXN","sale":5,"monedaLlega":"MXN","llega":5,"motivo":"asignar"}""")
+        fila("z", "limite", """{"categoria":"Comida","moneda":"MXN","centavos":-1}""")
+        fila("w", "algo del futuro", "{}")
+        h.movs.getValue(m).put("cuenta", "Nuu")
+        assertTrue(libro.sincronizar(h).contains("3 datos"))
+        assertEquals(antes, libro.foto())
+        // Quitar el nombre en la hoja sí deja el gasto sin tarjeta.
+        h.movs.getValue(m).put("cuenta", "")
+        libro.sincronizar(h)
+        assertEquals("", libro.movimientos.todos().single().cuenta)
+    }
+
+    @Test fun laVersion4SubeLoQueSoloEstabaEnElTelefono() {
+        val nu = tarjeta("Nu", 1000)
+        val con = libro.movimientos.guardar(gasto(100).copy(cuenta = nu))
+        libro.movimientos.guardar(gasto(200))
+        libro.catalogos.ponerLimite("Comida", 100)
+        val antes = libro.foto()
+        listOf("DROP TABLE quitado", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
+        Esquema.migrate(db, 3, Esquema.version)
+        assertEquals(antes, libro.foto())
+        assertEquals(listOf(con), libro.movimientos.porSubir().map { it.id })
+        assertEquals(setOf("cuenta", "pase", "limite"), libro.respaldo.porSubir().map { it.tipo }.toSet())
+        assertEquals("limite:MXN:Comida", texto("SELECT id FROM limite"))
     }
 
     // ---------- límites y deshacer ----------
