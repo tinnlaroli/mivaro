@@ -136,7 +136,7 @@ class _SeccionMesState extends State<SeccionMes> {
             child: Column(children: [
               if (dia case final d?)
                 for (final m in r.movimientos.where((m) => !m.ingreso && int.parse(m.fecha.substring(8, 10)) == d + 1))
-                  FilaMov(e, m, alTocar: (c) => widget.app.anotar(mov: m, desde: c)),
+                  FilaMov(widget.app, e, m, key: ValueKey(m.id)),
             ]),
           ),
         ],

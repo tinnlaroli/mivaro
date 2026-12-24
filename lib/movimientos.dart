@@ -193,7 +193,7 @@ class _SeccionMovimientosState extends State<SeccionMovimientos> {
                         entra: entran.contains(f.id),
                         sale: !siguen.contains(f.id),
                         alSalir: () => setState(() => visibles = [for (final m in visibles) if (m.id != f.id) m]),
-                        child: FilaMov(e, f, alTocar: (c) => widget.app.anotar(mov: f, desde: c)),
+                        child: FilaMov(widget.app, e, f),
                       );
                     }
                     return Padding(

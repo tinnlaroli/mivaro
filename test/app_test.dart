@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mivaro/animar.dart';
+import 'package:mivaro/avisos.dart';
 import 'package:mivaro/carga.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/iconos.dart';
@@ -14,6 +15,7 @@ import 'package:mivaro/menu.dart';
 import 'package:mivaro/graficas.dart';
 import 'package:mivaro/piezas.dart';
 import 'package:mivaro/resumen.dart';
+import 'package:mivaro/tema.dart';
 import 'package:mivaro/vista.dart';
 
 void main() {
@@ -476,6 +478,137 @@ void main() {
     expect(caja().height, lessThanOrEqualTo(suelta + 1));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('caja')), findsNothing);
+  });
+
+  group('deslizar', () {
+    Future<Finder> fila(WidgetTester t) async {
+      t.view
+        ..physicalSize = const Size(400, 860)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const App());
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byType(Menu), matching: find.text('Movimientos')));
+      await t.pumpAndSettle();
+      return find.text('Pollo').hitTestable();
+    }
+
+    int cuantas(String metodo) => llamadas.where((c) => c.method == metodo).length;
+
+    testWidgets('a la derecha elimina, pero antes pregunta', (t) async {
+      final f = await fila(t), x = t.getTopLeft(f).dx;
+      await t.drag(f, const Offset(70, 0));
+      await t.pumpAndSettle();
+      expect(find.text('Conservar'), findsNothing, reason: 'un jalón corto regresa');
+      expect(t.getTopLeft(f).dx, x);
+
+      await t.drag(f, const Offset(220, 0));
+      await t.pumpAndSettle();
+      expect(find.text('¿Eliminar Pollo?'), findsOneWidget);
+      await t.tap(find.text('Conservar'));
+      await t.pumpAndSettle();
+      expect(cuantas('borrar'), 0);
+      expect(t.getTopLeft(f).dx, x);
+
+      await t.drag(f, const Offset(220, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+      await t.pumpAndSettle();
+      expect(llamadas.singleWhere((c) => c.method == 'borrar').arguments, 'a');
+      expect(t.getTopLeft(find.text('Pollo').hitTestable()).dx, x, reason: 'si sigue en los datos, regresa');
+      await t.tap(find.text('Deshacer'));
+      await t.pumpAndSettle();
+      expect(cuantas('guardar'), 1);
+    });
+
+    testWidgets('a la izquierda edita, y eliminar desde ahí también pregunta', (t) async {
+      final f = await fila(t);
+      await t.drag(f, const Offset(-220, 0));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('guardar')).hitTestable(), findsOneWidget);
+      await t.tap(find.byTooltip('Eliminar'));
+      await t.pumpAndSettle();
+      expect(cuantas('borrar'), 0);
+      await t.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+      await t.pumpAndSettle();
+      expect(cuantas('borrar'), 1);
+      expect(find.byKey(const Key('guardar')), findsNothing);
+      expect(find.text('Se eliminó Pollo'), findsOneWidget);
+    });
+
+    testWidgets('un aviso del banco se registra a la derecha', (t) async {
+      t.view
+        ..physicalSize = const Size(400, 860)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const App());
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Registrar'), 100, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.pumpAndSettle();
+      await t.drag(find.text('DIDI'), const Offset(230, 0));
+      await t.pumpAndSettle();
+      expect(cuantas('aprobar'), 1);
+    });
+
+    testWidgets('con TalkBack están las mismas acciones', (t) async {
+      final s = t.ensureSemantics();
+      await fila(t);
+      final n = t.getSemantics(find.byType(FilaMov).hitTestable());
+      expect(n.getSemanticsData().customSemanticsActionIds, hasLength(2));
+      s.dispose();
+    });
+  });
+
+  testWidgets('el aviso se va solo, y uno nuevo reemplaza al anterior', (t) async {
+    late BuildContext c;
+    await t.pumpWidget(MaterialApp(theme: ThemeData(extensions: const [Tonos.claro]), home: Builder(builder: (x) { c = x; return const SizedBox(); })));
+    avisar(c, const Hecho('Uno'));
+    await t.pumpAndSettle();
+    expect(find.text('Uno'), findsOneWidget);
+    avisar(c, const Hecho('Dos'));
+    await t.pumpAndSettle();
+    expect([find.text('Uno').evaluate().length, find.text('Dos').evaluate().length], [0, 1]);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(find.text('Dos'), findsNothing);
+    avisar(c, const Hecho('Tres'));
+    await t.pumpAndSettle();
+    await t.drag(find.text('Tres'), const Offset(0, -60));
+    await t.pumpAndSettle();
+    expect(find.text('Tres'), findsNothing);
+  });
+
+  testWidgets('una tarjeta y una categoría abren en círculo desde donde se tocó', (t) async {
+    t.view
+      ..physicalSize = const Size(400, 860)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.pumpAndSettle();
+    Rect circulo() => t.widget<ClipOval>(find.byKey(const ValueKey('circulo'))).clipper!.getClip(Size.zero);
+    Future<void> revisar(Finder f, Offset centro) async {
+      await t.tap(f);
+      await t.pump();
+      await t.pump();
+      expect((circulo().center - centro).distance, lessThan(1));
+      expect(circulo().width, 42);
+      await t.pumpAndSettle();
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('circulo')), findsNothing);
+    }
+
+    final comida = find.descendant(of: find.byType(FilaGasto).first, matching: find.byType(IconoCirculo));
+    await t.scrollUntilVisible(comida, 100, scrollable: find.byType(Scrollable).hitTestable().first);
+    await Scrollable.ensureVisible(t.element(comida), alignment: .5);
+    await t.pumpAndSettle();
+    await revisar(comida, t.getCenter(comida));
+    await t.tap(find.text('Tarjetas'));
+    await t.pumpAndSettle();
+    final nu = find.bySemanticsLabel(RegExp('^Nu, débito'));
+    await revisar(nu, t.getCenter(nu));
+    final mas = find.byTooltip('Agregar tarjeta');
+    await revisar(mas, t.getCenter(mas));
   });
 
   testWidgets('las listas abren y cierran espacio, y deshacer a medias no rompe nada', (t) async {

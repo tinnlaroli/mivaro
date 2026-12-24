@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mivaro/avisos.dart';
+
 import 'inventados.dart';
 
 void main() {
@@ -51,9 +53,21 @@ void main() {
     datos.agregar(125000, 'Salud');
     await t.tap(find.byKey(const Key('guardar')));
     await grabar(1100);
-    ScaffoldMessenger.of(t.element(find.text('Mes'))).hideCurrentSnackBar();
+    quitarAviso();
     await t.tap(find.text('Movimientos'));
     await grabar(700);
+    final jalon = await t.startGesture(t.getCenter(find.text('Taxi').hitTestable().first));
+    for (var i = 0; i < 9; i++) {
+      await jalon.moveBy(const Offset(20, 0));
+      await grabar(40);
+    }
+    await grabar(320);
+    await jalon.up();
+    await grabar(900);
+    datos.quitar('0Taxi');
+    await t.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+    await grabar(2000);
+    quitarAviso();
     await t.tap(find.text('Tarjetas'));
     await grabar(900);
     final dedo = await t.startGesture(t.getCenter(find.bySemanticsLabel(RegExp('^Nómina'))));

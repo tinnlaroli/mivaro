@@ -173,11 +173,18 @@ Icono en un círculo de 50dp con su nombre debajo, sin caja (`Opcion`). Sirve pa
 Botón de 52dp cuyo texto dice qué hará y con cuánto: "Guardar egreso de $45". Fichas de 48dp. Apagado: 38% de opacidad y la razón cerca.
 
 ### Aviso con Deshacer
-`SnackBar` de 6 segundos después de guardar, borrar o decidir. Con TalkBack se queda hasta cerrarlo.
+Cae desde arriba como una moneda girando y se abre en una píldora (`avisar`). El color de la moneda dice qué pasó: verde, listo, con palomita que se traza; terracota, eliminado; mostaza, una nota; rojo, falló. Dura 4 segundos, o 6 si se puede deshacer; se quita hacia arriba. Hay uno a la vez y con TalkBack se queda hasta cerrarlo.
+
+### Confirmación
+Solo para eliminar (`confirmar`): moneda terracota, qué se elimina con su monto y fecha, y Conservar o Eliminar. Después sigue habiendo Deshacer.
+
+### Renglón que se desliza
+`Deslizable`. A la derecha elimina y a la izquierda edita; en un aviso por aprobar, a la derecha registra. Detrás crece un círculo desde el icono: cuando llena el fondo, ya se puede soltar. TalkBack ofrece las mismas acciones en su menú, y ninguna existe solo como gesto.
 
 ### Motion
 Un solo momento con carácter: **al registrar, el talón se corta** y el vale entra a la lista mientras el saldo cuenta hasta su nuevo valor (320 ms, `Curves.easeOutCubic`). Al llegar, una vibración corta.
-- **Las pantallas crecen desde lo que se tocó** (botón, renglón o cuadro del mosaico) y vuelven ahí: 460 ms al abrir, 320 al cerrar. El gesto de volver las encoge con el dedo.
+- **Categorías, grupos y tarjetas se abren en círculo** desde su icono, como Anotar desde su moneda, y se cierran ahí: 500 ms al abrir, 420 al cerrar.
+- **Un movimiento crece desde su renglón** y vuelve a él: 460 ms al abrir, 320 al cerrar. El gesto de volver encoge cualquiera con el dedo.
 - **Secciones:** la nueva entra del lado de su pestaña, 300 ms.
 - **Listas:** lo nuevo abre su espacio y lo borrado lo cierra. Si cambian más de 4 renglones, se cambia sin animar.
 - **Cifras:** cuentan hasta su nuevo valor, 520 ms.
@@ -193,7 +200,7 @@ Un solo momento con carácter: **al registrar, el talón se corta** y el vale en
 - **Do** usar solo Phosphor Fill para iconos, desde `lib/iconos.dart`. El de cada categoría se guarda aparte de su nombre.
 - **Do** dar 48dp o más a todo lo que se toca.
 - **Do** describir cada monto para TalkBack: "egreso de 45 pesos".
-- **Do** preferir Deshacer a preguntar "¿estás seguro?".
+- **Do** preguntar solo antes de eliminar, y dejar Deshacer en todo lo que se pueda.
 
 ### Don't:
 - **Don't** usar emojis: ni en pantallas, ni en notificaciones, ni en capturas. La hoja puede tener los suyos.

@@ -21,6 +21,12 @@ class Inventados {
     estado['saldo'] = (estado['saldo'] as int) - centavos;
   }
 
+  void quitar(String id) {
+    final l = estado['movimientos'] as List, m = l.firstWhere((m) => (m as Map)['id'] == id) as Map;
+    l.remove(m);
+    estado['saldo'] = (estado['saldo'] as int) + (m['centavos'] as int) * (m['ingreso'] == 1 ? -1 : 1);
+  }
+
   void agregar(int centavos, String categoria) => _poner(centavos, categoria, categoria);
 
   void aprobar() {

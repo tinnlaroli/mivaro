@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'carga.dart';
 import 'datos.dart';
 import 'graficas.dart';
@@ -122,7 +123,7 @@ class _SeccionInicioState extends State<SeccionInicio> {
                 Seccion('Lo último', accion: 'Ver todo', alTocar: () => app.ir(1)),
                 ListaViva(children: [
                   for (final m in e.movimientos.take(5))
-                    FilaMov(e, m, key: ValueKey(m.id), conFecha: true, alTocar: (c) => app.anotar(mov: m, desde: c)),
+                    FilaMov(app, e, m, key: ValueKey(m.id), conFecha: true),
                 ]),
               ],
               SizedBox(height: 84 + MediaQuery.paddingOf(context).bottom),

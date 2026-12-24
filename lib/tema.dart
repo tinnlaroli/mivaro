@@ -58,6 +58,9 @@ const coloresTarjeta = {
   'mostaza': Color(0xFF75590C),
   'grafito': Color(0xFF353E3A),
 };
+/// Con qué se lee encima de [c].
+Color sobreDe(Color c) => c.computeLuminance() > .28 ? const Color(0xFF1E2421) : Colors.white;
+
 Color colorTarjeta(String nombre) => coloresTarjeta[nombre] ?? coloresTarjeta['azul']!;
 
 /// Las letras son variables: el grosor se pide con el eje `wght`, no solo con fontWeight.
@@ -156,10 +159,6 @@ ThemeData tema(Brightness b) {
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.surfaceContainerLow, showDragHandle: true),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    ),
     dividerTheme: DividerThemeData(color: c.outlineVariant, space: 1, thickness: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

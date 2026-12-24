@@ -105,8 +105,7 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
                 de: mes,
                 child: ListaViva(children: [
                   for (final m in este.movimientos)
-                    FilaMov(e, m,
-                        key: ValueKey(m.id), conFecha: true, conCategoria: widget.esGrupo, alTocar: (c) => widget.app.anotar(mov: m, desde: c)),
+                    FilaMov(widget.app, e, m, key: ValueKey(m.id), conFecha: true, conCategoria: widget.esGrupo),
                 ]),
               ),
             ]),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
@@ -35,9 +36,10 @@ class _SeccionTarjetasState extends State<SeccionTarjetas> {
   Estado get e => widget.e;
   Cuenta get frente => e.cuentas.firstWhere((c) => c.id == _frente, orElse: () => e.cuentas.first);
 
-  void abrir(BuildContext desde, [Cuenta? c]) => abrirDesde<Hecho>(
+  void abrir(BuildContext desde, [Cuenta? c]) => abrirEnCirculo<Hecho>(
         context, desde, FormaTarjeta(cuenta: c),
         color: c == null ? null : colorTarjeta(c.color),
+        icono: c == null ? Iconos.agregar : tiposCuenta[c.tipo]?.$2,
       ).then((h) async {
         if (h == null) return;
         if (c == null) _frente = null; // la nueva llega al frente
@@ -151,7 +153,7 @@ class _SeccionTarjetasState extends State<SeccionTarjetas> {
             ),
           ListaViva(children: [
             for (final m in suyos)
-              FilaMov(e, m, key: ValueKey(m.id), conFecha: true, conCuenta: false, alTocar: (x) => app.anotar(mov: m, desde: x)),
+              FilaMov(app, e, m, key: ValueKey(m.id), conFecha: true, conCuenta: false),
           ]),
         ]),
       ),
@@ -559,31 +561,24 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
     } on PlatformException catch (x) {
       if (!mounted) return;
       setState(() => guardando = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(x.message ?? 'No se pudo guardar')));
+      avisar(context, Hecho(x.message ?? 'No se pudo guardar', null, Tono.falla));
     }
   }
 
   /// Aquí sí se pregunta: quitarla cambia cómo está repartido el dinero y no se puede deshacer.
   Future<void> quitar() async {
-    final si = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('¿Quitar ${antes!.nombre}?'),
-        content: const Text('Sus movimientos se conservan y tu total no cambia. Su dinero queda sin repartir.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Conservar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Quitar tarjeta')),
-        ],
-      ),
+    final si = await confirmar(
+      context,
+      titulo: '¿Quitar ${antes!.nombre}?',
+      detalle: 'Sus movimientos se conservan y tu total no cambia. Su dinero queda sin repartir.',
+      accion: 'Quitar tarjeta',
     );
-    if (si != true) return;
+    if (!si) return;
     try {
       await Nativo.quitarCuenta(antes!.id);
-      if (mounted) Navigator.pop(context, Hecho('Se quitó ${antes!.nombre}'));
+      if (mounted) Navigator.pop(context, Hecho('Se quitó ${antes!.nombre}', null, Tono.borrado));
     } on PlatformException catch (x) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(x.message ?? 'No se pudo quitar')));
+      if (mounted) avisar(context, Hecho(x.message ?? 'No se pudo quitar', null, Tono.falla));
     }
   }
 

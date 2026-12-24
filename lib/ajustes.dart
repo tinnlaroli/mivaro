@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
@@ -236,7 +237,7 @@ class _PantallaDeteccionState extends State<PantallaDeteccion> {
                 child: OutlinedButton(
                   onPressed: () => app.hacer(
                     () => Nativo.hacer('probar'),
-                    const Hecho('Baja la barra de notificaciones. Es de prueba: tócale Ignorar.'),
+                    const Hecho('Baja la barra de notificaciones. Es de prueba: tócale Ignorar.', null, Tono.nota),
                   ),
                   child: const Text('Enviar aviso de prueba'),
                 ),
@@ -287,12 +288,12 @@ class _PantallaHojaState extends State<PantallaHoja> {
                 ]),
                 const SizedBox(height: 18),
                 FilledButton(
-                  onPressed: () => app.hacer(() => Nativo.hacer('sincronizar'), const Hecho('Sincronizando')),
+                  onPressed: () => app.hacer(() => Nativo.hacer('sincronizar'), const Hecho('Sincronizando', null, Tono.nota)),
                   child: const Text('Sincronizar ahora'),
                 ),
                 const SizedBox(height: 4),
                 TextButton(
-                  onPressed: () => app.hacer(() => Nativo.hacer('desconectar'), const Hecho('Desconectada. Tus datos siguen en el teléfono.')),
+                  onPressed: () => app.hacer(() => Nativo.hacer('desconectar'), const Hecho('Desconectada. Tus datos siguen en el teléfono.', null, Tono.nota)),
                   child: const Text('Desconectar'),
                 ),
               ] else ...[

@@ -4,22 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'datos.dart';
+import 'deslizar.dart';
 import 'graficas.dart';
 import 'iconos.dart';
+import 'main.dart';
 import 'menu.dart';
 import 'tema.dart';
 import 'vista.dart';
 
 /// Margen de todas las pantallas.
 const margen = 18.0;
-
-/// Algo que se hizo y que quizá se pueda deshacer.
-class Hecho {
-  final String texto;
-  final Future<void> Function()? deshacer;
-  const Hecho(this.texto, [this.deshacer]);
-}
 
 /// Encabezado de sección, con una acción opcional a la derecha.
 class Seccion extends StatelessWidget {
@@ -63,6 +59,7 @@ class Opcion extends StatelessWidget {
 
   /// Color del icono, y lo que se lee encima cuando se llena.
   final Color? color, sobre;
+  /// Recibe el círculo, para abrir la siguiente pantalla desde él.
   final void Function(BuildContext) alTocar;
   const Opcion(this.icono, this.nombre, {super.key, this.elegida = false, this.color, this.sobre, required this.alTocar});
 
@@ -70,12 +67,13 @@ class Opcion extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context), escala = MediaQuery.textScalerOf(context).scale(1);
     final c = color ?? t.colorScheme.primary, s = sobre ?? t.colorScheme.onPrimary;
+    late BuildContext circulo;
     return Semantics(
       selected: elegida,
       button: true,
       child: InkResponse(
         radius: 44,
-        onTap: () => alTocar(context),
+        onTap: () => alTocar(circulo),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           AnimatedScale(
             scale: elegida ? 1.1 : 1,
@@ -86,7 +84,10 @@ class Opcion extends StatelessWidget {
               width: 50,
               height: 50,
               decoration: BoxDecoration(color: elegida ? c : c.withValues(alpha: .13), shape: BoxShape.circle),
-              child: Icon(icono, size: 25, color: elegida ? s : c),
+              child: Builder(builder: (context) {
+                circulo = context;
+                return Center(child: Icon(icono, size: 25, color: elegida ? s : c));
+              }),
             ),
           ),
           const SizedBox(height: 5),
@@ -108,12 +109,11 @@ class Opcion extends StatelessWidget {
   }
 }
 
+/// Un movimiento. Tocarlo o llevarlo a la izquierda lo edita; a la derecha lo elimina.
 class FilaMov extends StatelessWidget {
+  final PrincipalState app;
   final Estado e;
   final Mov m;
-
-  /// Recibe el renglón, para abrir la siguiente pantalla desde él.
-  final ValueChanged<BuildContext> alTocar;
 
   /// Con la fecha en vez de solo la categoría, para listas que no van separadas por día.
   final bool conFecha;
@@ -123,8 +123,8 @@ class FilaMov extends StatelessWidget {
 
   /// Falso cuando la pantalla ya es de una sola tarjeta.
   final bool conCuenta;
-  const FilaMov(this.e, this.m,
-      {super.key, required this.alTocar, this.conFecha = false, this.conCategoria = true, this.conCuenta = true});
+  const FilaMov(this.app, this.e, this.m,
+      {super.key, this.conFecha = false, this.conCategoria = true, this.conCuenta = true});
 
   @override
   Widget build(BuildContext context) {
@@ -134,8 +134,16 @@ class FilaMov extends StatelessWidget {
         ? 'No se subió: ${m.error}'
         : [if (conCategoria) m.categoria, if (conFecha) conCategoria ? diaBonito(m.fecha).toLowerCase() : diaBonito(m.fecha), if (conCuenta) ?e.cuentas.where((c) => c.id == m.cuenta).firstOrNull?.nombre, if (m.porSubir && e.conectado) 'por subir'].where((s) => s.isNotEmpty).join(', ');
     final titulo = m.concepto.isNotEmpty ? m.concepto : 'Sin concepto';
+    void editar() => app.anotar(mov: m, desde: context);
     return MergeSemantics(
-      child: ListTile(
+      child: Deslizable(
+        derecha: Gesto(
+          Iconos.borrar, 'Eliminar', tonos.gastoTexto,
+          confirma: () => confirmarBorrar(context, m, conHoja: e.conectado),
+          hacer: (_) => app.borrar(m),
+        ),
+        izquierda: Gesto(Iconos.editar, 'Editar', tonos.ahorro, hacer: (_) async => editar()),
+        child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: margen),
         minTileHeight: 64,
         leading: IconoCirculo(Iconos.de(e.iconos[m.categoria]), color: color),
@@ -146,7 +154,8 @@ class FilaMov extends StatelessWidget {
           semanticsLabel: '${m.ingreso ? 'ingreso de' : 'egreso de'} ${dinero(m.centavos)}',
           style: t.textTheme.titleMedium!.monto.copyWith(color: color),
         ),
-        onTap: () => alTocar(context),
+        onTap: editar,
+        ),
       ),
     );
   }
@@ -158,6 +167,8 @@ class FilaGasto extends StatelessWidget {
   final IconData icono;
   final int gastado, mayor;
   final int? limite;
+
+  /// Recibe el icono, para abrir la siguiente pantalla desde él.
   final ValueChanged<BuildContext> alTocar;
   const FilaGasto({
     super.key, required this.nombre, required this.icono, required this.gastado, required this.mayor, this.limite, required this.alTocar,
@@ -167,12 +178,16 @@ class FilaGasto extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context), tonos = Tonos.de(context), l = limite;
     final pasado = l != null && gastado > l;
+    late BuildContext circulo;
     return InkWell(
-      onTap: () => alTocar(context),
+      onTap: () => alTocar(circulo),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: margen, vertical: 10),
         child: Row(children: [
-          IconoCirculo(icono, color: tonos.gastoTexto),
+          Builder(builder: (context) {
+            circulo = context;
+            return IconoCirculo(icono, color: tonos.gastoTexto);
+          }),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -229,6 +244,7 @@ class Vacio extends StatelessWidget {
 }
 
 /// Movimiento que espera respuesta: talón de color, línea punteada y borde perforado. Al registrarlo se corta.
+/// Llevarlo a la derecha lo registra y a la izquierda lo edita.
 class Vale extends StatefulWidget {
   final Estado e;
   final Detectado d;
@@ -265,7 +281,7 @@ class _ValeState extends State<Vale> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final t = Theme.of(context), tonos = Tonos.de(context), d = widget.d;
     final color = d.ingreso ? t.colorScheme.primary : tonos.gasto;
-    final enTalon = color.computeLuminance() > .28 ? const Color(0xFF1E2421) : Colors.white;
+    final enTalon = sobreDe(color);
     final cuerpo = Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 18, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -300,7 +316,10 @@ class _ValeState extends State<Vale> with SingleTickerProviderStateMixin {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(margen, 0, margen, 12),
-      child: AnimatedBuilder(
+      child: Deslizable(
+        derecha: widget.alRegistrar == null ? null : Gesto(Iconos.listo, 'Registrar', t.colorScheme.primary, hacer: (_) => registrar()),
+        izquierda: Gesto(Iconos.editar, 'Editar', tonos.ahorro, hacer: (_) async => widget.alEditar(context)),
+        child: AnimatedBuilder(
         animation: corte,
         builder: (context, _) {
           final u = Curves.easeInOutCubic.transform(corte.value);
@@ -332,6 +351,7 @@ class _ValeState extends State<Vale> with SingleTickerProviderStateMixin {
             ]),
           );
         },
+      ),
       ),
     );
   }

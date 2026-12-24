@@ -32,7 +32,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 |---|---|---|---|---|
 | RF-01 | Anotar un gasto con monto y categoría | A | Hecho | Se guarda sin llenar nada más; fecha de hoy y grupo sugerido |
 | RF-02 | Anotar dinero que entra | A | Hecho | El saldo de la cuenta sube |
-| RF-03 | Editar y borrar un movimiento | A | Hecho | El cambio llega a la copia; borrar se puede deshacer |
+| RF-03 | Editar y borrar un movimiento | A | Hecho | El cambio llega a la copia; eliminar pide confirmación y se puede deshacer |
 | RF-04 | Abrir el formulario desde el panel rápido | B | Hecho | Un toque lleva al teclado del monto |
 | RF-05 | Registrar solo mi parte de un gasto compartido | B | Falta | De un pago de $300 entre 3, el gasto queda en $100 y la nota guarda el total |
 

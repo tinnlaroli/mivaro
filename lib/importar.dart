@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'piezas.dart';
@@ -14,7 +15,7 @@ Future<Hecho?> importarArchivo(BuildContext context, {bool yaElegido = false}) a
     if (!context.mounted) return null;
     return await showModalBottomSheet<Hecho>(context: context, isScrollControlled: true, builder: (_) => const _Hoja());
   } on PlatformException catch (x) {
-    return Hecho(x.message ?? 'No pude leer el archivo');
+    return Hecho(x.message ?? 'No pude leer el archivo', null, Tono.falla);
   }
 }
 
@@ -44,11 +45,11 @@ class _HojaState extends State<_Hoja> {
     try {
       final x = await Nativo.leerArchivo();
       if (x.nuevos == 0) {
-        return cerrar(Hecho(x.total == 0 ? 'Ese archivo todavía no tiene movimientos' : 'Ya tenías los ${x.total} movimientos de ese archivo'));
+        return cerrar(Hecho(x.total == 0 ? 'Ese archivo todavía no tiene movimientos' : 'Ya tenías los ${x.total} movimientos de ese archivo', null, Tono.nota));
       }
       if (mounted) setState(() => a = x);
     } on PlatformException catch (x) {
-      cerrar(Hecho(x.message ?? 'No pude leer el archivo'));
+      cerrar(Hecho(x.message ?? 'No pude leer el archivo', null, Tono.falla));
     }
   }
 
@@ -58,7 +59,7 @@ class _HojaState extends State<_Hoja> {
       final n = await Nativo.importar();
       cerrar(Hecho(n == 1 ? 'Se agregó 1 movimiento' : 'Se agregaron $n movimientos'));
     } on PlatformException catch (x) {
-      cerrar(Hecho(x.message ?? 'No pude guardar los movimientos'));
+      cerrar(Hecho(x.message ?? 'No pude guardar los movimientos', null, Tono.falla));
     }
   }
 

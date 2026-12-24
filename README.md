@@ -16,7 +16,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 
 **Español** · [English](README.en.md)
 
-<img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto y ver en qué se fue el mes" width="24%">
+<img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto, eliminar otro deslizándolo y ver en qué se fue el mes" width="24%">
 <img src="docs/capturas/tarjetas.png" alt="Tarjetas: una cartera con débito, crédito, ahorro y efectivo" width="24%">
 <img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="24%">
 <img src="docs/capturas/mes-oscuro.png" alt="Mes en modo oscuro: ingresos, egresos y un mosaico por categoría" width="24%">
@@ -48,7 +48,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
 - **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
 - **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
-- **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que borres o ignores.
+- **Se maneja con el dedo.** Desliza un movimiento para eliminarlo o editarlo, y un aviso del banco para registrarlo.
+- **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que elimines o ignores.
 - **Se adapta a ti.** Modo claro u oscuro, montos ocultos y letra grande.
 - **Funciona sin internet.** Todo queda primero en tu teléfono.
 - **Se actualiza desde la app.** Avisa cuando hay una versión nueva; tú decides cuándo instalarla.

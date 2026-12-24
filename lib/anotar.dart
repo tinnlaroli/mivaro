@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'avisos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'piezas.dart';
@@ -98,9 +99,7 @@ class _AnotarState extends State<Anotar> {
     });
   }
 
-  void decir(String s) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(s)));
+  void decir(String s) => avisar(context, Hecho(s, null, Tono.falla));
 
   Future<void> guardar(int centavos, String c) async {
     setState(() => guardando = true);
@@ -118,7 +117,7 @@ class _AnotarState extends State<Anotar> {
     try {
       if (widget.aviso != null) {
         if (!await Nativo.aprobar(widget.aviso!.id, m)) {
-          if (mounted) Navigator.pop(context, const Hecho('Ese movimiento ya estaba registrado'));
+          if (mounted) Navigator.pop(context, const Hecho('Ese movimiento ya estaba registrado', null, Tono.nota));
           return;
         }
       } else {
@@ -136,11 +135,12 @@ class _AnotarState extends State<Anotar> {
 
   Future<void> borrar() async {
     final m = widget.mov!;
+    if (!await confirmarBorrar(context, m, conHoja: widget.estado.conectado)) return;
     try {
       await Nativo.borrar(m.id);
-      if (mounted) Navigator.pop(context, Hecho('Se borró ${m.concepto}', () => Nativo.guardar(m)));
+      if (mounted) Navigator.pop(context, Hecho('Se eliminó ${m.concepto}', () => Nativo.guardar(m), Tono.borrado));
     } on PlatformException catch (x) {
-      decir(x.message ?? 'No se pudo borrar');
+      decir(x.message ?? 'No se pudo eliminar');
     }
   }
 
@@ -199,7 +199,7 @@ class _AnotarState extends State<Anotar> {
       appBar: AppBar(
         title: Text(widget.aviso != null ? 'Revisar aviso' : editando ? 'Editar' : 'Anotar'),
         actions: [
-          if (editando) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Borrar'),
+          if (editando) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Eliminar'),
           const SizedBox(width: 6),
         ],
       ),

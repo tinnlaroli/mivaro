@@ -32,6 +32,7 @@ Personal finance for Android. No accounts, no server, no ads.
 - **Shows where money goes:** balance chart, spending mosaic, month comparison and category limits.
 - **A wallet for your money:** debit, credit, savings and cash as cards you swipe through.
 - **Updates from inside the app,** only when you say so.
+- **Swipe** a transaction to delete or edit it, or a bank alert to approve it.
 - **Search, undo, and light or dark mode.**
 - **Works offline.** Import from Excel with the [template](plantilla/), or sync with your own Google Sheet. Both are optional.
 

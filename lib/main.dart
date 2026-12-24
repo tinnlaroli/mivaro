@@ -6,6 +6,7 @@ import 'actualizar.dart';
 import 'ajustes.dart';
 import 'animar.dart';
 import 'anotar.dart';
+import 'avisos.dart';
 import 'carga.dart';
 import 'categoria.dart';
 import 'datos.dart';
@@ -131,16 +132,18 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   }
 
   /// [desde] es lo que se tocó: el formulario crece desde ahí.
-  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, Color? color, bool moneda = false}) async {
+  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, bool moneda = false, bool enCirculo = false}) async {
     final e = estado.value;
     if (e == null || _ocupado) return;
     _ocupado = true;
-    // Un aviso de abajo taparía el botón de guardar.
-    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    // Taparía la barra del formulario.
+    quitarAviso();
     final pagina = Anotar(estado: e, mov: mov, aviso: aviso);
     final hecho = moneda && desde != null
         ? await abrirDesdeMoneda<Hecho>(context, desde, pagina, viaje)
-        : await abrirDesde<Hecho>(context, desde, pagina, color: color);
+        : enCirculo && desde != null
+        ? await abrirEnCirculo<Hecho>(context, desde, pagina, icono: Iconos.agregar)
+        : await abrirDesde<Hecho>(context, desde, pagina);
     _ocupado = false;
     await cargar();
     if (hecho != null) decir(hecho);
@@ -157,16 +160,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
 
   void decir(Hecho h) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(h.texto),
-        duration: const Duration(seconds: 6),
-        persist: false,
-        action: h.deshacer == null
-            ? null
-            : SnackBarAction(label: 'Deshacer', onPressed: () => hacer(h.deshacer!, const Hecho('Listo, quedó como estaba'))),
-      ));
+    avisar(context, h, alDeshacer: h.deshacer == null ? null : () => hacer(h.deshacer!, const Hecho('Listo, quedó como estaba')));
   }
 
   Future<void> hacer(Future<Object?> Function() f, [Hecho? listo]) async {
@@ -174,13 +168,17 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
       await f();
       if (listo != null) decir(listo);
     } on PlatformException catch (x) {
-      decir(Hecho(x.message ?? 'Algo falló'));
+      decir(Hecho(x.message ?? 'Algo falló', null, Tono.falla));
     }
     await cargar();
   }
 
+  /// Quien llama ya preguntó con [confirmarBorrar].
+  Future<void> borrar(Mov m) =>
+      hacer(() => Nativo.borrar(m.id), Hecho('Se eliminó ${m.concepto}', () => Nativo.guardar(m), Tono.borrado));
+
   void ignorar(Detectado d) =>
-      hacer(() => Nativo.ignorar(d.id), Hecho('${d.titulo}: ignorado', () => Nativo.recuperar(d.id)));
+      hacer(() => Nativo.ignorar(d.id), Hecho('${d.titulo}: ignorado', () => Nativo.recuperar(d.id), Tono.nota));
 
   final _secciones = GlobalKey<SeccionesState>();
 
@@ -193,8 +191,14 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
 
   void abrirAjustes() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaAjustes(this)));
 
-  void abrirCategoria(String nombre, DateTime mes, {bool esGrupo = false, BuildContext? desde, Color? color}) =>
-      abrirDesde<void>(context, desde, PantallaCategoria(this, nombre: nombre, mes: mes, esGrupo: esGrupo), color: color);
+  void abrirCategoria(String nombre, DateTime mes, {bool esGrupo = false, required BuildContext desde, Color? color}) {
+    final e = estado.value!;
+    abrirEnCirculo<void>(
+      context, desde, PantallaCategoria(this, nombre: nombre, mes: mes, esGrupo: esGrupo),
+      color: color ?? Tonos.de(context).gastoTexto,
+      icono: Iconos.de((esGrupo ? e.iconosGrupo : e.iconos)[nombre]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
@@ -233,7 +237,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
             ? null
             : Builder(
                 builder: (context) => FloatingActionButton(
-                  onPressed: () => anotar(desde: context, color: Theme.of(context).colorScheme.primary),
+                  onPressed: () => anotar(desde: context, enCirculo: true),
                   tooltip: 'Anotar',
                   child: const Icon(Iconos.agregar),
                 ),

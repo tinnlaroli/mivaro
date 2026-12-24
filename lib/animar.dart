@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'tema.dart';
 import 'vista.dart';
 
 /// Movimiento de toda la app. Cada pieza explica un cambio y se queda quieta con "Quitar animaciones".
@@ -12,7 +13,8 @@ const corta = Duration(milliseconds: 180), media = Duration(milliseconds: 300), 
 bool quieto(BuildContext c) => MediaQuery.disableAnimationsOf(c);
 Duration dura(BuildContext c, Duration d) => quieto(c) ? Duration.zero : d;
 
-double _tramo(double t, double de, double a) => ((t - de) / (a - de)).clamp(0.0, 1.0);
+/// Qué parte de [de] a [a] lleva [t], de 0 a 1.
+double tramo(double t, double de, double a) => ((t - de) / (a - de)).clamp(0.0, 1.0);
 
 // ---------------------------------------------------------------- pantallas
 
@@ -96,17 +98,17 @@ class _Crece<T> extends PageRoute<T> {
                   key: const ValueKey('caja'),
                   rect: caja,
                   child: Opacity(
-                    opacity: _tramo(u, 0, .08),
+                    opacity: tramo(u, 0, .08),
                     child: Material(
                       // Su forma sigue a la caja; con su propia animación iría atrasada.
                       animationDuration: Duration.zero,
                       color: fondo,
-                      borderRadius: BorderRadius.circular(radio * 1.5 * (1 - _tramo(u, .85, 1))),
+                      borderRadius: BorderRadius.circular(radio * 1.5 * (1 - tramo(u, .85, 1))),
                       clipBehavior: u < 1 ? Clip.antiAlias : Clip.none,
                       child: Stack(fit: StackFit.expand, children: [
                         FittedBox(fit: BoxFit.fitWidth, alignment: Alignment.topCenter, child: child),
                         // Se destiñe el color de lo que se tocó en vez de aclarar la página, que cuesta más dibujar.
-                        if (u < .6) IgnorePointer(child: ColoredBox(color: color.withValues(alpha: 1 - _tramo(u, .08, .6)))),
+                        if (u < .6) IgnorePointer(child: ColoredBox(color: color.withValues(alpha: 1 - tramo(u, .08, .6)))),
                       ]),
                     ),
                   ),
@@ -126,7 +128,7 @@ const ladoMoneda = 56.0;
 const _brinco = .28;
 
 /// Cuánto ha subido la moneda. De regreso es una caída: empieza lenta y acelera.
-double saltoMoneda(double v) => 38 * Curves.easeOutCubic.transform(_tramo(v, 0, _brinco));
+double saltoMoneda(double v) => 38 * Curves.easeOutCubic.transform(tramo(v, 0, _brinco));
 
 /// El signo de más de Anotar.
 class PintorMas extends CustomPainter {
@@ -152,15 +154,97 @@ class PintorMas extends CustomPainter {
   bool shouldRepaint(PintorMas o) => o.color != color || o.giro != giro || o.tamano != tamano || o.opaco != opaco;
 }
 
+/// Abre [pagina] en un círculo que crece desde lo que se tocó, y al volver se cierra ahí.
+Future<T?> abrirEnCirculo<T>(BuildContext context, BuildContext desde, Widget pagina, {Color? color, IconData? icono}) =>
+    Navigator.of(context).push<T>(_Redonda(pagina, desde, color ?? Theme.of(context).colorScheme.primary, quieto(context), icono: icono));
+
 /// Abre [pagina] desde la moneda de Anotar: salta de su hueco girando y se expande hasta llenar la pantalla.
 /// Al volver hace lo mismo al revés. [viaje] le dice al menú por dónde va, para que cierre y abra el hueco.
 Future<T?> abrirDesdeMoneda<T>(BuildContext context, BuildContext desde, Widget pagina, ProxyAnimation viaje) =>
     Navigator.of(context).push<T>(_Moneda(pagina, desde, Theme.of(context).colorScheme.primary, quieto(context), viaje));
 
-class _Moneda<T> extends _Crece<T> {
+class _Redonda<T> extends _Crece<T> {
+  final IconData? icono;
+  final double lado;
+  _Redonda(Widget pagina, BuildContext desde, Color color, bool sinMover, {this.icono, this.lado = 42})
+      : super(pagina, desde, color, lado / 2, sinMover);
+
+  /// Parte del viaje antes de abrirse, y cuánto ha subido mientras tanto.
+  double get espera => 0;
+  double sube(double v) => 0;
+
+  /// Lo que lleva dibujado el círculo, que se va al abrirse.
+  Widget dibujo(BuildContext context, double v, double u) => Transform.scale(
+        scale: 1 + 1.6 * u,
+        child: Icon(icono, size: 22, color: sobreDe(color).withValues(alpha: 1 - tramo(u, .02, .3))),
+      );
+
+  @override
+  Duration get transitionDuration => sinMover ? Duration.zero : const Duration(milliseconds: 500);
+  @override
+  Duration get reverseTransitionDuration => sinMover ? Duration.zero : const Duration(milliseconds: 420);
+
+  @override
+  Widget buildTransitions(BuildContext context, Animation<double> a, Animation<double> b, Widget child) => _GestoVolver(
+        ruta: this,
+        child: LayoutBuilder(
+          builder: (context, c) => AnimatedBuilder(
+            animation: a,
+            child: child,
+            builder: (context, child) {
+              // La misma cuenta de ida y de vuelta: si se cierra a medio camino, no brinca.
+              final v = a.value, u = Curves.easeInOutCubic.transform(tramo(v, espera, 1));
+              final centro = _origen.center - Offset(0, sube(v));
+              final lejos = Offset(math.max(centro.dx, c.maxWidth - centro.dx), math.max(centro.dy, c.maxHeight - centro.dy)).distance;
+              final circulo = Rect.fromCircle(center: centro, radius: lado / 2 + (lejos - lado / 2) * u);
+              final tapa = 1 - tramo(u, .06, .5);
+              return Stack(fit: StackFit.expand, children: [
+                if (v < 1) IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: .28 * u))),
+                Opacity(
+                  opacity: espera > 0 ? 1 : tramo(v, 0, .1),
+                  child: ClipOval(
+                    key: const ValueKey('circulo'),
+                    clipper: _Circulo(circulo),
+                    clipBehavior: v < 1 ? Clip.antiAlias : Clip.none,
+                    child: Stack(fit: StackFit.expand, children: [
+                      Transform.translate(offset: Offset(0, 48 * (1 - tramo(u, .1, 1))), child: child),
+                      if (tapa > 0)
+                        IgnorePointer(
+                          child: Stack(children: [
+                            Positioned.fill(child: ColoredBox(color: color.withValues(alpha: tapa))),
+                            Positioned.fromRect(
+                              rect: Rect.fromCircle(center: centro, radius: lado / 2),
+                              child: dibujo(context, v, u),
+                            ),
+                          ]),
+                        ),
+                    ]),
+                  ),
+                ),
+              ]);
+            },
+          ),
+        ),
+      );
+}
+
+class _Moneda<T> extends _Redonda<T> {
   final ProxyAnimation viaje;
-  _Moneda(Widget pagina, BuildContext desde, Color color, bool sinMover, this.viaje)
-      : super(pagina, desde, color, ladoMoneda / 2, sinMover);
+  _Moneda(super.pagina, super.desde, super.color, super.sinMover, this.viaje) : super(lado: ladoMoneda);
+
+  @override
+  double get espera => _brinco;
+  @override
+  double sube(double v) => saltoMoneda(v);
+  @override
+  Widget dibujo(BuildContext context, double v, double u) => CustomPaint(
+        painter: PintorMas(
+          Theme.of(context).colorScheme.onPrimary,
+          giro: math.pi * Curves.easeOut.transform(tramo(v, 0, .5)),
+          tamano: 1 + 3 * u,
+          opaco: 1 - tramo(u, .02, .25),
+        ),
+      );
 
   @override
   Duration get transitionDuration => sinMover ? Duration.zero : const Duration(milliseconds: 540);
@@ -179,53 +263,6 @@ class _Moneda<T> extends _Crece<T> {
     if (viaje.parent == controller) viaje.parent = kAlwaysDismissedAnimation;
     super.dispose();
   }
-
-  @override
-  Widget buildTransitions(BuildContext context, Animation<double> a, Animation<double> b, Widget child) => _GestoVolver(
-        ruta: this,
-        child: LayoutBuilder(
-          builder: (context, c) => AnimatedBuilder(
-            animation: a,
-            child: child,
-            builder: (context, child) {
-              // La misma cuenta de ida y de vuelta: si se cierra a medio camino, no brinca.
-              final v = a.value, u = Curves.easeInOutCubic.transform(_tramo(v, _brinco, 1));
-              final centro = _origen.center - Offset(0, saltoMoneda(v));
-              final lejos = Offset(math.max(centro.dx, c.maxWidth - centro.dx), math.max(centro.dy, c.maxHeight - centro.dy)).distance;
-              final circulo = Rect.fromCircle(center: centro, radius: ladoMoneda / 2 + (lejos - ladoMoneda / 2) * u);
-              final tapa = 1 - _tramo(u, .06, .5);
-              return Stack(fit: StackFit.expand, children: [
-                if (v < 1) IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: .28 * u))),
-                ClipOval(
-                  key: const ValueKey('circulo'),
-                  clipper: _Circulo(circulo),
-                  clipBehavior: v < 1 ? Clip.antiAlias : Clip.none,
-                  child: Stack(fit: StackFit.expand, children: [
-                    Transform.translate(offset: Offset(0, 48 * (1 - _tramo(u, .1, 1))), child: child),
-                    if (tapa > 0)
-                      IgnorePointer(
-                        child: Stack(children: [
-                          Positioned.fill(child: ColoredBox(color: color.withValues(alpha: tapa))),
-                          Positioned.fromRect(
-                            rect: Rect.fromCircle(center: centro, radius: ladoMoneda / 2),
-                            child: CustomPaint(
-                              painter: PintorMas(
-                                Theme.of(context).colorScheme.onPrimary,
-                                giro: math.pi * Curves.easeOut.transform(_tramo(v, 0, .5)),
-                                tamano: 1 + 3 * u,
-                                opaco: 1 - _tramo(u, .02, .25),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      ),
-                  ]),
-                ),
-              ]);
-            },
-          ),
-        ),
-      );
 }
 
 class _Circulo extends CustomClipper<Rect> {
@@ -369,7 +406,7 @@ class SeccionesState extends State<Secciones> with SingleTickerProviderStateMixi
                   child: IgnorePointer(
                     ignoring: !entra,
                     child: Opacity(
-                      opacity: entra ? (antes == i ? 1 : _tramo(u, .12, .6)) : 1 - _tramo(u, 0, .35),
+                      opacity: entra ? (antes == i ? 1 : tramo(u, .12, .6)) : 1 - tramo(u, 0, .35),
                       child: Transform.translate(offset: Offset(x, 0), child: PrimaryScrollController(controller: listas[i], child: s)),
                     ),
                   ),
