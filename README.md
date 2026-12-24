@@ -17,7 +17,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 **Español** · [English](README.en.md)
 
 <img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto, eliminar otro deslizándolo y ver en qué se fue el mes" width="24%">
-<img src="docs/capturas/tarjetas.png" alt="Tarjetas: una cartera con débito, crédito, ahorro y efectivo" width="24%">
+<img src="docs/capturas/tarjetas.png" alt="Cartera: tus tarjetas con débito, crédito, ahorro y efectivo" width="24%">
 <img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="24%">
 <img src="docs/capturas/mes-oscuro.png" alt="Mes en modo oscuro: ingresos, egresos y un mosaico por categoría" width="24%">
 
@@ -44,6 +44,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
 - **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
+- **Sigue tus inversiones.** Cripto, acciones y fondos, con lo que valen y lo que ganas o pierdes. El precio de cripto se actualiza solo; los demás los escribes tú. Si no inviertes, se apaga.
 - **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
@@ -64,7 +65,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 | Contraseñas del banco | Nunca las pide |
 | Notificaciones de otras apps | Las descarta sin leer su texto |
 | Texto de los avisos | No sale del teléfono y se borra 90 días después de que decides |
-| Mover dinero o recomendar inversiones | No lo hace |
+| Mover dinero, comprar, vender o recomendar inversiones | No lo hace |
+| Precio de cripto | Si agregas una cripto, la app pregunta a CoinGecko cuál es; nunca le dice cuánto tienes |
 
 Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [seguridad](SECURITY.md).
 
@@ -83,7 +85,8 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [ ] Ordenar las categorías a tu gusto
 - [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
-- [ ] Seguimiento de bolsa y cripto
+- [x] Seguimiento de cripto, acciones y fondos
+- [ ] Precio automático de acciones
 
 El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
 
@@ -97,7 +100,7 @@ Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu ban
 
 ### Conectar una hoja de Google
 
-Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, límites y categorías, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
+Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, límites, categorías e inversiones, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
 
 1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
 2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).

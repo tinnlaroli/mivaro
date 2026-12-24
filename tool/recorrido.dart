@@ -68,7 +68,7 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Eliminar'));
     await grabar(2000);
     quitarAviso();
-    await t.tap(find.text('Tarjetas'));
+    await t.tap(find.text('Cartera'));
     await grabar(900);
     final dedo = await t.startGesture(t.getCenter(find.bySemanticsLabel(RegExp('^Nómina'))));
     for (var i = 0; i < 6; i++) {
@@ -79,6 +79,12 @@ void main() {
     await grabar(1100);
     await t.tapAt(t.getTopLeft(find.bySemanticsLabel(RegExp('^Efectivo,'))) + const Offset(60, 20));
     await grabar(1300);
+    await t.tap(find.text('Inversiones').hitTestable());
+    await grabar(1700);
+    await t.tap(find.text('Bitcoin'));
+    await grabar(1900);
+    t.state<NavigatorState>(find.byType(Navigator)).pop();
+    await grabar(800);
     await t.tap(find.text('Mes'));
     await grabar(1200);
     await t.tap(find.byTooltip('Mes anterior'));

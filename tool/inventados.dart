@@ -100,6 +100,35 @@ class Inventados {
       },
       'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
     };
+    // Inventadas también: suben y bajan, siempre igual.
+    List<int> valores(int desde, int inicio, int fin, int salto) {
+      final z = Random(desde);
+      var ruido = 0.0;
+      return [
+        for (var d = 364; d >= 0; d--)
+          if (d > desde) 0 else () {
+            ruido = ruido * .92 + (z.nextDouble() - .5) * salto;
+            return (inicio + (fin - inicio) * (1 - d / desde) + (d == 0 ? 0 : ruido)).round();
+          }(),
+      ];
+    }
+
+    Map<String, dynamic> op(String id, int atras, int cantidad, int centavos, {String cuenta = '', bool compra = true}) => {
+          'id': id, 'fecha': dia(atras), 'compra': compra, 'cantidad': cantidad, 'centavos': centavos, 'cuenta': cuenta, 'nota': '',
+          'tipo': cuenta.isEmpty ? (compra ? 'entrada' : 'salida') : (compra ? 'compra' : 'venta'),
+        };
+    datos['inversiones'] = [
+      {
+        'id': 'cripto:bitcoin', 'tipo': 'cripto', 'simbolo': 'BTC', 'nombre': 'Bitcoin', 'fuenteId': 'bitcoin', 'cantidad': 425000, 'costo': 380000,
+        'realizado': 0, 'valor': 425850, 'precio': 1002000.0, 'fechaPrecio': dia(0), 'origen': 'coingecko', 'valores': valores(200, 380000, 425850, 42000),
+        'operaciones': [op('b', 200, 425000, 380000)],
+      },
+      {
+        'id': 'accion:WALMEX', 'tipo': 'accion', 'simbolo': 'WALMEX', 'nombre': 'Walmart de México', 'fuenteId': '', 'cantidad': 2500000000, 'costo': 150000,
+        'realizado': 0, 'valor': 146250, 'precio': 58.5, 'fechaPrecio': dia(6), 'origen': 'manual', 'valores': valores(120, 150000, 146250, 9000),
+        'operaciones': [op('w', 120, 2500000000, 150000)],
+      },
+    ];
     datos['rubros'] = [
       for (final (lista, tipo, iconos) in const [('egresos', 'egreso', 'iconos'), ('ingresos', 'ingreso', 'iconos'), ('grupos', 'grupo', 'iconosGrupo')])
         for (final n in datos[lista]! as List)

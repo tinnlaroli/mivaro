@@ -20,7 +20,10 @@ void _escribir(Canvas c, String s, Offset donde, TextStyle e, {double ancho = 20
 class LineaSaldo extends StatefulWidget {
   final List<(DateTime, int)> puntos;
   final double alto;
-  const LineaSaldo({super.key, required this.puntos, this.alto = 132});
+
+  /// De qué es, para quien la escucha.
+  final String de;
+  const LineaSaldo({super.key, required this.puntos, this.alto = 132, this.de = 'del saldo'});
 
   @override
   State<LineaSaldo> createState() => _LineaSaldoState();
@@ -100,7 +103,7 @@ class _LineaSaldoState extends State<LineaSaldo> with SingleTickerProviderStateM
     final p = widget.puntos, t = Tonos.de(context);
     final v = [for (final x in p) x.$2];
     return Semantics(
-      label: 'Gráfica del saldo. Empezó en ${dinero(v.first)}, lo más bajo fue ${dinero(v.reduce(math.min))}, '
+      label: 'Gráfica ${widget.de}. Empezó en ${dinero(v.first)}, lo más bajo fue ${dinero(v.reduce(math.min))}, '
           'lo más alto ${dinero(v.reduce(math.max))} y termina en ${dinero(v.last)}.',
       child: LayoutBuilder(
         builder: (context, c) => GestureDetector(

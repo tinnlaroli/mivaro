@@ -32,6 +32,18 @@ class Nativo {
   /// Con 0 se quita el límite.
   static Future<void> limite(String categoria, int centavos) =>
       _canal.invokeMethod('limite', jsonEncode({'categoria': categoria, 'centavos': centavos}));
+  static Future<void> guardarOperacion(Inversion i, Operacion o) => _canal.invokeMethod('guardarOperacion', jsonEncode({...o.aJson(), 'activo': i.aJson()}));
+  static Future<void> borrarOperacion(String id) => _canal.invokeMethod('borrarOperacion', id);
+  static Future<void> ponerPrecio(String id, double valor) => _canal.invokeMethod('ponerPrecio', jsonEncode({'activo': id, 'valor': valor}));
+  static Future<List<Inversion>> buscarCripto(String texto) async => [
+        for (final j in jsonDecode(await _canal.invokeMethod<String>('buscarCripto', texto) ?? '[]') as List)
+          Inversion.nueva(tipo: 'cripto', simbolo: (j as Map)['simbolo'] as String, nombre: j['nombre'] as String, fuenteId: j['fuenteId'] as String),
+      ];
+
+  /// Si llegaron precios nuevos. Sin [forzar] pregunta a lo mucho cada media hora.
+  static Future<bool> precios({bool forzar = false}) async => await _canal.invokeMethod<bool>('precios', forzar) ?? false;
+  static Future<void> verInversiones(bool si) => _canal.invokeMethod('verInversiones', si);
+  static Future<void> preciosSolos(bool si) => _canal.invokeMethod('preciosSolos', si);
   static Future<String?> tema() => _canal.invokeMethod<String>('tema');
   static Future<void> ocultar(bool si) => _canal.invokeMethod('ocultar', si);
   static Future<bool> elegirArchivo() async => await _canal.invokeMethod<bool>('elegirArchivo') ?? false;
@@ -127,6 +139,64 @@ class Cuenta {
       {'id': id, 'nombre': nombre, 'tipo': tipo, 'color': color, 'digitos': digitos, 'diseno': diseno, 'centavos': centavos};
 }
 
+/// Una compra o una venta. [cantidad] va en cienmillonésimas; [centavos] incluye la comisión.
+class Operacion {
+  /// [cuenta] vacía: no movió dinero de ninguna tarjeta. [tipo] es compra, venta, entrada, salida o dividendo.
+  final String id, fecha, tipo, cuenta, nota;
+  final bool compra;
+  final int cantidad, centavos;
+  const Operacion({this.id = '', required this.fecha, required this.compra, required this.cantidad, required this.centavos, this.cuenta = '', this.nota = ''})
+      : tipo = compra ? 'compra' : 'venta';
+
+  Operacion.deJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        fecha = j['fecha'] as String,
+        tipo = j['tipo'] as String,
+        compra = j['compra'] as bool,
+        cantidad = j['cantidad'] as int,
+        centavos = j['centavos'] as int,
+        cuenta = j['cuenta'] as String,
+        nota = j['nota'] as String;
+
+  /// Lo que cambió el dinero disponible.
+  int get flujo => switch (tipo) { 'compra' => -centavos, 'venta' || 'dividendo' => centavos, _ => 0 };
+
+  Map<String, dynamic> aJson() =>
+      {'id': id, 'fecha': fecha, 'tipo': tipo, 'cantidad': cantidad, 'centavos': centavos, 'cuenta': cuenta, 'nota': nota};
+}
+
+/// Algo en lo que se invirtió. [valor] es aproximado: sale del último precio conocido.
+class Inversion {
+  final String id, tipo, simbolo, nombre, fuenteId, fechaPrecio, origen;
+  final int cantidad, costo, realizado, valor;
+  final double precio;
+
+  /// Lo que valía cada día del último año; el último es hoy.
+  final List<int> valores;
+  final List<Operacion> operaciones;
+
+  const Inversion.nueva({required this.tipo, required this.simbolo, required this.nombre, this.fuenteId = ''})
+      : id = '', fechaPrecio = '', origen = '', cantidad = 0, costo = 0, realizado = 0, valor = 0, precio = 0, valores = const [], operaciones = const [];
+
+  Inversion.deJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        tipo = j['tipo'] as String,
+        simbolo = j['simbolo'] as String,
+        nombre = j['nombre'] as String,
+        fuenteId = j['fuenteId'] as String,
+        fechaPrecio = j['fechaPrecio'] as String,
+        origen = j['origen'] as String,
+        cantidad = j['cantidad'] as int,
+        costo = j['costo'] as int,
+        realizado = j['realizado'] as int,
+        valor = j['valor'] as int,
+        precio = (j['precio'] as num).toDouble(),
+        valores = (j['valores'] as List).cast<int>(),
+        operaciones = Estado._lista(j['operaciones'], Operacion.deJson);
+
+  Map<String, dynamic> aJson() => {'id': id, 'tipo': tipo, 'simbolo': simbolo, 'nombre': nombre, 'fuenteId': fuenteId};
+}
+
 /// Una categoría o un grupo del catálogo. [tipo] es egreso, ingreso o grupo.
 class Rubro {
   final String id, nombre, tipo, icono;
@@ -205,6 +275,8 @@ class Estado {
   /// La primera es la del frente en la cartera.
   final List<Cuenta> cuentas;
   final List<Rubro> rubros;
+  final List<Inversion> inversiones;
+  final bool verInversiones, preciosSolos;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
   final String error, nombre, tema, version;
@@ -221,6 +293,9 @@ class Estado {
         sinLeer = _lista(j['sinLeer'], Detectado.new),
         cuentas = _lista(j['cuentas'] ?? const [], Cuenta.deJson),
         rubros = _lista(j['rubros'] ?? const [], Rubro.deJson),
+        inversiones = _lista(j['inversiones'] ?? const [], Inversion.deJson),
+        verInversiones = j['verInversiones'] as bool? ?? true,
+        preciosSolos = j['preciosSolos'] as bool? ?? true,
         saldo = j['saldo'] as int,
         porSubir = j['porSubir'] as int,
         numApps = j['numApps'] as int,
@@ -252,6 +327,9 @@ class Estado {
       .where((m) => r.tipo == 'grupo' ? m.grupo == r.nombre : m.categoria == r.nombre && m.ingreso == (r.tipo == 'ingreso'))
       .length;
 
+  /// Dinero que entró o salió por invertir: cambia el saldo sin ser ingreso ni egreso.
+  late final List<(String, int)> flujos = [for (final i in inversiones) for (final o in i.operaciones) if (o.flujo != 0) (o.fecha, o.flujo)];
+
   bool get detecta => permisoLeer && permisoAvisar && numApps > 0;
 
   static List<T> _lista<T>(dynamic l, T Function(Map<String, dynamic>) f) =>
@@ -276,6 +354,26 @@ int? centavosDe(String s) {
   final n = int.parse(m[1] ?? '0') * 100 + int.parse((m[2] ?? '').padRight(2, '0'));
   return n > 0 ? n : null;
 }
+
+/// Las cantidades son enteros: 1 bitcoin = 100 000 000.
+const unidad = 100000000;
+
+/// "0.005" → 500000; null si no es una cantidad. Hasta 8 decimales.
+int? cantidadDe(String s) {
+  final m = RegExp(r'^(\d{1,9})?(?:\.(\d{0,8}))?$').firstMatch(s.replaceAll(RegExp(r'[,\s]'), ''));
+  if (m == null) return null;
+  final n = int.parse(m[1] ?? '0') * unidad + int.parse((m[2] ?? '').padRight(8, '0'));
+  return n > 0 ? n : null;
+}
+
+String cantidadEscrita(int c) {
+  final resto = (c % unidad).toString().padLeft(8, '0').replaceFirst(RegExp(r'0+$'), '');
+  final enteros = (c ~/ unidad).toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+  return resto.isEmpty ? enteros : '$enteros.$resto';
+}
+
+/// Precio de una unidad. Los muy chicos llevan los decimales que hagan falta para no verse como cero.
+String precioBonito(double p) => p >= 1 || p <= 0 ? pesos((p * 100).round()) : '\$${p.toStringAsFixed(p < .0001 ? 10 : p < .01 ? 6 : 4).replaceFirst(RegExp(r'0+$'), '')}';
 
 String iso(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 

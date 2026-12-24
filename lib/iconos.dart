@@ -53,6 +53,10 @@ abstract final class Iconos {
   static const efectivo = IconData(0xe588, fontFamily: _p);
   static const pasar = IconData(0xe0a0, fontFamily: _p);
   static const actualizar = IconData(0xe094, fontFamily: _p);
+  static const cripto = IconData(0xe618, fontFamily: _p);
+  static const accion = IconData(0xe156, fontFamily: _p);
+  static const fondo = IconData(0xe15a, fontFamily: _p);
+  static const otraInversion = IconData(0xe78e, fontFamily: _p);
   static const leer = IconData(0xe40c, fontFamily: _p);
 
   /// Nombres que se guardan en la base para categorías y grupos.

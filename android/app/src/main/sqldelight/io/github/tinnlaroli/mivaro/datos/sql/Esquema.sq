@@ -1,4 +1,4 @@
--- Base local, versión 5. Una base por libro (ver 3-base-de-datos.md).
+-- Base local, versión 6. Una base por libro (ver 3-base-de-datos.md).
 -- Compatible con el SQLite de Android 8 (3.18): sin UPSERT, STRICT ni funciones de ventana.
 -- Requiere PRAGMA foreign_keys = ON en cada conexión.
 --
@@ -209,7 +209,7 @@ CREATE TABLE activo (
 CREATE TABLE operacion (
   id        TEXT PRIMARY KEY NOT NULL,
   fecha     TEXT NOT NULL,
-  cuenta_id TEXT NOT NULL,
+  cuenta_id TEXT,                             -- NULL = no salió de ninguna cuenta, o ya se quitó
   activo_id TEXT NOT NULL REFERENCES activo(id),
   -- entrada y salida: sin dinero de por medio (división de acciones, regalo, cambio de cartera).
   tipo      TEXT NOT NULL CHECK (tipo IN ('compra', 'venta', 'dividendo', 'entrada', 'salida')),
@@ -292,10 +292,18 @@ CREATE TABLE pista (
   categoria_id TEXT NOT NULL REFERENCES categoria(id) ON DELETE CASCADE
 );
 
--- Tarjetas, pases, límites, categorías y grupos que se quitaron aquí y falta avisarlo a la hoja.
+-- Cómo se llamaba una categoría o un grupo, hasta que la hoja ya no use ese nombre.
+CREATE TABLE antes (
+  tipo   TEXT NOT NULL CHECK (tipo IN ('ingreso', 'egreso', 'grupo')),
+  nombre TEXT NOT NULL,
+  id     TEXT NOT NULL,
+  PRIMARY KEY (tipo, nombre)
+);
+
+-- Lo que se quitó aquí y falta avisarlo a la hoja.
 CREATE TABLE quitado (
   id   TEXT PRIMARY KEY NOT NULL,
-  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo'))
+  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo', 'activo', 'operacion'))
 );
 
 -- ---------- Índices ----------

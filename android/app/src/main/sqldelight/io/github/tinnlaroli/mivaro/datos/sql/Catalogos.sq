@@ -82,7 +82,33 @@ UPDATE categoria SET nombre = :nombre, icono = :icono, grupo_id = :grupo_id, rev
 cambiarGrupo:
 UPDATE grupo SET nombre = :nombre, icono = :icono, revisar = 0, sync = 1, rev = rev + 1 WHERE id = :id;
 
--- En la hoja cada movimiento lleva el nombre: si cambia, hay que volver a subirlos.
+-- Al renombrar, la hoja cambia sus movimientos con el nombre del catálogo. Solo cambia de revisión lo que ya iba en camino.
+tocarPorCategoria:
+UPDATE mov SET rev = rev + 1 WHERE categoria_id = ? AND sync = 1;
+
+tocarPorGrupo:
+UPDATE mov SET rev = rev + 1 WHERE grupo_id = ? AND sync = 1;
+
+nombresDeAntes:
+SELECT a.tipo, a.nombre, a.id, COALESCE(c.sync, g.sync, 0) AS sync
+FROM antes a LEFT JOIN categoria c ON c.id = a.id AND a.tipo <> 'grupo' LEFT JOIN grupo g ON g.id = a.id AND a.tipo = 'grupo';
+
+recordarNombre:
+INSERT OR REPLACE INTO antes (tipo, nombre, id) VALUES (?, ?, ?);
+
+deAntes:
+SELECT id FROM antes WHERE tipo = ? AND nombre = ?;
+
+olvidarNombre:
+DELETE FROM antes WHERE tipo = ? AND nombre = ?;
+
+olvidarNombresDe:
+DELETE FROM antes WHERE id = ?;
+
+juntarNombres:
+UPDATE antes SET id = :a WHERE id = :de;
+
+-- El nombre anterior ya es de otra: se suben uno por uno.
 resubirPorCategoria:
 UPDATE mov SET sync = MAX(sync, 1), rev = rev + 1 WHERE categoria_id = ?;
 

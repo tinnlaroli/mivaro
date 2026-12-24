@@ -21,13 +21,20 @@ import java.util.concurrent.TimeUnit
 class Sincronizar(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
 
     /** De una en una: una respuesta vieja no debe aplicarse después de una nueva. */
-    override fun doWork(): Result = synchronized(turno) { if (isStopped) Result.failure() else sincronizar() }
+    override fun doWork(): Result = synchronized(uno) {
+        var r = Result.failure()
+        if (!isStopped) turno.correr {
+            r = sincronizar()
+            !isStopped && r is Result.Success
+        }
+        r
+    }
 
     private fun sincronizar(): Result {
         val ajustes = Ajustes(applicationContext)
         if (!ajustes.conectado) return Result.success()
         val resultado = try {
-            // Si ya hay otra en cola, no se aplica nada más.
+            // Si Android la detuvo, no se aplica nada más.
             val error = Libro.de(applicationContext).sincronizar(HojaAppsScript(ajustes.url, ajustes.clave)) { isStopped }
                 ?: return Result.failure()
             ajustes.ultimaSync = System.currentTimeMillis()
@@ -48,10 +55,12 @@ class Sincronizar(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
     }
 
     companion object {
-        private val turno = Any()
+        private val uno = Any()
+        private val turno = Turno()
 
         fun pedirla(ctx: Context) {
-            if (!Ajustes(ctx).conectado) return
+            // La que va en curso no se corta: al terminar manda lo que falte.
+            if (!Ajustes(ctx).conectado || !turno.pedir()) return
             WorkManager.getInstance(ctx).enqueueUniqueWork(
                 "sync", ExistingWorkPolicy.REPLACE,
                 OneTimeWorkRequestBuilder<Sincronizar>()

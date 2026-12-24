@@ -42,7 +42,7 @@ class _SeccionMesState extends State<SeccionMes> {
     final hoy = primero(DateTime.now());
     // Los movimientos vienen del más nuevo al más viejo.
     final ultimo = e.movimientos.isEmpty ? hoy : [hoy, mesDe(e.movimientos.first.fecha)].reduce((a, b) => a.isAfter(b) ? a : b);
-    final r = ResumenMes(e.movimientos, mes);
+    final r = ResumenMes(e.movimientos, mes, flujos: e.flujos);
     final gastos = r.gastos(porGrupo: porGrupo);
     final fin = [ultimo, DateTime(mes.year, mes.month + 2)].reduce((a, b) => a.isBefore(b) ? a : b);
     final seis = [for (final m in mesesHasta(fin, mesesQueCaben(context))) ResumenMes(e.movimientos, m)];
@@ -93,6 +93,7 @@ class _SeccionMesState extends State<SeccionMes> {
             _renglon('Empezó con', r.empezo),
             _renglon('Ingresos', r.entro, color: t.colorScheme.primary, signo: '+'),
             _renglon('Egresos', r.gastado, color: tonos.gastoTexto, signo: '−'),
+            if (r.invertido != 0) _renglon(r.invertido > 0 ? 'Invertido' : 'De inversiones', r.invertido.abs(), signo: r.invertido > 0 ? '−' : '+'),
             Divider(color: t.colorScheme.onSurface, height: 14, thickness: 1.5),
             _renglon(mes == hoy ? 'Quedan' : 'Quedaron', r.quedo, fuerte: true),
           ]),

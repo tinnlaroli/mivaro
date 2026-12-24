@@ -100,12 +100,14 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos, priv
         unir(r.movimientos)
         val aqui = q.estados().executeAsList().associateBy { it.id }
         val vistos = HashSet<String>()
+        val nombres = catalogos.Nombres(hojaSinCatalogo = r.extras == null)
         for (m in r.movimientos) {
             vistos += m.id
             val sync = aqui[m.id]?.sync
             if (sync != null && sync != Sync.LISTO.ordinal.toLong()) continue
-            val categoria = catalogos.categoria(m.categoria, m.ingreso, revisar = true)
-            val grupo = catalogos.grupo(m.grupo, revisar = true)
+            nombres.empezar()
+            val categoria = nombres.categoria(m.categoria, m.ingreso)
+            val grupo = nombres.grupo(m.grupo)
             // Un nombre que no es de ninguna tarjeta no cambia nada: pudo ser un error al escribir en la hoja.
             val cuenta = if (m.nombreCuenta == "") null else m.nombreCuenta?.let(cuentas::conNombre) ?: aqui[m.id]?.cuenta_id
             if (sync == null) {
@@ -116,7 +118,9 @@ class Movimientos(private val base: Base, private val catalogos: Catalogos, priv
             } else {
                 q.bajar(m.fecha.toString(), m.concepto, m.ingreso.aLong(), categoria, grupo, m.monto.centavos, m.notas, cuenta, m.id)
             }
+            if (nombres.resubir) q.pedirSubida(m.id)
         }
+        nombres.terminar()
         // Lo que ya estaba copiado y no viene en la hoja, se borró allá.
         for ((id, x) in aqui) if (x.sync == Sync.LISTO.ordinal.toLong() && id !in vistos) q.quitar(id)
     }

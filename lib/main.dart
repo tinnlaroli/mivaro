@@ -64,6 +64,9 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   int seccion = 0;
   bool _ocupado = false, _primera = true;
 
+  /// Qué se ve en Cartera: 0 tarjetas, 1 inversiones.
+  final cartera = ValueNotifier(0);
+
   /// Por dónde va la moneda de Anotar entre el menú y el formulario.
   final viaje = ProxyAnimation(kAlwaysDismissedAnimation);
 
@@ -74,6 +77,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     Nativo.alCambiar(cargar);
     cargar();
     _buscarVersion();
+    precios();
   }
 
   /// En silencio: sin internet no pasa nada y se vuelve a intentar al abrir.
@@ -81,6 +85,22 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     try {
       if (await Nativo.buscarVersion()) await cargar();
     } on PlatformException catch (_) {}
+  }
+
+  /// Por su cuenta va en silencio y se queda con el último precio; si alguien lo pide, dice qué pasó.
+  Future<void> precios({bool forzar = false, bool callado = false}) async {
+    try {
+      if (await Nativo.precios(forzar: forzar)) await cargar();
+    } on PlatformException catch (x) {
+      if (forzar && !callado) decir(Hecho(x.message ?? 'No se pudieron actualizar los precios', null, Tono.falla));
+    }
+  }
+
+  /// Después de anotar una compra o una venta.
+  Future<void> trasOperacion(Hecho h) async {
+    await cargar();
+    decir(h);
+    if (estado.value?.preciosSolos ?? false) await precios(forzar: true, callado: true);
   }
 
   void verVersion() => abrirVersion(context, this);
@@ -94,7 +114,9 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) cargar();
+    if (state != AppLifecycleState.resumed) return;
+    cargar();
+    precios();
   }
 
   Future<void> cargar() async {
@@ -224,7 +246,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     final cuerpo = ValueListenableBuilder(
       valueListenable: montosOcultos,
       builder: (_, _, _) =>
-          Secciones(key: _secciones, actual: seccion, children: [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionTarjetas(this, e), SeccionMes(this, e)]),
+          Secciones(key: _secciones, actual: seccion, children: [SeccionInicio(this, e), SeccionMovimientos(this, e), SeccionCartera(this, e), SeccionMes(this, e)]),
     );
     return PopScope(
       canPop: seccion == 0,

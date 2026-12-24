@@ -87,6 +87,45 @@ class Segmentos extends StatelessWidget {
   }
 }
 
+/// Cuánto tiempo abarca una gráfica. Va sobre el verde del panel y la marca se desliza hasta el elegido.
+class Plazos extends StatelessWidget {
+  static const opciones = {30: '30 días', 90: '3 meses', 365: '1 año'};
+  final int plazo;
+  final ValueChanged<int> alElegir;
+  const Plazos({super.key, required this.plazo, required this.alElegir});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Tonos.de(context);
+    return Stack(children: [
+      Positioned.fill(
+        child: AnimatedAlign(
+          duration: dura(context, media),
+          curve: entrada,
+          alignment: Alignment(opciones.keys.toList().indexOf(plazo) - 1, 0),
+          child: FractionallySizedBox(
+            widthFactor: 1 / opciones.length,
+            child: Container(decoration: BoxDecoration(color: c.enPanel.withValues(alpha: .14), borderRadius: BorderRadius.circular(12))),
+          ),
+        ),
+      ),
+      Row(children: [
+        for (final MapEntry(key: dias, value: nombre) in opciones.entries)
+          Expanded(
+            child: Semantics(
+              selected: plazo == dias,
+              child: TextButton(
+                onPressed: () => alElegir(dias),
+                style: TextButton.styleFrom(foregroundColor: plazo == dias ? c.enPanel : c.enPanelSuave),
+                child: Text(nombre),
+              ),
+            ),
+          ),
+      ]),
+    ]);
+  }
+}
+
 class IconoCirculo extends StatelessWidget {
   final IconData icono;
   final Color? color;

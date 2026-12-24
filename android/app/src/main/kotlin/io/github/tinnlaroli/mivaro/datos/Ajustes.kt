@@ -48,6 +48,19 @@ class Ajustes(ctx: Context) {
         get() = p.getBoolean("buscarVersiones", true)
         set(v) = p.edit().putBoolean("buscarVersiones", v).apply()
 
+    /** Quien no invierte puede quitarlas de la vista; no se borra nada. */
+    var verInversiones: Boolean
+        get() = p.getBoolean("verInversiones", true)
+        set(v) = p.edit().putBoolean("verInversiones", v).apply()
+
+    /** Solo se consulta lo que se eligió de la búsqueda; sin eso no sale nada a internet. */
+    var preciosSolos: Boolean
+        get() = p.getBoolean("preciosSolos", true)
+        set(v) = p.edit().putBoolean("preciosSolos", v).apply()
+    var ultimosPrecios: Long
+        get() = p.getLong("ultimosPrecios", 0)
+        set(v) = p.edit().putLong("ultimosPrecios", v).apply()
+
     val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
 
     /** El código es "https://script.google.com/macros/s/…/exec#clave". */

@@ -14,14 +14,19 @@ class ResumenMes {
   /// Lo que había al empezar el mes.
   final int empezo;
 
-  ResumenMes(List<Mov> todos, DateTime mes)
+  /// Lo que se puso en inversiones este mes; negativo si se recuperó más de lo que se puso.
+  final int invertido;
+
+  ResumenMes(List<Mov> todos, DateTime mes, {List<(String, int)> flujos = const []})
       : mes = primero(mes),
         movimientos = [for (final m in todos) if (m.fecha.startsWith(iso(mes).substring(0, 7))) m],
-        empezo = todos.where((m) => m.fecha.compareTo(iso(primero(mes))) < 0).fold(0, (a, m) => a + _signo(m));
+        empezo = todos.where((m) => m.fecha.compareTo(iso(primero(mes))) < 0).fold(0, (a, m) => a + _signo(m)) +
+            flujos.where((f) => f.$1.compareTo(iso(primero(mes))) < 0).fold(0, (a, f) => a + f.$2),
+        invertido = -flujos.where((f) => f.$1.startsWith(iso(mes).substring(0, 7))).fold(0, (a, f) => a + f.$2);
 
   late final entro = _suma(movimientos.where((m) => m.ingreso));
   late final gastado = _suma(movimientos.where((m) => !m.ingreso));
-  int get quedo => empezo + entro - gastado;
+  int get quedo => empezo + entro - gastado - invertido;
 
   /// Gasto por categoría o por grupo, del más grande al más chico.
   List<MapEntry<String, int>> gastos({bool porGrupo = false}) {
@@ -45,15 +50,15 @@ class ResumenMes {
 }
 
 /// Saldo al cierre de cada día, desde [desde] hasta [hasta], ambos incluidos.
-List<(DateTime, int)> saldos(List<Mov> todos, DateTime desde, DateTime hasta) {
+List<(DateTime, int)> saldos(List<Mov> todos, DateTime desde, DateTime hasta, {List<(String, int)> flujos = const []}) {
   final cambios = <String, int>{};
   var saldo = 0;
   final inicio = iso(desde);
-  for (final m in todos) {
-    if (m.fecha.compareTo(inicio) < 0) {
-      saldo += _signo(m);
+  for (final (fecha, n) in [for (final m in todos) (m.fecha, _signo(m)), ...flujos]) {
+    if (fecha.compareTo(inicio) < 0) {
+      saldo += n;
     } else {
-      cambios.update(m.fecha, (v) => v + _signo(m), ifAbsent: () => _signo(m));
+      cambios.update(fecha, (v) => v + n, ifAbsent: () => n);
     }
   }
   return [

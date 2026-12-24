@@ -1,6 +1,6 @@
 # 3. Base de datos
 
-SQLite dentro del teléfono: 20 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y los pasos desde versiones anteriores en [resources](../android/app/src/main/resources).
+SQLite dentro del teléfono: 22 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y los pasos desde versiones anteriores en [resources](../android/app/src/main/resources).
 
 Los diagramas omiten columnas de control. `sync`, `rev` y `error` están en todas las tablas que se copian.
 
@@ -125,7 +125,7 @@ erDiagram
 
 ```mermaid
 erDiagram
-  CUENTA ||--o{ OPERACION : "se hace desde"
+  CUENTA |o--o{ OPERACION : "se hace desde"
   ACTIVO ||--o{ OPERACION : "de"
   ACTIVO ||--o{ PRECIO : "vale"
   MONEDA ||--o{ ACTIVO : "cotiza en"
@@ -142,7 +142,7 @@ erDiagram
   OPERACION {
     text id PK
     text fecha
-    text cuenta_id FK
+    text cuenta_id FK "vacía si no movió dinero de una tarjeta"
     text activo_id FK
     text tipo "compra, venta, dividendo, entrada, salida"
     int cantidad "cienmillonésimas"
@@ -215,10 +215,11 @@ Línea punteada: relación que resuelve la app; un aviso se conserva aunque se d
 | `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Sí |
 | `limite` | Tope mensual por categoría | Sí |
 | `quitado` | Lo que se quitó aquí y falta avisar a la hoja | Va como marca de quitado |
+| `antes` | El nombre anterior de una categoría o un grupo, mientras la hoja todavía lo use | No |
 | `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Sí |
 | `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Sí |
 | `activo`, `operacion` | Qué se tiene invertido y cómo se llegó ahí | Sí |
-| `precio`, `tipo_cambio` | Últimos valores de referencia | No; se vuelven a descargar. Los escritos a mano sí van en el respaldo |
+| `precio`, `tipo_cambio` | Últimos valores de referencia | No; se vuelven a descargar. El último escrito a mano va con su `activo` |
 | `aviso`, `app`, `regla` | Detección y lo aprendido | No; van en el respaldo, sin el texto de los avisos |
 
 Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posicion`.
@@ -242,7 +243,9 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 - **`pista` recuerda qué categoría hace el papel de "Comida" o "Salud"** al leer un aviso, aunque ya tenga otro nombre o se haya unido a otra.
 - **Cada movimiento guarda su grupo.** La categoría solo lo sugiere.
 - **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
-- **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, pases, límites, categorías y grupos que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
+- **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, pases, límites, categorías, grupos e inversiones que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
+- **Renombrar sube un solo cambio.** `antes` recuerda el nombre viejo, y si la hoja todavía lo manda se entiende que es la misma. Con un script anterior, que no cambia las filas, los movimientos se vuelven a subir.
+- **Una compra sin tarjeta es una `entrada`.** Ya se tenía: suma a la inversión sin tocar lo que queda. Con tarjeta es una `compra` y sí lo baja.
 - **Al bajar la hoja se actualiza fila por fila.** Borrar todo y volver a insertarlo rompería los enlaces con los avisos.
 
 ## Lo que la base impide

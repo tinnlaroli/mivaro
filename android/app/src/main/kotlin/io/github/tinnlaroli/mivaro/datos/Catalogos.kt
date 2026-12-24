@@ -37,6 +37,7 @@ class Catalogos(private val base: Base) {
         val ingreso = antes?.ingreso ?: c.ingreso.aLong()
         require(q.categoriaParecida(ingreso, nombre, c.id).executeAsOneOrNull() == null) { "Ya tienes una categoría con ese nombre" }
         val grupo = if (ingreso == 1L) null else grupo(c.grupo)
+        soltarNombre(tipoDe(ingreso), nombre, c.id)
         if (antes == null) {
             return@transactionWithResult nuevoId().also {
                 q.crearCategoria(it, nombre, ingreso, grupo, q.ultimoOrdenCategoria(ingreso).executeAsOne(), 0, c.icono)
@@ -44,7 +45,8 @@ class Catalogos(private val base: Base) {
         }
         q.cambiarCategoria(nombre, c.icono, grupo, c.id)
         if (antes.nombre != nombre) {
-            q.resubirPorCategoria(c.id)
+            q.recordarNombre(tipoDe(ingreso), antes.nombre, c.id)
+            q.tocarPorCategoria(c.id)
             // El límite se llama como su categoría.
             for (l in quitarLimites(c.id)) ponerLimite(nombre, l.centavos, l.moneda)
         }
@@ -54,12 +56,16 @@ class Catalogos(private val base: Base) {
     fun guardarGrupo(g: Grupo): String = base.transactionWithResult {
         val nombre = nombreValido(g.nombre)
         require(q.grupoParecido(nombre, g.id).executeAsOneOrNull() == null) { "Ya tienes un grupo con ese nombre" }
+        soltarNombre(GRUPO, nombre, g.id)
         if (g.id.isEmpty()) {
             return@transactionWithResult nuevoId().also { q.crearGrupo(it, nombre, q.ultimoOrdenGrupo().executeAsOne(), 0, g.icono) }
         }
         val antes = requireNotNull(q.nombreGrupo(g.id).executeAsOneOrNull()) { "Ese grupo ya no existe" }
         q.cambiarGrupo(nombre, g.icono, g.id)
-        if (antes != nombre) q.resubirPorGrupo(g.id)
+        if (antes != nombre) {
+            q.recordarNombre(GRUPO, antes, g.id)
+            q.tocarPorGrupo(g.id)
+        }
         g.id
     }
 
@@ -81,6 +87,7 @@ class Catalogos(private val base: Base) {
             q.juntarPistas(a, id)
         }
         quitarLimites(id)
+        q.olvidarNombresDe(id)
         q.borrarCategoria(id)
         base.respaldoQueries.anotarQuitado(id, "categoria")
     }
@@ -94,8 +101,57 @@ class Catalogos(private val base: Base) {
         q.moverCategoriasDeGrupo(a, id)
         q.juntarAvisosDeGrupo(a, id)
         q.juntarReglasDeGrupo(a, id)
+        q.olvidarNombresDe(id)
         q.borrarGrupo(id)
         base.respaldoQueries.anotarQuitado(id, "grupo")
+    }
+
+    /**
+     * [nombre] va a ser de otra. Si en la hoja todavía es el nombre anterior de alguna, los movimientos de esa se suben
+     * uno por uno: ya no se podría saber de cuál son por su nombre.
+     */
+    private fun soltarNombre(tipo: String, nombre: String, id: String) {
+        val suya = q.deAntes(tipo, nombre).executeAsOneOrNull() ?: return
+        if (suya != id) if (tipo == GRUPO) q.resubirPorGrupo(suya) else q.resubirPorCategoria(suya)
+        q.olvidarNombre(tipo, nombre)
+    }
+
+    /**
+     * Traduce los nombres de la hoja mientras no se entera de que algo se renombró. Quien baja los movimientos vuelve a subir
+     * los que sigan con el nombre anterior cuando la hoja ya tiene el nuevo: su script es viejo y no los cambió.
+     */
+    internal inner class Nombres(private val hojaSinCatalogo: Boolean) {
+        private val antes = q.nombresDeAntes().executeAsList().associateBy { it.tipo to it.nombre }
+        private val vistos = HashSet<Pair<String, String>>()
+
+        /** Si el último movimiento que se tradujo hay que volver a subirlo. */
+        var resubir = false
+            private set
+
+        fun empezar() { resubir = false }
+
+        fun categoria(escrito: String, ingreso: Boolean): String {
+            val nombre = sinEmoji(escrito)
+            return q.idCategoria(ingreso.aLong(), nombre).executeAsOneOrNull()
+                ?: deAntes(tipoDe(ingreso.aLong()), nombre) ?: categoria(escrito, ingreso, revisar = true)
+        }
+
+        fun grupo(escrito: String): String? {
+            val nombre = sinEmoji(escrito)
+            return q.idGrupo(nombre).executeAsOneOrNull() ?: deAntes(GRUPO, nombre) ?: grupo(escrito, revisar = true)
+        }
+
+        private fun deAntes(tipo: String, nombre: String): String? {
+            val a = antes[tipo to nombre] ?: return null
+            vistos += tipo to nombre
+            if (a.sync == 0L || hojaSinCatalogo) resubir = true
+            return a.id
+        }
+
+        /** La hoja ya tiene el nombre nuevo y nada usa el anterior. */
+        fun terminar() {
+            for ((clave, a) in antes) if (a.sync == 0L && clave !in vistos) q.olvidarNombre(a.tipo, a.nombre)
+        }
     }
 
     private fun nombreValido(escrito: String): String = sinEmoji(escrito.trim()).also {
@@ -133,6 +189,7 @@ class Catalogos(private val base: Base) {
                 q.juntarCategoriasDeGrupo(a, viejo)
                 q.juntarAvisosDeGrupo(a, viejo)
                 q.juntarReglasDeGrupo(a, viejo)
+                q.juntarNombres(a, viejo)
                 q.borrarGrupo(viejo)
             } else {
                 q.juntarMovimientos(a, viejo)
@@ -142,12 +199,19 @@ class Catalogos(private val base: Base) {
                 q.juntarAvisos(a, viejo)
                 q.juntarReglas(a, viejo)
                 q.juntarPistas(a, viejo)
+                q.juntarNombres(a, viejo)
                 q.borrarCategoria(viejo)
             }
         }
         fun quitar(r: Rubro, id: String) {
             base.respaldoQueries.anotarQuitado(id, if (r.ingreso == null) "grupo" else "categoria")
             juntadas = true
+        }
+        // Se renombró en otro teléfono: sus movimientos pueden venir todavía con el nombre anterior.
+        val nuevos = l.mapTo(HashSet()) { it.ingreso to it.nombre }
+        for (r in l) if (r.id in aqui) {
+            val antes = if (r.ingreso == null) q.nombreGrupo(r.id).executeAsOneOrNull() else q.unaCategoria(r.id).executeAsOneOrNull()?.nombre
+            if (antes != null && antes != r.nombre && (r.ingreso to antes) !in nuevos) q.recordarNombre(r.ingreso?.let { tipoDe(it.aLong()) } ?: GRUPO, antes, r.id)
         }
         // Libera los nombres mientras se acomodan: dos pudieron intercambiarlo.
         for (r in l) if (r.id in aqui) if (r.ingreso == null) q.renombrarGrupo(r.id, r.id) else q.renombrarCategoria(r.id, r.id)
@@ -184,12 +248,14 @@ class Catalogos(private val base: Base) {
                 q.juntarFijos(a, e.id)
                 q.juntarAvisos(a, e.id)
                 q.borrarLimitesDe(e.id)
+                q.olvidarNombresDe(e.id)
                 q.borrarCategoria(e.id)
             }
         } else if (q.movimientosDeGrupo(e.id).executeAsOne() > 0) base.respaldoQueries.resubirGrupo(e.id)
         else {
             q.juntarMovimientosDeGrupo(null, e.id)
             q.juntarCategoriasDeGrupo(null, e.id)
+            q.olvidarNombresDe(e.id)
             q.borrarGrupo(e.id)
         }
     }
@@ -223,18 +289,20 @@ class Catalogos(private val base: Base) {
         val nombre = sinEmoji(escrito)
         val i = ingreso.aLong()
         return q.idCategoria(i, nombre).executeAsOneOrNull()
-            ?: nuevoId().also { q.crearCategoria(it, nombre, i, null, AL_FINAL, revisar.aLong(), CatalogoInicial.iconoPara(nombre)) }
+            ?: nuevoId().also { soltarNombre(tipoDe(i), nombre, it); q.crearCategoria(it, nombre, i, null, AL_FINAL, revisar.aLong(), CatalogoInicial.iconoPara(nombre)) }
     }
 
     internal fun grupo(escrito: String, revisar: Boolean = false): String? {
         val nombre = sinEmoji(escrito)
         if (nombre.isEmpty()) return null
         return q.idGrupo(nombre).executeAsOneOrNull()
-            ?: nuevoId().also { q.crearGrupo(it, nombre, AL_FINAL, revisar.aLong(), CatalogoInicial.iconoPara(nombre)) }
+            ?: nuevoId().also { soltarNombre(GRUPO, nombre, it); q.crearGrupo(it, nombre, AL_FINAL, revisar.aLong(), CatalogoInicial.iconoPara(nombre)) }
     }
 
     private companion object {
         const val AL_FINAL = 1000L
+        const val GRUPO = "grupo"
+        fun tipoDe(ingreso: Long) = if (ingreso == 1L) "ingreso" else "egreso"
     }
 }
 

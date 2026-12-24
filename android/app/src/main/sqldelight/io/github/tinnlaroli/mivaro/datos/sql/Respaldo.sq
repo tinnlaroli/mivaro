@@ -1,4 +1,4 @@
--- Lo que se copia a la pestaña App de la hoja: tarjetas, pases, límites, categorías y grupos.
+-- Lo que se copia a la pestaña App de la hoja: tarjetas, pases, límites, categorías, grupos e inversiones.
 cuentasPorSubir:
 SELECT id, nombre, tipo, moneda, color, digitos, diseno, orden, rev FROM cuenta WHERE sync <> 0;
 
@@ -15,17 +15,29 @@ SELECT id, nombre, ingreso, icono, grupo_id, orden, rev FROM categoria WHERE syn
 gruposPorSubir:
 SELECT id, nombre, icono, orden, rev FROM grupo WHERE sync <> 0;
 
+-- El último precio escrito a mano va con su activo; los demás se vuelven a descargar.
+activosPorSubir:
+SELECT a.id, a.tipo, a.simbolo, a.nombre, a.moneda, a.fuente, a.fuente_id, a.rev, p.valor, p.fecha
+FROM activo a LEFT JOIN precio p ON p.activo_id = a.id AND p.origen = 'manual'
+  AND p.fecha = (SELECT MAX(fecha) FROM precio WHERE activo_id = a.id AND origen = 'manual')
+WHERE a.sync <> 0;
+
+operacionesPorSubir:
+SELECT id, fecha, cuenta_id, activo_id, tipo, cantidad, moneda, centavos, nota, rev FROM operacion WHERE sync <> 0;
+
 quitados:
 SELECT id, tipo FROM quitado;
 
 cuantos:
 SELECT (SELECT COUNT(*) FROM cuenta WHERE sync <> 0) + (SELECT COUNT(*) FROM pase WHERE sync <> 0)
   + (SELECT COUNT(*) FROM limite WHERE sync <> 0) + (SELECT COUNT(*) FROM quitado)
-  + (SELECT COUNT(*) FROM categoria WHERE sync <> 0 AND nombre <> '') + (SELECT COUNT(*) FROM grupo WHERE sync <> 0);
+  + (SELECT COUNT(*) FROM categoria WHERE sync <> 0 AND nombre <> '') + (SELECT COUNT(*) FROM grupo WHERE sync <> 0)
+  + (SELECT COUNT(*) FROM activo WHERE sync <> 0) + (SELECT COUNT(*) FROM operacion WHERE sync <> 0);
 
 estados:
 SELECT id, sync FROM cuenta UNION ALL SELECT id, sync FROM pase UNION ALL SELECT id, sync FROM limite
-UNION ALL SELECT id, sync FROM categoria WHERE nombre <> '' UNION ALL SELECT id, sync FROM grupo;
+UNION ALL SELECT id, sync FROM categoria WHERE nombre <> '' UNION ALL SELECT id, sync FROM grupo
+UNION ALL SELECT id, sync FROM activo UNION ALL SELECT id, sync FROM operacion;
 
 -- Respuesta de la hoja. La revisión evita dar por subido algo que cambió durante el envío.
 cuentaSubida:
@@ -42,6 +54,12 @@ UPDATE categoria SET sync = 0 WHERE id = ? AND rev = ?;
 
 grupoSubido:
 UPDATE grupo SET sync = 0 WHERE id = ? AND rev = ?;
+
+activoSubido:
+UPDATE activo SET sync = 0 WHERE id = ? AND rev = ?;
+
+operacionSubida:
+UPDATE operacion SET sync = 0 WHERE id = ? AND rev = ?;
 
 anotarQuitado:
 INSERT OR REPLACE INTO quitado (id, tipo) VALUES (?, ?);
@@ -64,6 +82,25 @@ UPDATE categoria SET sync = 1 WHERE id = ?;
 
 resubirGrupo:
 UPDATE grupo SET sync = 1 WHERE id = ?;
+
+resubirActivo:
+UPDATE activo SET sync = 1 WHERE id = ?;
+
+resubirOperacion:
+UPDATE operacion SET sync = 1 WHERE id = ?;
+
+bajarActivoNuevo:
+INSERT INTO activo (id, tipo, simbolo, nombre, moneda, sync) VALUES (?, ?, '', '', ?, 0);
+
+bajarActivo:
+UPDATE activo SET simbolo = :simbolo, nombre = :nombre, fuente = :fuente, fuente_id = :fuente_id WHERE id = :id;
+
+bajarOperacion:
+INSERT OR REPLACE INTO operacion (id, fecha, cuenta_id, activo_id, tipo, cantidad, moneda, centavos, nota, sync)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0);
+
+soltarOperaciones:
+UPDATE operacion SET cuenta_id = NULL WHERE cuenta_id = ?;
 
 -- Libera el nombre mientras se acomodan varias: dos pudieron intercambiarlo.
 apartarNombre:

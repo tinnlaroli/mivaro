@@ -25,9 +25,12 @@ void main() {
       await t.tap(find.text('Movimientos'));
       await t.pumpAndSettle();
       await guardar(t, 'movimientos$sufijo');
-      await t.tap(find.text('Tarjetas'));
+      await t.tap(find.text('Cartera'));
       await t.pumpAndSettle();
       await guardar(t, 'tarjetas$sufijo');
+      await t.tap(find.text('Inversiones').hitTestable());
+      await t.pumpAndSettle();
+      await guardar(t, 'inversiones$sufijo');
       await t.tap(find.text('Mes'));
       await t.pumpAndSettle();
       await guardar(t, 'mes$sufijo');
@@ -46,7 +49,7 @@ void main() {
 
     testWidgets('tarjeta$sufijo', (t) async {
       await abrir(t, b);
-      await t.tap(find.text('Tarjetas'));
+      await t.tap(find.text('Cartera'));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Agregar tarjeta'));
       await t.pumpAndSettle();

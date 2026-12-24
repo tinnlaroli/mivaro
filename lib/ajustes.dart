@@ -82,6 +82,23 @@ class PantallaAjustes extends StatelessWidget {
                 '${cuantos(e.ingresos.length + e.egresos.length, 'categoría')} y ${cuantos(e.grupos.length, 'grupo')}',
                 () => _abrir(context, PantallaCatalogos(app)),
               ),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.accion),
+                title: const Text('Mostrar inversiones'),
+                subtitle: const Text('Al quitarlas de la vista no se borra nada'),
+                value: e.verInversiones,
+                onChanged: (v) => app.hacer(() => Nativo.verInversiones(v)),
+              ),
+              if (e.verInversiones && e.inversiones.any((i) => i.fuenteId.isNotEmpty))
+                SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                  secondary: const IconoCirculo(Iconos.cripto),
+                  title: const Text('Precio de cripto solo'),
+                  subtitle: const Text('Pregunta a CoinGecko al abrir la app. Nunca sabe cuánto tienes'),
+                  value: e.preciosSolos,
+                  onChanged: (v) => app.hacer(() => Nativo.preciosSolos(v)),
+                ),
               const Seccion('Tus datos'),
               _Renglon(Iconos.excel, 'Traer de Excel o Google Sheets', 'Agrega los movimientos de un archivo .xlsx', app.importar),
               _Renglon(

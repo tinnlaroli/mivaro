@@ -1,0 +1,62 @@
+activos:
+SELECT id, tipo, simbolo, nombre, fuente_id FROM activo WHERE activo = 1 AND sync <> 2 ORDER BY nombre;
+
+deFuente:
+SELECT id, fuente_id FROM activo WHERE fuente = ? AND fuente_id <> '' AND activo = 1 AND sync <> 2;
+
+existeActivo:
+SELECT COUNT(*) FROM activo WHERE id = ?;
+
+crearActivo:
+INSERT INTO activo (id, tipo, simbolo, nombre, moneda, fuente, fuente_id, sync, rev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+tocarActivo:
+UPDATE activo SET sync = 1, rev = rev + 1 WHERE id = ?;
+
+borrarActivo:
+DELETE FROM activo WHERE id = ?;
+
+operaciones:
+SELECT id, fecha, cuenta_id, activo_id, tipo, cantidad, centavos, nota FROM operacion WHERE sync <> 2;
+
+existeOperacion:
+SELECT COUNT(*) FROM operacion WHERE id = ?;
+
+activoDe:
+SELECT activo_id FROM operacion WHERE id = ?;
+
+tipoSinCuenta:
+SELECT tipo FROM operacion WHERE id = ? AND cuenta_id IS NULL;
+
+idsDe:
+SELECT id FROM operacion WHERE activo_id = ?;
+
+primeraFecha:
+SELECT MIN(fecha) AS primera FROM operacion WHERE activo_id = ? AND sync <> 2;
+
+crearOperacion:
+INSERT INTO operacion (id, fecha, cuenta_id, activo_id, tipo, cantidad, moneda, centavos, nota, sync, rev)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+cambiarOperacion:
+UPDATE operacion SET fecha = :fecha, cuenta_id = :cuenta_id, tipo = :tipo, cantidad = :cantidad, centavos = :centavos,
+  nota = :nota, sync = 1, rev = rev + 1 WHERE id = :id;
+
+borrarOperacion:
+DELETE FROM operacion WHERE id = ?;
+
+borrarOperacionesDe:
+DELETE FROM operacion WHERE activo_id = ?;
+
+-- Se quitó la tarjeta: la compra se conserva y su dinero sigue contando como gastado, sin asignar.
+soltarCuenta:
+UPDATE operacion SET cuenta_id = NULL, sync = MAX(sync, 1), rev = rev + 1 WHERE cuenta_id = ?;
+
+precios:
+SELECT activo_id, fecha, valor, origen FROM precio;
+
+ponerPrecio:
+INSERT OR REPLACE INTO precio (activo_id, fecha, valor, origen) VALUES (?, ?, ?, ?);
+
+cuantosPrecios:
+SELECT COUNT(*) FROM precio WHERE activo_id = :activo AND origen = :origen AND fecha >= :desde;

@@ -8,6 +8,7 @@ import 'avisos.dart';
 import 'datos.dart';
 import 'disenos.dart';
 import 'iconos.dart';
+import 'inversiones.dart';
 import 'main.dart';
 import 'piezas.dart';
 import 'tema.dart';
@@ -20,17 +21,17 @@ const tiposCuenta = {
   'efectivo': ('Efectivo', Iconos.efectivo),
 };
 
-/// La cartera: tus tarjetas apiladas. La del frente es la elegida; debajo está lo que pasó con ella.
-class SeccionTarjetas extends StatefulWidget {
+/// Tus tarjetas apiladas, con lo que pasó con la del frente, y del otro lado tus inversiones.
+class SeccionCartera extends StatefulWidget {
   final PrincipalState app;
   final Estado e;
-  const SeccionTarjetas(this.app, this.e, {super.key});
+  const SeccionCartera(this.app, this.e, {super.key});
 
   @override
-  State<SeccionTarjetas> createState() => _SeccionTarjetasState();
+  State<SeccionCartera> createState() => _SeccionCarteraState();
 }
 
-class _SeccionTarjetasState extends State<SeccionTarjetas> {
+class _SeccionCarteraState extends State<SeccionCartera> {
   String? _frente;
 
   PrincipalState get app => widget.app;
@@ -60,19 +61,58 @@ class _SeccionTarjetasState extends State<SeccionTarjetas> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-        AppBar(
-          titleSpacing: margen,
-          automaticallyImplyLeading: false,
-          title: const Text('Tarjetas'),
-          actions: [
-            if (e.cuentas.isNotEmpty)
-              Builder(builder: (c) => IconButton(onPressed: () => abrir(c), icon: const Icon(Iconos.agregar), tooltip: 'Agregar tarjeta')),
-            const SizedBox(width: 6),
-          ],
-        ),
-        Expanded(child: e.cuentas.isEmpty ? _vacia() : _cartera()),
-      ]);
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: app.cartera,
+        builder: (context, lado, _) {
+          final t = Theme.of(context), invierte = e.verInversiones && lado == 1;
+          return Column(children: [
+            AppBar(
+              titleSpacing: margen,
+              automaticallyImplyLeading: false,
+              title: const Text('Cartera'),
+              actions: [
+                if (invierte ? e.inversiones.isNotEmpty : e.cuentas.isNotEmpty)
+                  Builder(
+                    builder: (c) => IconButton(
+                      onPressed: () => invierte ? VistaInversiones.agregar(app, e, c) : abrir(c),
+                      icon: const Icon(Iconos.agregar),
+                      tooltip: invierte ? 'Agregar inversión' : 'Agregar tarjeta',
+                    ),
+                  ),
+                const SizedBox(width: 6),
+              ],
+            ),
+            if (e.verInversiones)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(margen, 0, margen, 14),
+                child: Segmentos(
+                  opciones: const [('Tarjetas', Iconos.tarjetas), ('Inversiones', Iconos.accion)],
+                  elegido: lado,
+                  color: t.colorScheme.primary,
+                  sobre: t.colorScheme.onPrimary,
+                  alElegir: (i) {
+                    HapticFeedback.selectionClick();
+                    app.cartera.value = i;
+                  },
+                ),
+              ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: dura(context, media),
+                switchInCurve: entrada,
+                transitionBuilder: (w, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: Offset(w.key == const ValueKey(true) ? .12 : -.12, 0), end: Offset.zero).animate(a), child: w),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(invierte),
+                  child: invierte ? VistaInversiones(app, e) : e.cuentas.isEmpty ? _vacia() : _cartera(),
+                ),
+              ),
+            ),
+          ]);
+        },
+      );
 
   Widget _vacia() => SingleChildScrollView(
         child: Vacio(
@@ -95,7 +135,13 @@ class _SeccionTarjetasState extends State<SeccionTarjetas> {
   Widget _cartera() {
     final t = Theme.of(context), c = frente;
     final suma = e.cuentas.fold(0, (a, x) => a + x.centavos), sobra = e.saldo - suma;
-    final suyos = [for (final m in e.movimientos) if (m.cuenta == c.id) m].take(20).toList();
+    // Lo que se compró o vendió con ella también explica su saldo.
+    final suyos = <(String, Widget)>[
+      for (final m in e.movimientos.where((m) => m.cuenta == c.id).take(20))
+        (m.fecha, FilaMov(app, e, m, key: ValueKey(m.id), conFecha: true, conCuenta: false)),
+      for (final i in e.inversiones)
+        for (final o in i.operaciones) if (o.cuenta == c.id) (o.fecha, FilaOperacion(app, e, i, o, key: ValueKey(o.id), enTarjeta: true)),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
     return ListView(padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom), children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(margen, 0, margen, 18),
@@ -152,10 +198,7 @@ class _SeccionTarjetasState extends State<SeccionTarjetas> {
                 style: t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant),
               ),
             ),
-          ListaViva(children: [
-            for (final m in suyos)
-              FilaMov(app, e, m, key: ValueKey(m.id), conFecha: true, conCuenta: false),
-          ]),
+          ListaViva(children: [for (final (_, w) in suyos.take(20)) w]),
         ]),
       ),
     ]);

@@ -109,7 +109,7 @@ Medido sobre el fondo crema. AA pide 4.5 para texto y 3 para iconos y bordes.
 
 **La regla del significado.** Gasto, entra y se mueve siempre llevan signo, texto o icono además del color.
 
-**La regla de lo aproximado.** Un valor convertido o de mercado lleva "aprox." y su fecha. Ganar o perder en una inversión se dice con palabras y en tinta: todavía no entró ni salió dinero.
+**La regla de lo aproximado.** Un valor convertido o de mercado lleva "aprox." y su fecha. Ganar o perder en una inversión se dice con palabras y en tinta: todavía no entró ni salió dinero. Ese valor nunca se suma a lo que queda.
 
 ## Typography
 
@@ -123,7 +123,7 @@ Medido sobre el fondo crema. AA pide 4.5 para texto y 3 para iconos y bordes.
 
 Una columna con margen de 18dp. 22dp antes de cada sección y 8dp después. Filas de 60dp o más. Contenido de borde a borde, respetando barras del sistema y teclado. En pantallas de 600dp o más, la barra inferior pasa a lateral.
 
-Navegación: Inicio, Movimientos, Tarjetas y Mes; Patrimonio se suma si hay metas, inversiones u otra moneda. Ajustes va en la barra superior.
+Navegación: Inicio, Movimientos, Cartera y Mes. Cartera tiene dos lados, Tarjetas e Inversiones; si las inversiones se apagan, solo quedan las tarjetas. Ajustes va en la barra superior.
 
 ## Elevation & Depth
 

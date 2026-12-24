@@ -53,6 +53,7 @@ class Cuentas(private val base: Base) {
         q.borrarRepartos(id)
         q.soltarSalidas(id)
         q.soltarLlegadas(id)
+        base.inversionesQueries.soltarCuenta(id)
         q.borrar(id)
         base.respaldoQueries.anotarQuitado(id, "cuenta")
     }

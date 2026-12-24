@@ -14,6 +14,7 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Categorías y grupos | <img src="capturas/categorias.png" width="200"> | <img src="capturas/categorias-oscuro.png" width="200"> |
 | Editar categoría | <img src="capturas/categoria-editar.png" width="200"> | <img src="capturas/categoria-editar-oscuro.png" width="200"> |
 | Tarjetas | <img src="capturas/tarjetas.png" width="200"> | <img src="capturas/tarjetas-oscuro.png" width="200"> |
+| Inversiones | <img src="capturas/inversiones.png" width="200"> | <img src="capturas/inversiones-oscuro.png" width="200"> |
 | Diseño de tarjeta | <img src="capturas/tarjeta-diseno.png" width="200"> | <img src="capturas/tarjeta-diseno-oscuro.png" width="200"> |
 | Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
@@ -70,6 +71,6 @@ El [plano de la cartera](mockups/plano-cuentas.html) tiene las medidas de las ta
 | shadcn/ui | Es solo para páginas web con React. Su lugar lo ocupan los componentes Material 3 de Flutter |
 | GSAP | Es solo para web. Las animaciones se harán con las de Flutter |
 
-**Patrimonio** ocupa la cuarta pestaña solo si están activas las metas, las inversiones o más de una moneda. Quien solo anota gastos ve tres.
+Las inversiones quedaron dentro de **Cartera**, y no en una pestaña Patrimonio como en la propuesta: el menú ya tiene dos secciones a cada lado del botón Anotar. Quien no invierte las apaga y solo ve sus tarjetas.
 
-Faltan por dibujar: cambio de divisas, registrar una compra de inversión, tarjeta de crédito, funciones activas, restaurar respaldo, detalle de una cuenta, editar un movimiento, conectar la hoja y elegir apps.
+Faltan por dibujar: cambio de divisas, tarjeta de crédito, funciones activas, restaurar respaldo, detalle de una cuenta, editar un movimiento, conectar la hoja y elegir apps.

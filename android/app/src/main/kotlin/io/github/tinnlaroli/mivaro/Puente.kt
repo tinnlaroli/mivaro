@@ -16,6 +16,12 @@ import io.github.tinnlaroli.mivaro.dominio.diario.Cuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
 import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.dominio.inversion.Activo
+import io.github.tinnlaroli.mivaro.dominio.inversion.Historia
+import io.github.tinnlaroli.mivaro.dominio.inversion.Operacion
+import io.github.tinnlaroli.mivaro.dominio.inversion.TipoActivo
+import io.github.tinnlaroli.mivaro.dominio.inversion.TipoOperacion
+import io.github.tinnlaroli.mivaro.dominio.inversion.valorDe
 import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
@@ -76,6 +82,19 @@ class Puente(private val actividad: MainActivity) {
             else libro.catalogos.borrarCategoria(r.getString("id"), r.getString("destino"))
             subir()
         }
+        "guardarOperacion" -> {
+            val j = JSONObject(c.arguments as String)
+            libro.inversiones.guardar(activoDe(j.getJSONObject("activo")), operacionDe(j)).also { subir() }
+        }
+        "borrarOperacion" -> { libro.inversiones.borrarOperacion(c.arguments as String); subir() }
+        "borrarInversion" -> { libro.inversiones.borrar(c.arguments as String); subir() }
+        "ponerPrecio" -> {
+            val j = JSONObject(c.arguments as String)
+            libro.inversiones.ponerPrecio(j.getString("activo"), j.getDouble("valor"))
+            subir()
+        }
+        "verInversiones" -> { ajustes.verInversiones = c.arguments as Boolean; null }
+        "preciosSolos" -> { ajustes.preciosSolos = c.arguments as Boolean; null }
         "ponerTema" -> { ajustes.tema = c.arguments as String; actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }; null }
         "ocultar" -> { ajustes.ocultar = c.arguments as Boolean; null }
         "buscarVersiones" -> { ajustes.buscarVersiones = c.arguments as Boolean; null }
@@ -118,6 +137,8 @@ class Puente(private val actividad: MainActivity) {
             .put("movimientos", JSONArray(libro.movimientos.todos().map { it.aJson() }))
             .put("saldo", libro.movimientos.saldo().centavos)
             .put("cuentas", JSONArray(libro.cuentas.todas().map { it.aJson() }))
+            .put("inversiones", inversiones()).put("verInversiones", ajustes.verInversiones)
+            .put("preciosSolos", ajustes.preciosSolos).put("ultimosPrecios", ajustes.ultimosPrecios)
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
             .put("porSubir", libro.cuantosPorSubir())
             .put("conectado", ajustes.conectado).put("ultimaSync", ajustes.ultimaSync).put("error", ajustes.error)
@@ -132,6 +153,11 @@ class Puente(private val actividad: MainActivity) {
             .put("grupoDe", JSONObject(deEgreso.associate { it.nombre to it.grupo }))
             .put("iconos", JSONObject(deEgreso.associate { it.nombre to it.icono }))
             .put("iconosGrupo", JSONObject(grupos.associate { it.nombre to it.icono }))
+    }
+
+    private fun inversiones(): JSONArray {
+        val hoy = LocalDate.now()
+        return JSONArray(libro.inversiones.todas().map { it.aJson(hoy) })
     }
 
     /** Lee el archivo elegido y dice qué traería, sin guardar nada todavía. */
@@ -197,6 +223,30 @@ internal fun cuentaDe(j: JSONObject) = Cuenta(
 internal fun Cuenta.aJson(): JSONObject = JSONObject()
     .put("id", id).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("color", color).put("digitos", digitos)
     .put("centavos", centavos).put("diseno", diseno)
+
+internal fun activoDe(j: JSONObject) = Activo(
+    j.optString("id"), TipoActivo.valueOf(j.getString("tipo").uppercase()), j.getString("simbolo"), j.getString("nombre"), j.optString("fuenteId"),
+)
+
+internal fun operacionDe(j: JSONObject) = Operacion(
+    j.optString("id"), "", LocalDate.parse(j.getString("fecha")), TipoOperacion.valueOf(j.getString("tipo").uppercase()),
+    j.getLong("cantidad"), j.getLong("centavos"), j.optString("cuenta"), j.optString("nota"),
+)
+
+/** [valores] trae lo que valía cada día del último año, para la gráfica. */
+internal fun Historia.aJson(hoy: LocalDate): JSONObject {
+    val p = precio(hoy)
+    return JSONObject()
+        .put("id", activo.id).put("tipo", activo.tipo.name.lowercase()).put("simbolo", activo.simbolo).put("nombre", activo.nombre)
+        .put("fuenteId", activo.fuenteId).put("cantidad", posicion.cantidad).put("costo", posicion.costo).put("realizado", posicion.realizado)
+        .put("valor", if (p == null) 0 else valorDe(posicion.cantidad, p.valor)).put("precio", p?.valor ?: 0.0)
+        .put("fechaPrecio", p?.fecha?.toString().orEmpty()).put("origen", p?.origen.orEmpty())
+        .put("valores", JSONArray(valores(hoy.minusDays(364), 365).toList()))
+        .put("operaciones", JSONArray(operaciones.reversed().map { o ->
+            JSONObject().put("id", o.id).put("fecha", o.fecha.toString()).put("tipo", o.tipo.name.lowercase()).put("compra", o.tipo.suma > 0)
+                .put("cantidad", o.cantidad).put("centavos", o.centavos).put("cuenta", o.cuenta).put("nota", o.nota)
+        }))
+}
 
 internal fun Categoria.aJson(): JSONObject = JSONObject()
     .put("id", id).put("nombre", nombre).put("tipo", if (ingreso) "ingreso" else "egreso").put("icono", icono)

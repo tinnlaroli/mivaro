@@ -7,6 +7,7 @@ import 'carga.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
+import 'inversiones.dart';
 import 'main.dart';
 import 'piezas.dart';
 import 'resumen.dart';
@@ -24,7 +25,6 @@ class SeccionInicio extends StatefulWidget {
 }
 
 class _SeccionInicioState extends State<SeccionInicio> {
-  static const _plazos = {30: '30 días', 90: '3 meses', 365: '1 año'};
   int plazo = 30;
   bool todosLosVales = false;
 
@@ -120,6 +120,7 @@ class _SeccionInicioState extends State<SeccionInicio> {
                     ),
                   ]),
                 ],
+                if (e.verInversiones && e.inversiones.any((i) => i.cantidad > 0)) _inversiones(),
                 Seccion('Lo último', accion: 'Ver todo', alTocar: () => app.ir(1)),
                 ListaViva(children: [
                   for (final m in e.movimientos.take(5))
@@ -173,37 +174,11 @@ class _SeccionInicioState extends State<SeccionInicio> {
         ),
         if (!sinNada) ...[
           const SizedBox(height: 12),
-          LineaSaldo(puntos: saldos(e.movimientos, fin.subtract(Duration(days: plazo, hours: -12)).soloDia, fin)),
+          LineaSaldo(puntos: saldos(e.movimientos, fin.subtract(Duration(days: plazo, hours: -12)).soloDia, fin, flujos: e.flujos)),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Stack(children: [
-              // La marca se desliza hasta el plazo elegido.
-              Positioned.fill(
-                child: AnimatedAlign(
-                  duration: dura(context, media),
-                  curve: entrada,
-                  alignment: Alignment(_plazos.keys.toList().indexOf(plazo) - 1, 0),
-                  child: FractionallySizedBox(
-                    widthFactor: 1 / _plazos.length,
-                    child: Container(decoration: BoxDecoration(color: c.enPanel.withValues(alpha: .14), borderRadius: BorderRadius.circular(12))),
-                  ),
-                ),
-              ),
-              Row(children: [
-              for (final MapEntry(key: dias, value: nombre) in _plazos.entries)
-                Expanded(
-                  child: Semantics(
-                    selected: plazo == dias,
-                    child: TextButton(
-                      onPressed: () => setState(() => plazo = dias),
-                      style: TextButton.styleFrom(foregroundColor: plazo == dias ? c.enPanel : c.enPanelSuave),
-                      child: Text(nombre),
-                    ),
-                  ),
-                ),
-              ]),
-            ]),
+            child: Plazos(plazo: plazo, alElegir: (p) => setState(() => plazo = p)),
           ),
         ],
       ]),
@@ -276,6 +251,28 @@ class _SeccionInicioState extends State<SeccionInicio> {
             ),
           ),
       ]),
+    );
+  }
+
+  /// Aparte y sin sumarse a lo que queda: no es dinero para gastar.
+  Widget _inversiones() {
+    final t = Theme.of(context), tengo = e.inversiones.where((i) => i.cantidad > 0);
+    final valor = tengo.fold(0, (a, i) => a + i.valor), costo = tengo.fold(0, (a, i) => a + i.costo);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(margen, 14, margen, 0),
+      child: Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          leading: Icon(Iconos.accion, color: t.colorScheme.primary),
+          title: const Text('Inversiones, aprox.'),
+          subtitle: Text(resultado(valor, costo)),
+          trailing: Text(dinero(valor), style: t.textTheme.titleMedium!.monto),
+          onTap: () {
+            app.cartera.value = 1;
+            app.ir(2);
+          },
+        ),
+      ),
     );
   }
 

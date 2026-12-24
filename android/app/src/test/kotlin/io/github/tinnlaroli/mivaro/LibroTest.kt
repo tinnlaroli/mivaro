@@ -356,7 +356,7 @@ class LibroTest {
         val id = avisar("Pagaste $120 en Tacos El Güero")!!
         // Como quedaba en la versión 2: el emoji dentro del nombre y sin icono.
         listOf(
-            "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno",
+            "DROP TABLE antes", "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno",
             "UPDATE categoria SET icono = ''", "UPDATE grupo SET icono = ''",
             "UPDATE categoria SET nombre = '\uD83C\uDF57 Comida' WHERE nombre = 'Comida'",
             "UPDATE grupo SET nombre = '\uD83D\uDED2 Casa y comida' WHERE nombre = 'Casa y comida'",
@@ -434,7 +434,9 @@ class LibroTest {
     // ---------- respaldo de tarjetas, pases y límites ----------
 
     /** Se porta como Codigo.gs: guarda lo que llega y devuelve todo. El JSON va y viene de verdad. */
-    private class HojaFalsa {
+    /** [renombra]: como el script actual, que cambia el nombre en las filas; los anteriores no lo hacían. */
+    private class HojaFalsa(val renombra: Boolean = false) {
+        val recibidos = mutableListOf<String>()
         val movs = LinkedHashMap<String, JSONObject>()
         val extras = LinkedHashMap<String, JSONObject>()
 
@@ -442,6 +444,12 @@ class LibroTest {
 
         fun recibir(p: JSONObject): RespuestaHoja {
             val hechos = org.json.JSONArray()
+            if (renombra) for (e in filas(p, "extras")) if (e.getString("tipo") in listOf("categoria", "grupo")) {
+                val antes = extras[e.getString("id")]?.getJSONObject("datos")?.optString("nombre").orEmpty()
+                val ahora = e.getJSONObject("datos").optString("nombre")
+                if (antes.isNotEmpty() && ahora.isNotEmpty()) for (m in movs.values) if (m.getString(e.getString("tipo")) == antes) m.put(e.getString("tipo"), ahora)
+            }
+            filas(p, "cambios").mapTo(recibidos) { it.getString("id") }
             for (c in filas(p, "cambios")) c.let {
                 if (it.getBoolean("borrar")) movs.remove(it.getString("id")) else movs[it.getString("id")] = it
                 hechos.put(it["id"])
@@ -599,7 +607,7 @@ class LibroTest {
         libro.movimientos.guardar(gasto(200))
         libro.catalogos.ponerLimite("Comida", 100)
         val antes = libro.foto()
-        listOf("DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
+        listOf("DROP TABLE antes", "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
         Esquema.migrate(db, 3, Esquema.version)
         assertEquals(antes, libro.foto())
         assertEquals(listOf(con), libro.movimientos.porSubir().map { it.id })
@@ -619,7 +627,8 @@ class LibroTest {
         db.execute(null, "UPDATE mov SET sync = 0", 0)
         c.guardarCategoria(cat("Comida").copy(nombre = " \uD83C\uDF57 Alimentos ", icono = "pizza", grupo = "Salud"))
         assertEquals(listOf("Salud", "pizza"), cat("Alimentos").let { listOf(it.grupo, it.icono) })
-        assertEquals(listOf(m to "Alimentos"), libro.movimientos.porSubir().map { it.id to it.categoria })
+        assertEquals(listOf(m to "Alimentos"), libro.movimientos.todos().map { it.id to it.categoria })
+        assertEquals("la hoja cambia sus movimientos", 0L, libro.movimientos.cuantosPorSubir())
         assertEquals(mapOf("Alimentos" to 5000L), c.limites())
         // Los avisos la siguen encontrando y no reviven el nombre anterior.
         val a = libro.avisos.uno(avisar("Compraste \$85.00 en OXXO NORTE")!!)!!
@@ -715,6 +724,52 @@ class LibroTest {
         libro.sincronizar(h)
         b.sincronizar(h)
         assertEquals(libro.foto(), b.foto())
+    }
+
+    @Test fun renombrarSubeUnSoloCambio() {
+        for (renombra in listOf(true, false)) {
+            val l = otroTelefono()
+            val h = HojaFalsa(renombra)
+            repeat(20) { l.movimientos.guardar(gasto(100L + it, grupo = "Casa y comida")) }
+            l.sincronizar(h)
+            val b = otroTelefono().also { it.sincronizar(h) }
+            h.recibidos.clear()
+            l.catalogos.guardarCategoria(cat("Comida", l).copy(nombre = "Alimentos"))
+            l.catalogos.guardarGrupo(gru("Casa y comida", l).copy(nombre = "Hogar"))
+            assertEquals(2L, l.cuantosPorSubir())
+            // Una respuesta que ya venía en camino trae los nombres de antes.
+            l.aplicar(emptyList(), emptyList(), h.recibir(HojaAppsScript.escribir("k", emptyList())))
+            assertEquals(2L, l.cuantosPorSubir())
+            assertTrue(l.catalogos.categorias().none { it.nombre == "Comida" })
+            l.sincronizar(h)
+            assertEquals("con un script viejo se suben uno por uno", if (renombra) 0 else 20, h.recibidos.size)
+            assertEquals(0L, l.cuantosPorSubir())
+            assertTrue(h.movs.values.all { it.getString("categoria") == "Alimentos" && it.getString("grupo") == "Hogar" })
+            b.sincronizar(h)
+            assertEquals(l.foto(), b.foto())
+            // Ya se puede usar otra vez el nombre anterior para algo distinto.
+            l.catalogos.guardarCategoria(cat("Salud", l).copy(id = "", nombre = "Comida"))
+            val nuevo = l.movimientos.guardar(gasto(5))
+            l.sincronizar(h)
+            assertEquals(listOf(nuevo), l.movimientos.todos().filter { it.categoria == "Comida" }.map { it.id })
+        }
+    }
+
+    @Test fun usarElNombreAnteriorAntesDeSincronizarNoRevuelveNada() {
+        for (renombra in listOf(true, false)) {
+            val l = otroTelefono()
+            val h = HojaFalsa(renombra)
+            val viejos = List(3) { l.movimientos.guardar(gasto(100L + it)) }.toSet()
+            l.sincronizar(h)
+            l.catalogos.guardarCategoria(cat("Comida", l).copy(nombre = "Alimentos"))
+            val nuevo = l.movimientos.guardar(gasto(7))
+            assertEquals(1, l.catalogos.categorias().count { it.nombre == "Comida" })
+            l.sincronizar(h)
+            l.sincronizar(h)
+            val por = l.movimientos.todos().groupBy({ it.categoria }, { it.id }).mapValues { it.value.toSet() }
+            assertEquals(mapOf("Alimentos" to viejos, "Comida" to setOf(nuevo)), por)
+            assertEquals(0L, l.cuantosPorSubir())
+        }
     }
 
     @Test fun borrarAquiLoQueAllaSeUsa() {

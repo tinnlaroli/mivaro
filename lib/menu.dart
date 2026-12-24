@@ -9,7 +9,7 @@ import 'tema.dart';
 const secciones = [
   ('Inicio', Iconos.inicio),
   ('Movimientos', Iconos.movimientos),
-  ('Tarjetas', Iconos.tarjetas),
+  ('Cartera', Iconos.tarjetas),
   ('Mes', Iconos.mes),
 ];
 

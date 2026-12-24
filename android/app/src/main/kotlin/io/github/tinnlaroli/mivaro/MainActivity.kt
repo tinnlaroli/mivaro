@@ -14,11 +14,15 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.github.tinnlaroli.mivaro.datos.Ajustes
+import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.datos.precios.CoinGecko
 import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
 import io.github.tinnlaroli.mivaro.sistema.Instalacion
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /** Ventana de la app: conecta Flutter con el [Puente] y abre los permisos de Android. */
@@ -44,7 +48,7 @@ class MainActivity : FlutterActivity() {
                 // Estos dos no pasan por la base: el tema se pide antes de dibujar y el selector espera a la persona.
                 if (c.method == "tema") return@setMethodCallHandler r.success(Ajustes(this@MainActivity).tema)
                 if (c.method == "elegirArchivo") return@setMethodCallHandler elegirArchivo(r)
-                if (c.method == "buscarVersion" || c.method == "actualizar") return@setMethodCallHandler enRed(c.method, c.arguments, r)
+                if (c.method in DE_RED) return@setMethodCallHandler enRed(c.method, c.arguments, r)
                 hilo.execute {
                     try {
                         val v = puente.atender(c)
@@ -60,8 +64,26 @@ class MainActivity : FlutterActivity() {
         Sincronizar.pedirla(this)
     }
 
+    /** Historias de precio que ya se pidieron desde que se abrió, para no repetirlas si vinieron incompletas. */
+    private val pedidas = HashSet<String>()
+
+    /** Devuelve si hubo consulta. Por su cuenta, a lo mucho cada media hora. */
+    private fun precios(forzar: Boolean): Boolean {
+        val ajustes = Ajustes(this)
+        val ahora = System.currentTimeMillis()
+        if (!forzar && (!ajustes.verInversiones || !ajustes.preciosSolos || ahora - ajustes.ultimosPrecios in 0..MEDIA_HORA)) return false
+        val i = Libro.de(this).inversiones
+        if (!i.tieneDe(CoinGecko.NOMBRE)) return false
+        i.actualizar(CoinGecko(), yaSeIntento = { !pedidas.add(it) })
+        ajustes.ultimosPrecios = ahora
+        return true
+    }
+
+    private fun buscarCripto(texto: String) =
+        JSONArray(CoinGecko().buscar(texto).map { JSONObject().put("fuenteId", it.id).put("simbolo", it.simbolo).put("nombre", it.nombre) }).toString()
+
     /** "buscarVersion" dice si hay una nueva. "actualizar" devuelve `false` si antes hay que dar permiso. */
-    private fun enRed(metodo: String, forzar: Any?, r: MethodChannel.Result) {
+    private fun enRed(metodo: String, dato: Any?, r: MethodChannel.Result) {
         val a = Actualizar(this)
         if (metodo == "actualizar" && !a.puedeInstalar()) {
             startActivity(a.permiso())
@@ -69,8 +91,12 @@ class MainActivity : FlutterActivity() {
         }
         red.execute {
             try {
-                val v = if (metodo == "buscarVersion") a.buscar(forzar == true)
-                else { a.instalar { p -> principal.post { canal?.invokeMethod("avance", p) } }; true }
+                val v: Any = when (metodo) {
+                    "buscarVersion" -> a.buscar(dato == true)
+                    "precios" -> precios(dato == true)
+                    "buscarCripto" -> buscarCripto(dato as String)
+                    else -> { a.instalar { p -> principal.post { canal?.invokeMethod("avance", p) } }; true }
+                }
                 principal.post { r.success(v) }
             } catch (e: Exception) {
                 val causa = if (e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) "Sin conexión a internet" else e.message
@@ -158,6 +184,8 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val ARCHIVO = 2
+        const val MEDIA_HORA = 30 * 60_000L
+        val DE_RED = setOf("buscarVersion", "actualizar", "precios", "buscarCripto")
     }
 
     /** Android solo pregunta las primeras veces; después hay que abrir sus ajustes. */

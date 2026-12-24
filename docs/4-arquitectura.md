@@ -73,7 +73,7 @@ lib/
 | **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Hechos los tres que se usan: `Movimientos`, `Avisos` y `Catalogos` |
 | **Fachada** | `Puente` | Una sola entrada para Flutter, con pocas acciones claras | Hecho |
 | **Estrategia** | `LectorAhorro`, `LectorGeneral` y uno por banco si hace falta | Agregar un banco sin tocar a los demás | Hecho |
-| **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Falta |
+| **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Hecho con CoinGecko |
 | **Objeto de valor** | `Dinero(centavos, moneda)`, `Cantidad` | Sumar pesos con dólares no compila o falla de inmediato | Hecho `Dinero`; falta `Cantidad` |
 | **Cadena de reglas** | `Dudas`: pase, dólares, repetido, retiro | Orden claro de advertencias; cada una se prueba sola | Hecho |
 | **Comando con deshacer** | `Decision`: aplicar y revertir | Deshacer retira justo lo que se creó | Falta |
@@ -92,14 +92,14 @@ lib/
 | Qué | Fuente propuesta | Condiciones | Si falla |
 |---|---|---|---|
 | Divisas | [Frankfurter](https://frankfurter.dev/) | Sin clave. Un valor por día hábil, no en vivo | Último guardado o a mano |
-| Cripto | [CoinGecko](https://www.coingecko.com/en/api/pricing) | Clave gratuita de cada persona, con tope mensual y mención de la fuente | Último guardado o a mano |
+| Cripto | [CoinGecko](https://www.coingecko.com/en/api/pricing) | Sin clave, con tope de consultas por minuto y mención de la fuente. Hasta un año de historia | Último guardado o a mano |
 | Acciones y ETF | Por elegir | Las opciones gratuitas limitan consultas y no se ha confirmado cuál cubre la Bolsa Mexicana | A mano |
 | NFT, bonos y otros | Ninguna | No hay un precio único confiable | A mano |
 
-- El 22 de diciembre de 2026 Frankfurter y CoinGecko respondieron a una consulta de prueba, la primera con pesos mexicanos. No se ha probado el uso continuo.
-- Cada persona pone su propia clave. Una clave compartida en un proyecto abierto quedaría a la vista y se agotaría.
-- Se consulta al abrir Patrimonio y como máximo una vez al día en segundo plano.
-- Solo viaja el símbolo, nunca la cantidad. Aun así, la fuente puede saber qué activos interesan; por eso viene apagado.
+- El 22 de diciembre de 2026 Frankfurter y CoinGecko respondieron a una consulta de prueba, los dos con pesos mexicanos. No se ha probado el uso continuo.
+- Si una fuente pide clave, cada persona pone la suya. Una clave compartida en un proyecto abierto quedaría a la vista y se agotaría.
+- Se consulta al abrir la app, a lo mucho cada media hora, y nunca en segundo plano. Jalar la lista de inversiones consulta en ese momento.
+- Solo viaja la clave de la cripto, nunca la cantidad. Aun así, la fuente puede saber cuáles interesan; por eso no se consulta nada hasta que alguien busca o agrega una, y se apaga en Ajustes.
 - El valor se muestra con "aprox.", su fecha y su origen.
 - La ganancia usa costo promedio. No sirve como cálculo de impuestos.
 
@@ -129,11 +129,12 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
 ```
 
 - El `id` va en la columna I, oculta, y la cuenta en la J. Repetir un envío actualiza la fila.
-- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, límites, categorías y grupos; después irán cortes, fijos, metas, activos y operaciones.
+- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, límites, categorías, grupos, activos y operaciones; después irán cortes, fijos y metas.
 - Lo que se quita se marca con `quitado` en lugar de borrarse. Si la pestaña App se pierde, el teléfono la vuelve a llenar; no entiende que todo se quitó.
 - Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)". Dos categorías o grupos con el mismo nombre se juntan en uno.
+- Solo hay un envío a la vez. Lo que se pida mientras tanto no lo corta: al terminar, el mismo envío da otra vuelta (`Turno.kt`).
 - Los movimientos suben en tandas de 15, y las categorías al final. Así, cuando otro teléfono ve un nombre nuevo, sus movimientos ya lo traen.
-- Si cambia el nombre de una categoría o un grupo, el script lo cambia también en las listas de la hoja y en sus movimientos, y conserva su emoji.
+- Si cambia el nombre de una categoría o un grupo, el script lo cambia también en las listas de la hoja y en sus movimientos, y conserva su emoji. Por eso la app solo manda el nombre nuevo, no cada movimiento.
 - Los movimientos usan **nombres** de categoría y cuenta; la app los convierte a `id`. Una categoría desconocida se crea marcada por revisar; una cuenta desconocida se ignora y el movimiento conserva la que tenía.
 - Las pestañas de cada mes solo reciben la moneda principal, porque sus fórmulas suman todo junto. Lo demás va a una pestaña "Otras monedas".
 - Un error en un movimiento no detiene a los demás.

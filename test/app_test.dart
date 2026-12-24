@@ -333,7 +333,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Movimientos'));
       await revisar();
-      await t.tap(find.text('Tarjetas'));
+      await t.tap(find.text('Cartera'));
       await revisar();
       await t.tap(find.byTooltip('Agregar tarjeta'));
       await revisar(tamano: letra < 2);
@@ -441,7 +441,7 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(const App());
       await t.pumpAndSettle();
-      await t.tap(find.text('Tarjetas'));
+      await t.tap(find.text('Cartera'));
       await t.pumpAndSettle();
     }
 
@@ -717,7 +717,7 @@ void main() {
     await Scrollable.ensureVisible(t.element(comida), alignment: .5);
     await t.pumpAndSettle();
     await revisar(comida, t.getCenter(comida));
-    await t.tap(find.text('Tarjetas'));
+    await t.tap(find.text('Cartera'));
     await t.pumpAndSettle();
     final nu = find.bySemanticsLabel(RegExp('^Nu, débito'));
     await revisar(nu, t.getCenter(nu));

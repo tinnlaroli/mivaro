@@ -10,7 +10,7 @@ import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 
 /** Crea la base o la trae desde una versión anterior. Android lo corre dentro de una sola transacción. */
 object Esquema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version = 5L
+    override val version = 6L
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         Base.Schema.create(driver)
@@ -38,6 +38,7 @@ object Esquema : SqlSchema<QueryResult.Value<Unit>> {
             if (oldVersion >= 2) correr(driver, leer("/migracion-4-a-5.sql"))
             ponerPistas(driver)
         }
+        if (oldVersion in 2..5) correr(driver, leer("/migracion-5-a-6.sql"))
         return QueryResult.Unit
     }
 
