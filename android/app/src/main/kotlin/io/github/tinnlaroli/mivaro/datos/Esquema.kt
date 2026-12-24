@@ -10,11 +10,12 @@ import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 
 /** Crea la base o la trae desde una versión anterior. Android lo corre dentro de una sola transacción. */
 object Esquema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version = 4L
+    override val version = 5L
 
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         Base.Schema.create(driver)
         sembrar(driver)
+        ponerPistas(driver)
         return QueryResult.Unit
     }
 
@@ -32,7 +33,25 @@ object Esquema : SqlSchema<QueryResult.Value<Unit>> {
             sembrar(driver)
         }
         if (oldVersion < 4) correr(driver, leer("/migracion-3-a-4.sql"))
+        if (oldVersion < 5) {
+            // Desde la 1 las tablas ya se crearon como son hoy.
+            if (oldVersion >= 2) correr(driver, leer("/migracion-4-a-5.sql"))
+            ponerPistas(driver)
+        }
         return QueryResult.Unit
+    }
+
+    /**
+     * Recuerda cuál es cada categoría de inicio antes de que alguien le cambie el nombre. Quedan como ya copiadas:
+     * si la hoja no las tiene, se suben; si las tiene cambiadas, manda la hoja y no este teléfono recién instalado.
+     */
+    private fun ponerPistas(driver: SqlDriver) {
+        val q = Base(driver).catalogosQueries
+        for ((ingreso, nombres) in listOf(1L to CatalogoInicial.ingresos, 0L to CatalogoInicial.egresos)) {
+            for (n in nombres) q.idCategoria(ingreso, n).executeAsOneOrNull()?.let { q.ponerPista(n, it) }
+        }
+        q.categoriasCopiadas()
+        q.gruposCopiados()
     }
 
     private fun leer(archivo: String) =

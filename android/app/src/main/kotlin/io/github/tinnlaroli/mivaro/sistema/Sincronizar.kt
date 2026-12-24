@@ -27,26 +27,11 @@ class Sincronizar(ctx: Context, params: WorkerParameters) : Worker(ctx, params) 
         val ajustes = Ajustes(applicationContext)
         if (!ajustes.conectado) return Result.success()
         val resultado = try {
-            val libro = Libro.de(applicationContext)
-            val hoja = HojaAppsScript(ajustes.url, ajustes.clave)
-            // Primero se baja la hoja para reconocer lo que vino de un archivo y no subirlo repetido.
-            if (libro.movimientos.faltaUnir()) {
-                val r = hoja.enviar(emptyList(), emptyList())
-                if (isStopped) return Result.failure()
-                libro.aplicar(emptyList(), emptyList(), r)
-            }
-            // La segunda vuelta solo hace falta si la hoja perdió algo o hubo dos tarjetas con el mismo nombre.
-            for (vuelta in 1..2) {
-                val cambios = libro.movimientos.porSubir()
-                val extras = libro.respaldo.porSubir()
-                val r = hoja.enviar(cambios, extras)
-                // Si ya hay otra en cola, esa vuelve a mandar lo mismo; el id evita duplicados en la hoja.
-                if (isStopped) return Result.failure()
-                val hecho = libro.aplicar(cambios, extras, r)
-                ajustes.ultimaSync = System.currentTimeMillis()
-                ajustes.error = r.errores.values.firstOrNull() ?: hecho.error
-                if (!hecho.falta) break
-            }
+            // Si ya hay otra en cola, no se aplica nada más.
+            val error = Libro.de(applicationContext).sincronizar(HojaAppsScript(ajustes.url, ajustes.clave)) { isStopped }
+                ?: return Result.failure()
+            ajustes.ultimaSync = System.currentTimeMillis()
+            ajustes.error = error
             Result.success()
         } catch (e: HojaRechazo) {
             ajustes.error = e.message.orEmpty()

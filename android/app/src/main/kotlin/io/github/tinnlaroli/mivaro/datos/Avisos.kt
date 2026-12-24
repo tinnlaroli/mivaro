@@ -40,16 +40,18 @@ class Avisos(
 
         val regla = l?.takeIf { it.tipo == Tipo.GASTO && it.lugar.isNotEmpty() }
             ?.let { q.reglaDe(it.lugar.lowercase()).executeAsOneOrNull() }
-        val categoria = regla?.categoria ?: l?.categoria.orEmpty()
-        val grupo = if (regla != null) regla.grupo.orEmpty()
-        else catalogos.categorias().firstOrNull { it.nombre == categoria && it.ingreso == (l?.tipo == Tipo.INGRESO) }?.grupo.orEmpty()
+        val (categoria, grupo) = when {
+            regla != null -> catalogos.categoria(regla.categoria, ingreso = false) to catalogos.grupo(regla.grupo.orEmpty())
+            l == null || l.categoria.isEmpty() -> null to null
+            else -> catalogos.paraAviso(l.categoria, l.tipo == Tipo.INGRESO)
+        }
         q.insertar(
             clave = clave, paquete = r.paquete, app = r.app, texto = r.texto, momento = r.momento,
             tipo = (l?.tipo ?: Tipo.GASTO).enBase(),
             moneda = l?.monto?.moneda ?: PESOS, centavos = l?.monto?.centavos ?: 0,
             lugar = regla?.concepto ?: l?.lugar.orEmpty(),
-            categoria_id = categoria.ifEmpty { null }?.let { catalogos.categoria(it, l?.tipo == Tipo.INGRESO) },
-            grupo_id = catalogos.grupo(grupo),
+            categoria_id = categoria,
+            grupo_id = grupo,
             duda = l?.let { Dudas.de(it) { repetido(it, r.momento) } }.orEmpty(),
             estado = (if (l == null) EstadoAviso.NO_ENTENDIDO else EstadoAviso.PENDIENTE).enBase(),
             cuenta_id = cuentas.deApp(r.paquete),

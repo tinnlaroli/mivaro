@@ -7,7 +7,7 @@ const ULTIMA = 299; // hasta donde suman el Resumen y Grupos
 const COL_ID = 9;  // columna I, oculta: identifica cada fila para no duplicarla
 const COL_CUENTA = 10; // columna J: tarjeta o efectivo de donde salió; la usa la app desde la versión 0.2
 const COLS = COL_CUENTA;
-const HOJA_APP = 'App'; // cuentas, pases, límites y pagos fijos
+const HOJA_APP = 'App'; // cuentas, pases, límites, categorías y grupos
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
   'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -40,6 +40,7 @@ function doPost(e) {
     lock.waitLock(30000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     ponerIds(ss);
+    if (p.extras) renombrar(ss, p.extras);
     const hechos = [], errores = {};
     (p.cambios || []).forEach(c => {
       try {
@@ -241,7 +242,63 @@ function leerTodo(ss) {
   return todo;
 }
 
-/** Guarda cuentas, pases, límites y pagos fijos, y devuelve todos. Cada fila: id, tipo y datos en JSON. */
+/**
+ * Si en la app se le cambió el nombre a una categoría o a un grupo, lo cambia también en las listas de la hoja y en los
+ * movimientos, con su emoji si lo tiene. Así las sumas del Resumen siguen cuadrando.
+ */
+function renombrar(ss, extras) {
+  const h = ss.getSheetByName(HOJA_APP);
+  const n = h ? h.getLastRow() - 1 : 0;
+  if (n < 1) return;
+  const guardados = new Map(h.getRange(2, 1, n, 3).getValues().map(v => [String(v[0]), v[2]]));
+  [['categoria', 3], ['grupo', 8]].forEach(([tipo, col]) => {
+    const nuevos = new Map(), formas = new Map();
+    extras.forEach(x => {
+      if (x.tipo !== tipo || !x.datos || !x.datos.nombre || !guardados.has(x.id)) return;
+      let antes;
+      try { antes = JSON.parse(guardados.get(x.id)).nombre; } catch (err) { return; }
+      if (antes && antes !== x.datos.nombre) nuevos.set(antes, x.datos.nombre);
+    });
+    if (!nuevos.size) return;
+    const cambiado = v => {
+      const antes = sinEmoji(v), ahora = nuevos.get(antes);
+      return String(v).includes(antes) ? String(v).replace(antes, () => ahora) : ahora;
+    };
+    listasDe(ss, tipo, col).forEach(r => {
+      const formulas = r.getFormulas();
+      r.getValues().forEach((f, i) => f.forEach((v, j) => {
+        if (formulas[i][j] || !nuevos.has(sinEmoji(v))) return;
+        const ahora = cambiado(v);
+        formas.set(nuevos.get(sinEmoji(v)), ahora);
+        r.getCell(i + 1, j + 1).setValue(texto(ahora));
+      }));
+    });
+    hojasMes(ss).forEach(m => filas(m).forEach(x => {
+      const v = x.v[col - 1], limpio = sinEmoji(v);
+      // Los que la app ya mandó con el nombre nuevo toman la misma forma que la lista.
+      const ahora = nuevos.has(limpio) ? formas.get(nuevos.get(limpio)) || cambiado(v) : formas.get(limpio);
+      if (ahora && ahora !== v) m.getRange(x.fila, col).setValue(texto(ahora));
+    }));
+  });
+}
+
+/** Dónde están escritos los nombres: el rango de la lista desplegable y las pestañas que los suman. */
+function listasDe(ss, tipo, col) {
+  const todos = [];
+  for (const m of hojasMes(ss)) {
+    const regla = m.getRange(PRIMERA, col).getDataValidation();
+    const lista = regla ? regla.getCriteriaValues()[0] : null;
+    if (lista && lista.getSheet) { todos.push(lista); break; }
+  }
+  // En la plantilla la lista de categorías sale de una columna con fórmulas: los nombres están en A y B.
+  const catalogo = ss.getSheetByName('Categorías');
+  if (tipo === 'categoria' && catalogo && catalogo.getLastRow() > 4) todos.push(catalogo.getRange(5, 1, catalogo.getLastRow() - 4, 2));
+  const grupos = ss.getSheetByName('Grupos');
+  if (tipo === 'grupo' && grupos && grupos.getLastRow() > 0 && !todos.some(r => r.getSheet().getName() === 'Grupos')) todos.push(grupos.getRange(1, 1, grupos.getLastRow(), grupos.getMaxColumns()));
+  return todos;
+}
+
+/** Guarda cuentas, pases, límites, categorías y grupos, y devuelve todos. Cada fila: id, tipo y datos en JSON. */
 function guardarExtras(ss, cambios, hechos, errores) {
   let h = ss.getSheetByName(HOJA_APP);
   if (!h) {

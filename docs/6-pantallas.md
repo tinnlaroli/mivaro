@@ -11,6 +11,10 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Mes | <img src="capturas/mes.png" width="200"> | <img src="capturas/mes-oscuro.png" width="200"> |
 | En qué se fue | <img src="capturas/gastos.png" width="200"> | <img src="capturas/gastos-oscuro.png" width="200"> |
 | Categoría y límite | <img src="capturas/categoria.png" width="200"> | <img src="capturas/categoria-oscuro.png" width="200"> |
+| Categorías y grupos | <img src="capturas/categorias.png" width="200"> | <img src="capturas/categorias-oscuro.png" width="200"> |
+| Editar categoría | <img src="capturas/categoria-editar.png" width="200"> | <img src="capturas/categoria-editar-oscuro.png" width="200"> |
+| Tarjetas | <img src="capturas/tarjetas.png" width="200"> | <img src="capturas/tarjetas-oscuro.png" width="200"> |
+| Diseño de tarjeta | <img src="capturas/tarjeta-diseno.png" width="200"> | <img src="capturas/tarjeta-diseno-oscuro.png" width="200"> |
 | Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
 
@@ -47,7 +51,7 @@ Fuente editable: [mockups/index.html](mockups/index.html). Los movimientos son i
 | Patrimonio | Todo lo que hay, lo invertido y lo que se debe | RF-36, RF-39, RF-46, RF-49 |
 | Metas | Para qué es el dinero y cuánto queda libre | RF-40 a RF-42 |
 | Inversión | Cantidad, valor aproximado y operaciones | RF-43 a RF-48 |
-| Categorías | Crear, ordenar, ocultar y revisar | RF-29 a RF-32 |
+| Categorías | Crear, renombrar, eliminar, revisar y ordenar | RF-29 a RF-32 |
 | Cuadrar | Encontrar dónde está la diferencia | RF-34 |
 | Mes | La cuenta completa, límites y pagos fijos | RF-19, RF-21, RF-22 |
 | Historial de avisos | Deshacer y completar lo que no se entendió | RF-15, RF-16 |

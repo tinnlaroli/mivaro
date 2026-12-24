@@ -43,7 +43,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 ## Qué hace hoy
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
-- **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una.
+- **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
+- **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
 - **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
@@ -76,7 +77,7 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Plantilla e importación desde Excel
 - [x] Tarjetas, ahorro y efectivo
 - [x] Instalador firmado y actualizaciones desde la app
-- [ ] Categorías propias
+- [x] Categorías y grupos propios
 - [x] Respaldo de tarjetas y límites en tu hoja
 - [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
@@ -94,7 +95,7 @@ Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu ban
 
 ### Conectar una hoja de Google
 
-Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos y límites, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
+Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, límites y categorías, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
 
 1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
 2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).
@@ -103,7 +104,7 @@ Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá lleg
 
 **El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
 
-Si las categorías de tu hoja tienen emojis, la app los respeta. Si ya habías pegado el script, reemplázalo por el actual y vuelve a implementarlo.
+Si las categorías de tu hoja tienen emojis, la app los respeta. Si ya habías pegado el script, reemplázalo por el actual y en **Implementar > Gestionar implementaciones** edita la que tienes y elige **Nueva versión**: así tu código de conexión no cambia. Con el script actual, renombrar una categoría en la app también la cambia en las listas de tu hoja.
 
 ## Compilar
 

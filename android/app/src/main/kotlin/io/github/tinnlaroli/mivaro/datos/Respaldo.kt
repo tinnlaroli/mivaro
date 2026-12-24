@@ -9,28 +9,39 @@ import java.time.LocalDate
 /** Una fila de la pestaña App. [datos] es null si se quitó. [rev] solo importa al subir. */
 class Extra(val id: String, val tipo: String, val datos: JSONObject?, val rev: Long = 0)
 
+/** [porQuitar] son categorías y grupos que se quitaron en otro teléfono: se van cuando ya nada los use. */
 /** [error] se le muestra a la persona. [falta] si quedó algo que conviene subir de una vez. */
-class Recuperado(val error: String, val falta: Boolean)
+class Recuperado(val error: String, val falta: Boolean, val porQuitar: List<Extra> = emptyList())
 
 /**
- * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases y límites.
+ * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases, límites, categorías y grupos.
  * Lo quitado se marca en vez de borrarse allá; así, si la pestaña se pierde, el teléfono la vuelve a llenar
  * en lugar de creer que todo se quitó.
  */
 class Respaldo(private val base: Base, private val catalogos: Catalogos) {
     private val q = base.respaldoQueries
 
-    fun porSubir(): List<Extra> = base.transactionWithResult {
-        q.cuentasPorSubir().executeAsList().map {
+    /**
+     * [catalogo] es falso mientras falten movimientos por mandar: si otro teléfono viera el nombre nuevo de una categoría
+     * antes que sus movimientos, volvería a crear la anterior.
+     */
+    fun porSubir(catalogo: Boolean = true): List<Extra> = base.transactionWithResult {
+        val rubros = if (!catalogo) emptyList() else q.gruposPorSubir().executeAsList().map {
+            Extra(it.id, "grupo", JSONObject().put("nombre", it.nombre).put("icono", it.icono).put("orden", it.orden), it.rev)
+        } + q.categoriasPorSubir().executeAsList().map {
+            Extra(it.id, "categoria", JSONObject().put("nombre", it.nombre).put("ingreso", it.ingreso == 1L).put("icono", it.icono)
+                .put("grupo", it.grupo_id.orEmpty()).put("orden", it.orden), it.rev)
+        }
+        rubros + q.cuentasPorSubir().executeAsList().map {
             Extra(it.id, "cuenta", JSONObject().put("nombre", it.nombre).put("tipo", it.tipo).put("moneda", it.moneda)
-                .put("color", it.color).put("digitos", it.digitos).put("orden", it.orden), it.rev)
+                .put("color", it.color).put("digitos", it.digitos).put("diseno", it.diseno).put("orden", it.orden), it.rev)
         } + q.pasesPorSubir().executeAsList().map {
             Extra(it.id, "pase", JSONObject().put("fecha", it.fecha).put("de", it.de.orEmpty()).put("a", it.a.orEmpty())
                 .put("monedaSale", it.moneda_sale).put("sale", it.sale).put("monedaLlega", it.moneda_llega).put("llega", it.llega)
                 .put("motivo", it.motivo).put("nota", it.nota), it.rev)
         } + q.limitesPorSubir().executeAsList().map {
             Extra(it.id, "limite", JSONObject().put("categoria", it.categoria).put("moneda", it.moneda).put("centavos", it.centavos), it.rev)
-        } + q.quitados().executeAsList().map { Extra(it.id, it.tipo, null) }
+        } + q.quitados().executeAsList().filter { catalogo || !esCatalogo(it.tipo) }.map { Extra(it.id, it.tipo, null, rev = -1) }
     }
 
     fun cuantosPorSubir(): Long = q.cuantos().executeAsOne()
@@ -42,6 +53,8 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             e.datos == null -> q.olvidarQuitado(e.id)
             e.tipo == "cuenta" -> q.cuentaSubida(e.id, e.rev)
             e.tipo == "pase" -> q.paseSubido(e.id, e.rev)
+            e.tipo == "categoria" -> q.categoriaSubida(e.id, e.rev)
+            e.tipo == "grupo" -> q.grupoSubido(e.id, e.rev)
             else -> q.limiteSubido(e.id, e.rev)
         }
         val aqui = q.estados().executeAsList().associate { it.id to it.sync }
@@ -52,6 +65,9 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             hoja.filter { it.tipo == tipo && it.datos != null && it.id !in quitados && (aqui[it.id] ?: 0L) == 0L }
                 .mapNotNull { e -> runCatching { como(e, e.datos!!) }.onFailure { malos++ }.getOrNull() }
 
+        // Primero los grupos: cada categoría apunta al suyo.
+        val juntados = catalogos.bajar(leer("grupo") { e, d -> Rubro(e, d, null) }, aqui.keys) or
+            catalogos.bajar(leer("categoria") { e, d -> Rubro(e, d, d.getBoolean("ingreso")).also { require(catalogos.puedeSer(e.id, it.ingreso!!)) } }, aqui.keys)
         val renombradas = bajarCuentas(leer("cuenta", ::Tarjeta), aqui.keys)
         for (p in leer("pase", ::Traspaso)) {
             // Sin su tarjeta el saldo quedaría mal; se deja para cuando aparezca.
@@ -80,8 +96,13 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             q.resubirCuenta(id)
             q.resubirPase(id)
             q.resubirLimite(id)
+            q.resubirCategoria(id)
+            q.resubirGrupo(id)
         }
-        return Recuperado(if (malos > 0) "La pestaña App de tu hoja tiene $malos datos que no se entienden" else "", perdidos.isNotEmpty() || renombradas)
+        return Recuperado(
+            if (malos > 0) "La pestaña App de tu hoja tiene $malos datos que no se entienden" else "",
+            perdidos.isNotEmpty() || renombradas || juntados, seQuitan.filter { esCatalogo(it.tipo) },
+        )
     }
 
     private fun bajarCuentas(l: List<Tarjeta>, aqui: Set<String>): Boolean {
@@ -98,8 +119,8 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             val otra = conNombre(c.nombre)?.takeIf { it != c.id }
             if (otra != null && otra !in puestas) renombrar(otra, c.nombre)
             val nombre = if (otra != null && otra in puestas) c.id else c.nombre
-            if (c.id in aqui) q.bajarCuenta(nombre, c.tipo, c.color, c.digitos, c.id)
-            else q.bajarCuentaNueva(c.id, nombre, c.tipo, PESOS, c.color, c.digitos, c.orden)
+            if (c.id in aqui) q.bajarCuenta(nombre, c.tipo, c.color, c.digitos, c.diseno, c.id)
+            else q.bajarCuentaNueva(c.id, nombre, c.tipo, PESOS, c.color, c.digitos, c.orden, c.diseno)
             if (nombre != c.nombre) renombrar(c.id, c.nombre)
             puestas += c.id
         }
@@ -115,6 +136,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         val color: String = d.getString("color")
         val digitos: String = d.getString("digitos").also { require(Regex("\\d{0,4}").matches(it)) }
         val orden = d.optLong("orden")
+        val diseno: String = d.optString("diseno").ifEmpty { "monedas" }
         init { require(d.getString("moneda") == PESOS) }
     }
 
@@ -138,6 +160,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
     }
 
     private companion object {
+        fun esCatalogo(tipo: String) = tipo == "categoria" || tipo == "grupo"
         val MOTIVOS = setOf("retiro", "cambio", "entre", "asignar", "pago", "divisas")
         const val SCRIPT_VIEJO = "Tus tarjetas no se están respaldando: reemplaza el script de tu hoja por el actual y vuelve a implementarlo"
     }

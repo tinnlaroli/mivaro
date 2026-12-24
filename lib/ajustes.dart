@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'animar.dart';
 import 'avisos.dart';
+import 'catalogos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
@@ -74,6 +75,12 @@ class PantallaAjustes extends StatelessWidget {
                 faltan == 0 ? 'Activa en ${e.numApps == 1 ? '1 app' : '${e.numApps} apps'}' : faltan == 1 ? 'Falta 1 paso' : 'Faltan $faltan pasos',
                 () => _abrir(context, PantallaDeteccion(app)),
                 listo: faltan == 0,
+              ),
+              _Renglon(
+                Iconos.etiqueta,
+                'Categorías y grupos',
+                '${cuantos(e.ingresos.length + e.egresos.length, 'categoría')} y ${cuantos(e.grupos.length, 'grupo')}',
+                () => _abrir(context, PantallaCatalogos(app)),
               ),
               const Seccion('Tus datos'),
               _Renglon(Iconos.excel, 'Traer de Excel o Google Sheets', 'Agrega los movimientos de un archivo .xlsx', app.importar),

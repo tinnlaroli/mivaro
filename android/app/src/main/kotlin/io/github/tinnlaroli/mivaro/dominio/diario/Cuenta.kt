@@ -8,6 +8,7 @@ data class Cuenta(
     val color: String = "azul",
     val digitos: String = "",
     val centavos: Long = 0,
+    val diseno: String = "monedas",
 )
 
 /** Los que se pueden crear desde las pantallas. La base también conoce inversión y préstamo. */

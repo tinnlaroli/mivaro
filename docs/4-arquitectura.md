@@ -129,9 +129,11 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
 ```
 
 - El `id` va en la columna I, oculta, y la cuenta en la J. Repetir un envío actualiza la fila.
-- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases y límites; después irán catálogos, cortes, fijos, metas, activos y operaciones.
+- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, límites, categorías y grupos; después irán cortes, fijos, metas, activos y operaciones.
 - Lo que se quita se marca con `quitado` en lugar de borrarse. Si la pestaña App se pierde, el teléfono la vuelve a llenar; no entiende que todo se quitó.
-- Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)".
+- Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)". Dos categorías o grupos con el mismo nombre se juntan en uno.
+- Los movimientos suben en tandas de 15, y las categorías al final. Así, cuando otro teléfono ve un nombre nuevo, sus movimientos ya lo traen.
+- Si cambia el nombre de una categoría o un grupo, el script lo cambia también en las listas de la hoja y en sus movimientos, y conserva su emoji.
 - Los movimientos usan **nombres** de categoría y cuenta; la app los convierte a `id`. Una categoría desconocida se crea marcada por revisar; una cuenta desconocida se ignora y el movimiento conserva la que tenía.
 - Las pestañas de cada mes solo reciben la moneda principal, porque sus fórmulas suman todo junto. Lo demás va a una pestaña "Otras monedas".
 - Un error en un movimiento no detiene a los demás.

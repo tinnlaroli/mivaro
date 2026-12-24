@@ -1,11 +1,11 @@
 categoriasActivas:
-SELECT c.nombre, c.ingreso, c.icono, g.nombre AS grupo
+SELECT c.id, c.nombre, c.ingreso, c.icono, g.nombre AS grupo, c.revisar
 FROM categoria c LEFT JOIN grupo g ON g.id = c.grupo_id
 WHERE c.activa = 1 AND c.sync <> 2 AND c.nombre <> ''
 ORDER BY c.orden, c.nombre;
 
 gruposActivos:
-SELECT nombre, icono FROM grupo WHERE activo = 1 AND sync <> 2 ORDER BY orden, nombre;
+SELECT id, nombre, icono, revisar FROM grupo WHERE activo = 1 AND sync <> 2 ORDER BY orden, nombre;
 
 idCategoria:
 SELECT id FROM categoria WHERE ingreso = ? AND nombre = ?;
@@ -55,3 +55,129 @@ DELETE FROM limite WHERE categoria_id = ? AND moneda = ?;
 -- La revisión es el momento: quitarlo y volverlo a poner durante un envío no debe darlo por subido.
 ponerLimite:
 INSERT OR REPLACE INTO limite (id, categoria_id, moneda, centavos, sync, rev) VALUES (?, ?, ?, ?, ?, ?);
+
+-- ---------- Administrar ----------
+
+unaCategoria:
+SELECT nombre, ingreso, grupo_id FROM categoria WHERE id = ?;
+
+nombreGrupo:
+SELECT nombre FROM grupo WHERE id = ?;
+
+categoriaParecida:
+SELECT id FROM categoria WHERE ingreso = ? AND nombre = ? COLLATE NOCASE AND id <> ?;
+
+grupoParecido:
+SELECT id FROM grupo WHERE nombre = ? COLLATE NOCASE AND id <> ?;
+
+ultimoOrdenCategoria:
+SELECT CAST(COALESCE(MAX(orden), 0) + 1 AS INTEGER) FROM categoria WHERE ingreso = ?;
+
+ultimoOrdenGrupo:
+SELECT CAST(COALESCE(MAX(orden), 0) + 1 AS INTEGER) FROM grupo;
+
+cambiarCategoria:
+UPDATE categoria SET nombre = :nombre, icono = :icono, grupo_id = :grupo_id, revisar = 0, sync = 1, rev = rev + 1 WHERE id = :id;
+
+cambiarGrupo:
+UPDATE grupo SET nombre = :nombre, icono = :icono, revisar = 0, sync = 1, rev = rev + 1 WHERE id = :id;
+
+-- En la hoja cada movimiento lleva el nombre: si cambia, hay que volver a subirlos.
+resubirPorCategoria:
+UPDATE mov SET sync = MAX(sync, 1), rev = rev + 1 WHERE categoria_id = ?;
+
+resubirPorGrupo:
+UPDATE mov SET sync = MAX(sync, 1), rev = rev + 1 WHERE grupo_id = ?;
+
+moverMovimientos:
+UPDATE mov SET categoria_id = :a, sync = MAX(sync, 1), rev = rev + 1 WHERE categoria_id = :de;
+
+moverMovimientosDeGrupo:
+UPDATE mov SET grupo_id = :a, sync = MAX(sync, 1), rev = rev + 1 WHERE grupo_id = :de;
+
+moverCategoriasDeGrupo:
+UPDATE categoria SET grupo_id = :a, sync = 1, rev = rev + 1 WHERE grupo_id = :de;
+
+movimientosDeCategoria:
+SELECT COUNT(*) FROM mov WHERE categoria_id = ? AND sync <> 2;
+
+movimientosDeGrupo:
+SELECT COUNT(*) FROM mov WHERE grupo_id = ? AND sync <> 2;
+
+limitesDe:
+SELECT id, moneda, centavos FROM limite WHERE categoria_id = ?;
+
+borrarLimitesDe:
+DELETE FROM limite WHERE categoria_id = ?;
+
+borrarCategoria:
+DELETE FROM categoria WHERE id = ?;
+
+borrarGrupo:
+DELETE FROM grupo WHERE id = ?;
+
+-- La que queda para lo que no tiene a dónde ir: la más general, o la primera.
+otraCategoria:
+SELECT c.id FROM categoria c
+WHERE c.ingreso = :ingreso AND c.id <> :id AND c.nombre <> ''
+ORDER BY c.id IN (SELECT categoria_id FROM pista WHERE nombre = :general) DESC, c.orden, c.nombre
+LIMIT 1;
+
+ponerPista:
+INSERT OR REPLACE INTO pista (nombre, categoria_id) VALUES (?, ?);
+
+dePista:
+SELECT p.categoria_id FROM pista p JOIN categoria c ON c.id = p.categoria_id WHERE p.nombre = ? AND c.ingreso = ?;
+
+categoriasCopiadas:
+UPDATE categoria SET sync = 0;
+
+gruposCopiados:
+UPDATE grupo SET sync = 0;
+
+-- ---------- Juntar dos en una, sin que cuente como cambio de los movimientos ----------
+
+juntarMovimientos:
+UPDATE mov SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarFijos:
+UPDATE fijo SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarLimites:
+UPDATE OR IGNORE limite SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarAvisos:
+UPDATE aviso SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarReglas:
+UPDATE regla SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarPistas:
+UPDATE pista SET categoria_id = :a WHERE categoria_id = :de;
+
+juntarMovimientosDeGrupo:
+UPDATE mov SET grupo_id = :a WHERE grupo_id = :de;
+
+juntarCategoriasDeGrupo:
+UPDATE categoria SET grupo_id = :a WHERE grupo_id = :de;
+
+juntarAvisosDeGrupo:
+UPDATE aviso SET grupo_id = :a WHERE grupo_id = :de;
+
+juntarReglasDeGrupo:
+UPDATE regla SET grupo_id = :a WHERE grupo_id = :de;
+
+-- ---------- Lo que baja de la hoja ----------
+
+bajarCategoriaNueva:
+INSERT INTO categoria (id, nombre, ingreso, sync) VALUES (:id, :id, :ingreso, 0);
+
+bajarGrupoNuevo:
+INSERT INTO grupo (id, nombre, sync) VALUES (:id, :id, 0);
+
+bajarCategoria:
+UPDATE categoria SET nombre = :nombre, icono = :icono, orden = :orden, revisar = 0,
+  grupo_id = (SELECT id FROM grupo WHERE id = :grupo) WHERE id = :id;
+
+bajarGrupo:
+UPDATE grupo SET nombre = :nombre, icono = :icono, orden = :orden, revisar = 0 WHERE id = :id;

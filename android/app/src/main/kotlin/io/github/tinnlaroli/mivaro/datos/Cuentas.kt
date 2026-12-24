@@ -13,8 +13,8 @@ import java.time.LocalDate
 class Cuentas(private val base: Base) {
     private val q = base.cuentasQueries
 
-    fun todas(): List<Cuenta> = q.activas { id, nombre, tipo, color, digitos, centavos ->
-        Cuenta(id, nombre, TipoCuenta.valueOf(tipo.uppercase()), color, digitos, centavos)
+    fun todas(): List<Cuenta> = q.activas { id, nombre, tipo, color, digitos, diseno, centavos ->
+        Cuenta(id, nombre, TipoCuenta.valueOf(tipo.uppercase()), color, digitos, centavos, diseno)
     }.executeAsList()
 
     /** Crea o cambia. [Cuenta.centavos] es lo que hay de verdad en este momento. */
@@ -27,10 +27,10 @@ class Cuentas(private val base: Base) {
         require(otra == null || otra == c.id) { "Ya tienes una tarjeta con ese nombre" }
         val id = c.id.ifEmpty { nuevoId() }
         val tipo = c.tipo.name.lowercase()
-        if (c.id.isEmpty()) q.insertar(id, nombre, tipo, PESOS, c.color, c.digitos)
+        if (c.id.isEmpty()) q.insertar(id, nombre, tipo, PESOS, c.color, c.digitos, c.diseno)
         else {
             if (q.nombreDe(id).executeAsOneOrNull() != nombre) q.resubirMovimientos(id)
-            q.cambiar(nombre, tipo, c.color, c.digitos, id)
+            q.cambiar(nombre, tipo, c.color, c.digitos, c.diseno, id)
         }
         val falta = c.centavos - q.saldoDe(id).executeAsOne()
         if (falta > 0) anotarPase(null, id, falta, "asignar") else if (falta < 0) anotarPase(id, null, -falta, "asignar")

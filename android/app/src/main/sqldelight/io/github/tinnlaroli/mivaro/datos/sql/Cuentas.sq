@@ -1,6 +1,6 @@
 -- El saldo sale de sumar movimientos y pases; nunca se guarda.
 activas:
-SELECT c.id, c.nombre, c.tipo, c.color, c.digitos, CAST(COALESCE(s.centavos, 0) AS INTEGER) AS centavos
+SELECT c.id, c.nombre, c.tipo, c.color, c.digitos, c.diseno, CAST(COALESCE(s.centavos, 0) AS INTEGER) AS centavos
 FROM cuenta c LEFT JOIN saldo_cuenta s ON s.cuenta_id = c.id AND s.moneda = c.moneda
 WHERE c.activa = 1 AND c.sync <> 2
 ORDER BY c.orden, c.rowid;
@@ -24,11 +24,11 @@ SELECT id FROM cuenta WHERE nombre = ? COLLATE NOCASE;
 
 -- La nueva queda al frente de la cartera.
 insertar:
-INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, orden)
-VALUES (:id, :nombre, :tipo, :moneda, :color, :digitos, (SELECT COALESCE(MIN(orden), 1) - 1 FROM cuenta));
+INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, diseno, orden)
+VALUES (:id, :nombre, :tipo, :moneda, :color, :digitos, :diseno, (SELECT COALESCE(MIN(orden), 1) - 1 FROM cuenta));
 
 cambiar:
-UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos, sync = 1, rev = rev + 1 WHERE id = :id;
+UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos, diseno = :diseno, sync = 1, rev = rev + 1 WHERE id = :id;
 
 ordenar:
 UPDATE cuenta SET orden = :orden WHERE id = :id;

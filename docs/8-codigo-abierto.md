@@ -9,7 +9,7 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 - [ ] Probarla en un teléfono real con avisos reales.
 - [ ] Firmar con una llave propia, guardada y respaldada fuera del repo. Hoy se firma con la llave de depuración de cada computadora.
 - [x] [Plantilla de hoja de cálculo](../plantilla/README.md).
-- [ ] Categorías editables desde la app (RF-29, RF-30).
+- [x] Categorías editables desde la app (RF-29, RF-30).
 
 ## Lo que necesita quien colabora
 

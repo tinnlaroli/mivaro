@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'animar.dart';
 import 'avisos.dart';
 import 'datos.dart';
+import 'disenos.dart';
 import 'iconos.dart';
 import 'main.dart';
 import 'piezas.dart';
@@ -360,7 +361,7 @@ class Tarjeta extends StatelessWidget {
         child: TweenAnimationBuilder(
           tween: ColorTween(end: colorTarjeta(c.color)),
           duration: dura(context, media),
-          builder: (_, color, hijo) => CustomPaint(painter: _Cara(color!), child: hijo),
+          builder: (_, color, hijo) => CustomPaint(painter: Cara(color!, c.diseno), child: hijo),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -424,30 +425,6 @@ class Tarjeta extends StatelessWidget {
   }
 }
 
-/// Fondo de la tarjeta, con la moneda del logo entrando por una orilla.
-class _Cara extends CustomPainter {
-  final Color color;
-  const _Cara(this.color);
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = color);
-    final centro = Offset(s.width * .86, s.height * .92);
-    canvas.drawCircle(centro, s.height * .62, Paint()..color = Colors.white.withValues(alpha: .07));
-    canvas.drawCircle(centro, s.height * .38, Paint()..color = Colors.white.withValues(alpha: .07));
-    // Orilla clara: separa las tarjetas entre sí y del fondo oscuro.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius((Offset.zero & s).deflate(.5), const Radius.circular(18)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = Colors.white.withValues(alpha: .22),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Cara o) => o.color != color;
-}
-
 /// Renglón de tarjetas chicas para elegir una. Tocar la elegida la suelta si [opcional].
 class EligeTarjeta extends StatelessWidget {
   final List<Cuenta> cuentas;
@@ -482,11 +459,12 @@ class EligeTarjeta extends StatelessWidget {
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(color: c.id == elegida ? t.colorScheme.primary : Colors.transparent, width: 2),
                 ),
-                child: Container(
+                child: CustomPaint(
+                  painter: Cara(colorTarjeta(c.color), c.diseno, radio: 10),
+                  child: Container(
                   width: 124,
                   height: 26 + 34 * escala,
                   padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                  decoration: BoxDecoration(color: colorTarjeta(c.color), borderRadius: BorderRadius.circular(10)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     Row(children: [
                       Expanded(
@@ -505,7 +483,7 @@ class EligeTarjeta extends StatelessWidget {
                     ]),
                     FittedBox(child: Text(dinero(c.centavos), style: t.textTheme.titleMedium!.monto.copyWith(color: Colors.white))),
                   ]),
-                ),
+                )),
               ),
             ),
           ),
@@ -528,7 +506,7 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
   late final nombre = TextEditingController(text: antes?.nombre), digitos = TextEditingController(text: antes?.digitos);
   late final _saldoAntes = antes == null ? '' : escrito(antes!.centavos.abs());
   late final saldo = TextEditingController(text: _saldoAntes);
-  late String tipo = antes?.tipo ?? 'debito', color = antes?.color ?? 'azul';
+  late String tipo = antes?.tipo ?? 'debito', color = antes?.color ?? 'azul', diseno = antes?.diseno ?? 'monedas';
   bool guardando = false, _colorElegido = false;
 
   @override
@@ -548,7 +526,7 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
   }
 
   Cuenta get actual => Cuenta(
-        id: antes?.id ?? '', nombre: nombre.text.trim(), tipo: tipo, color: color,
+        id: antes?.id ?? '', nombre: nombre.text.trim(), tipo: tipo, color: color, diseno: diseno,
         digitos: tipo == 'efectivo' ? '' : digitos.text, centavos: centavos ?? 0,
       );
 
@@ -686,6 +664,51 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
                     ),
                   ),
               ]),
+              const SizedBox(height: 14),
+              Text('Diseño', style: t.textTheme.titleMedium),
+              const SizedBox(height: 6),
+              LayoutBuilder(builder: (context, caja) {
+                final n = math.max(2, (caja.maxWidth / 78).floor()), w = (caja.maxWidth - 8 * (n - 1)) / n;
+                return Wrap(spacing: 8, runSpacing: 10, children: [
+                  for (final MapEntry(key: k, value: (nombre, _)) in disenosTarjeta.entries)
+                    Semantics(
+                      button: true,
+                      selected: k == diseno,
+                      label: 'Diseño $nombre',
+                      excludeSemantics: true,
+                      onTap: () => setState(() => diseno = k),
+                      child: GestureDetector(
+                        key: Key('diseno $k'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => diseno = k);
+                        },
+                        child: SizedBox(
+                          width: w,
+                          child: Column(children: [
+                            AnimatedContainer(
+                              duration: dura(context, corta),
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(color: k == diseno ? t.colorScheme.primary : Colors.transparent, width: 2),
+                              ),
+                              child: AspectRatio(aspectRatio: 1.55, child: CustomPaint(painter: Cara(colorTarjeta(color), k, radio: 8))),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              nombre,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.textTheme.labelMedium!.copyWith(color: k == diseno ? t.colorScheme.primary : null).grosor(k == diseno ? 800 : 500),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
+                ]);
+              }),
             ]),
           ),
           Padding(

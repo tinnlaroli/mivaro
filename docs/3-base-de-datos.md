@@ -238,10 +238,11 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 - **Dinero y cantidades en enteros; precios en decimales.** Un saldo debe ser exacto. Un valor de mercado es una estimación y se muestra como tal.
 - **La cantidad guarda 8 decimales,** como Bitcoin. Las monedas con más decimales se redondean ahí.
 - **Categoría desconocida en la hoja: se crea marcada `revisar`.** Se ve y se corrige o se une a otra, sin detener la sincronización. Lo mismo para grupos y cuentas.
-- **Lo usado se oculta; lo no usado se puede borrar.** La base lo impide si hay movimientos.
+- **Eliminar una categoría usada pide a dónde pasan sus movimientos.** La base impide borrarla mientras tenga alguno.
+- **`pista` recuerda qué categoría hace el papel de "Comida" o "Salud"** al leer un aviso, aunque ya tenga otro nombre o se haya unido a otra.
 - **Cada movimiento guarda su grupo.** La categoría solo lo sugiere.
 - **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
-- **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, los pases y los límites que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
+- **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, pases, límites, categorías y grupos que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
 - **Al bajar la hoja se actualiza fila por fila.** Borrar todo y volver a insertarlo rompería los enlaces con los avisos.
 
 ## Lo que la base impide

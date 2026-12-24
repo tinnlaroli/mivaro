@@ -55,6 +55,23 @@ void main() {
       await t.tap(find.text('Ahorro').last);
       await t.pumpAndSettle();
       await guardar(t, 'tarjeta$sufijo');
+      await t.scrollUntilVisible(find.byKey(const Key('diseno liso')), 120, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.pumpAndSettle();
+      await guardar(t, 'tarjeta-diseno$sufijo');
+    });
+
+    testWidgets('categorias$sufijo', (t) async {
+      await abrir(t, b);
+      await t.tap(find.byTooltip('Ajustes'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Categorías y grupos'), 100, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Categorías y grupos'));
+      await t.pumpAndSettle();
+      await guardar(t, 'categorias$sufijo');
+      await t.tap(find.text('Salud'));
+      await t.pumpAndSettle();
+      await guardar(t, 'categoria-editar$sufijo');
     });
 
     testWidgets('otras$sufijo', (t) async {

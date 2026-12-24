@@ -34,6 +34,59 @@ class Seccion extends StatelessWidget {
       );
 }
 
+/// Botones pegados de los que solo uno está elegido; el fondo se desliza hasta él.
+class Segmentos extends StatelessWidget {
+  final List<(String, IconData?)> opciones;
+  final int elegido;
+  final Color color, sobre;
+  final ValueChanged<int> alElegir;
+  const Segmentos({super.key, required this.opciones, required this.elegido, required this.color, required this.sobre, required this.alElegir});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), n = opciones.length;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
+      child: Stack(children: [
+        Positioned.fill(
+          child: AnimatedAlign(
+            duration: dura(context, media),
+            curve: entrada,
+            alignment: Alignment(2 * elegido / (n - 1) - 1, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / n,
+              child: AnimatedContainer(
+                duration: dura(context, media),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ),
+        Row(children: [
+          for (final (i, (nombre, icono)) in opciones.indexed)
+            Expanded(
+              child: Semantics(
+                selected: i == elegido,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: i == elegido ? sobre : t.colorScheme.onSurfaceVariant,
+                    padding: icono == null ? const EdgeInsets.symmetric(horizontal: 4) : null,
+                  ),
+                  onPressed: () {
+                    if (i != elegido) alElegir(i);
+                  },
+                  icon: icono == null ? null : Icon(icono, size: 20),
+                  label: Text(nombre),
+                ),
+              ),
+            ),
+        ]),
+      ]),
+    );
+  }
+}
+
 class IconoCirculo extends StatelessWidget {
   final IconData icono;
   final Color? color;
@@ -146,7 +199,7 @@ class FilaMov extends StatelessWidget {
         child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: margen),
         minTileHeight: 64,
-        leading: IconoCirculo(Iconos.de(e.iconos[m.categoria]), color: color),
+        leading: IconoCirculo(Iconos.de(e.iconoDe(m.categoria, ingreso: m.ingreso)), color: color),
         title: Text(titulo, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge!.grosor(600)),
         subtitle: Text(detalle, style: t.textTheme.bodySmall!.copyWith(color: m.error.isNotEmpty ? t.colorScheme.error : null)),
         trailing: Text(

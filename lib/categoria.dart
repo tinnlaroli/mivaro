@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
+import 'catalogos.dart';
 import 'datos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
@@ -24,6 +25,8 @@ class PantallaCategoria extends StatefulWidget {
 }
 
 class _PantallaCategoriaState extends State<PantallaCategoria> {
+  /// Cambia si se le pone otro desde aquí.
+  late String nombre = widget.nombre;
   late DateTime mes = widget.mes;
   int lado = 1;
 
@@ -31,10 +34,24 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
     final n = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _Limite(nombre: widget.nombre, actual: actual),
+      builder: (_) => _Limite(nombre: nombre, actual: actual),
     );
     if (n == null) return;
-    await widget.app.hacer(() => Nativo.limite(widget.nombre, n));
+    await widget.app.hacer(() => Nativo.limite(nombre, n));
+  }
+
+  Future<void> editar(BuildContext desde, Estado e, Rubro r) async {
+    final c = await abrirEnCirculo<Cambio>(
+      context, desde, FormaRubro(estado: e, tipo: r.tipo, rubro: r), color: colorRubro(context, r.tipo), icono: Iconos.editar,
+    );
+    if (c == null || !mounted) return;
+    if (c.nombre case final n?) {
+      setState(() => nombre = n);
+    } else {
+      Navigator.pop(context);
+    }
+    await widget.app.cargar();
+    widget.app.decir(c.hecho);
   }
 
   @override
@@ -43,15 +60,25 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
         builder: (context, estado, _) {
           final seis = mesesHasta(widget.mes, mesesQueCaben(context));
           final e = estado!, t = Theme.of(context), tonos = Tonos.de(context);
-          final suyos = [for (final m in e.movimientos) if (!m.ingreso && (widget.esGrupo ? m.grupo : m.categoria) == widget.nombre) m];
+          final suyos = [for (final m in e.movimientos) if (!m.ingreso && (widget.esGrupo ? m.grupo : m.categoria) == nombre) m];
           final porMes = [for (final m in seis) ResumenMes(suyos, m)];
           final este = porMes.firstWhere((r) => r.mes == mes);
           final con = porMes.where((r) => r.gastado > 0).toList();
           final promedio = con.isEmpty ? 0 : con.fold(0, (a, r) => a + r.gastado) ~/ con.length;
-          final limite = widget.esGrupo ? null : e.limites[widget.nombre];
+          final limite = widget.esGrupo ? null : e.limites[nombre];
           final pasado = limite != null && este.gastado > limite;
+          final rubro = e.rubros.where((r) => r.nombre == nombre && r.tipo == (widget.esGrupo ? 'grupo' : 'egreso')).firstOrNull;
           return Scaffold(
-            appBar: AppBar(title: Text(widget.nombre.isNotEmpty ? widget.nombre : widget.esGrupo ? 'Sin grupo' : 'Sin categoría')),
+            appBar: AppBar(
+              title: Text(nombre.isNotEmpty ? nombre : widget.esGrupo ? 'Sin grupo' : 'Sin categoría'),
+              actions: [
+                if (rubro != null)
+                  Builder(
+                    builder: (boton) => IconButton(onPressed: () => editar(boton, e, rubro), icon: const Icon(Iconos.editar), tooltip: 'Editar'),
+                  ),
+                const SizedBox(width: 6),
+              ],
+            ),
             body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 4, margen, 0),
@@ -79,7 +106,7 @@ class _PantallaCategoriaState extends State<PantallaCategoria> {
                   ),
                 ]),
               ),
-              if (!widget.esGrupo && widget.nombre.isNotEmpty)
+              if (!widget.esGrupo && nombre.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(margen, 16, margen, 0),
                   child: Card(

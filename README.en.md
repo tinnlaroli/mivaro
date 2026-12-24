@@ -30,7 +30,8 @@ Personal finance for Android. No accounts, no server, no ads.
 - **Flags doubts:** possible duplicates, withdrawals, transfers between your own accounts and charges in dollars.
 - **Learns** when you correct a merchant.
 - **Shows where money goes:** balance chart, spending mosaic, month comparison and category limits.
-- **A wallet for your money:** debit, credit, savings and cash as cards you swipe through.
+- **A wallet for your money:** debit, credit, savings and cash as cards you swipe through, each with its own color and pattern.
+- **Your own categories:** create, rename or delete categories and groups without losing transactions.
 - **Updates from inside the app,** only when you say so.
 - **Swipe** a transaction to delete or edit it, or a bank alert to approve it.
 - **Search, undo, and light or dark mode.**
@@ -44,7 +45,7 @@ Download the `.apk` from the [latest release](https://github.com/tinnlaroli/miva
 
 ## Next
 
-Testing with real banks, custom categories, fingerprint lock, backups, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
+Testing with real banks, fingerprint lock, backups, savings goals, multiple currencies, and stock and crypto tracking. See the [roadmap](docs/7-etapas.md) (in Spanish).
 
 If this is useful to you, **a star** helps others find it.
 

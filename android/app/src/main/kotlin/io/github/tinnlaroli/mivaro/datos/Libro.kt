@@ -20,10 +20,45 @@ class Libro(driver: SqlDriver) {
 
     /** Primero las tarjetas, para que cada movimiento encuentre la suya. */
     fun aplicar(cambios: List<Movimiento>, extras: List<Extra>, r: RespuestaHoja): Recuperado = base.transactionWithResult {
-        respaldo.aplicar(extras, r.hechos, r.extras).also { movimientos.aplicar(cambios, r) }
+        respaldo.aplicar(extras, r.hechos, r.extras).also {
+            movimientos.aplicar(cambios, r)
+            catalogos.quitarLasDeLaHoja(it.porQuitar)
+        }
+    }
+
+    /**
+     * Sube lo pendiente en tandas, para que renombrar una categoría con muchos movimientos no agote el tiempo del script,
+     * y baja la hoja. Devuelve el error que hay que mostrar, vacío si todo salió bien, o null si [detener] lo pidió.
+     */
+    fun sincronizar(hoja: HojaRemota, detener: () -> Boolean = { false }): String? {
+        // Primero se baja la hoja para reconocer lo que vino de un archivo y no subirlo repetido.
+        if (movimientos.faltaUnir()) {
+            val r = hoja.enviar(emptyList(), emptyList())
+            if (detener()) return null
+            aplicar(emptyList(), emptyList(), r)
+        }
+        val mandados = HashSet<Pair<String, Long>>()
+        var error = ""
+        for (vuelta in 0 until MAXIMO) {
+            val faltan = movimientos.porSubir().filter { (it.id to it.rev) !in mandados }
+            val cambios = faltan.take(TANDA)
+            val extras = respaldo.porSubir(catalogo = cambios.size == faltan.size).filter { (it.id to it.rev) !in mandados }
+            if (vuelta > 0 && cambios.isEmpty() && extras.isEmpty()) break
+            val r = hoja.enviar(cambios, extras)
+            // Si ya hay otra en cola, esa vuelve a mandar lo mismo; el id evita duplicados en la hoja.
+            if (detener()) return null
+            val hecho = aplicar(cambios, extras, r)
+            cambios.mapTo(mandados) { it.id to it.rev }
+            extras.mapTo(mandados) { it.id to it.rev }
+            error = error.ifEmpty { r.errores.values.firstOrNull() ?: hecho.error }
+        }
+        return error
     }
 
     companion object {
+        private const val TANDA = 15
+        private const val MAXIMO = 200
+
         @Volatile private var unico: Libro? = null
 
         /** Una sola conexión para la app, el servicio y las tareas. */

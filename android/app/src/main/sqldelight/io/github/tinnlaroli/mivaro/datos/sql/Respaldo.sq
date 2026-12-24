@@ -1,6 +1,6 @@
--- Lo que se copia a la pestaña App de la hoja: tarjetas, pases y límites.
+-- Lo que se copia a la pestaña App de la hoja: tarjetas, pases, límites, categorías y grupos.
 cuentasPorSubir:
-SELECT id, nombre, tipo, moneda, color, digitos, orden, rev FROM cuenta WHERE sync <> 0;
+SELECT id, nombre, tipo, moneda, color, digitos, diseno, orden, rev FROM cuenta WHERE sync <> 0;
 
 pasesPorSubir:
 SELECT id, fecha, de, a, moneda_sale, sale, moneda_llega, llega, motivo, nota, rev FROM pase WHERE sync <> 0;
@@ -9,15 +9,23 @@ limitesPorSubir:
 SELECT l.id, c.nombre AS categoria, l.moneda, l.centavos, l.rev
 FROM limite l JOIN categoria c ON c.id = l.categoria_id WHERE l.sync <> 0;
 
+categoriasPorSubir:
+SELECT id, nombre, ingreso, icono, grupo_id, orden, rev FROM categoria WHERE sync <> 0 AND nombre <> '';
+
+gruposPorSubir:
+SELECT id, nombre, icono, orden, rev FROM grupo WHERE sync <> 0;
+
 quitados:
 SELECT id, tipo FROM quitado;
 
 cuantos:
 SELECT (SELECT COUNT(*) FROM cuenta WHERE sync <> 0) + (SELECT COUNT(*) FROM pase WHERE sync <> 0)
-  + (SELECT COUNT(*) FROM limite WHERE sync <> 0) + (SELECT COUNT(*) FROM quitado);
+  + (SELECT COUNT(*) FROM limite WHERE sync <> 0) + (SELECT COUNT(*) FROM quitado)
+  + (SELECT COUNT(*) FROM categoria WHERE sync <> 0 AND nombre <> '') + (SELECT COUNT(*) FROM grupo WHERE sync <> 0);
 
 estados:
-SELECT id, sync FROM cuenta UNION ALL SELECT id, sync FROM pase UNION ALL SELECT id, sync FROM limite;
+SELECT id, sync FROM cuenta UNION ALL SELECT id, sync FROM pase UNION ALL SELECT id, sync FROM limite
+UNION ALL SELECT id, sync FROM categoria WHERE nombre <> '' UNION ALL SELECT id, sync FROM grupo;
 
 -- Respuesta de la hoja. La revisión evita dar por subido algo que cambió durante el envío.
 cuentaSubida:
@@ -28,6 +36,12 @@ UPDATE pase SET sync = 0 WHERE id = ? AND rev = ?;
 
 limiteSubido:
 UPDATE limite SET sync = 0 WHERE id = ? AND rev = ?;
+
+categoriaSubida:
+UPDATE categoria SET sync = 0 WHERE id = ? AND rev = ?;
+
+grupoSubido:
+UPDATE grupo SET sync = 0 WHERE id = ? AND rev = ?;
 
 anotarQuitado:
 INSERT OR REPLACE INTO quitado (id, tipo) VALUES (?, ?);
@@ -45,6 +59,12 @@ UPDATE pase SET sync = 1 WHERE id = ?;
 resubirLimite:
 UPDATE limite SET sync = 1 WHERE id = ?;
 
+resubirCategoria:
+UPDATE categoria SET sync = 1 WHERE id = ?;
+
+resubirGrupo:
+UPDATE grupo SET sync = 1 WHERE id = ?;
+
 -- Libera el nombre mientras se acomodan varias: dos pudieron intercambiarlo.
 apartarNombre:
 UPDATE cuenta SET nombre = id WHERE id = ?;
@@ -53,10 +73,10 @@ renombrarCuenta:
 UPDATE cuenta SET nombre = :nombre, sync = 1, rev = rev + 1 WHERE id = :id;
 
 bajarCuentaNueva:
-INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, orden, sync) VALUES (?, ?, ?, ?, ?, ?, ?, 0);
+INSERT INTO cuenta (id, nombre, tipo, moneda, color, digitos, orden, diseno, sync) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0);
 
 bajarCuenta:
-UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos WHERE id = :id;
+UPDATE cuenta SET nombre = :nombre, tipo = :tipo, color = :color, digitos = :digitos, diseno = :diseno WHERE id = :id;
 
 bajarPase:
 UPDATE pase SET fecha = :fecha, de = :de, a = :a, moneda_sale = :moneda, sale = :centavos, moneda_llega = :moneda,

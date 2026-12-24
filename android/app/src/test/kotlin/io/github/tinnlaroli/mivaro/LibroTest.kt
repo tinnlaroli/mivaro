@@ -356,6 +356,7 @@ class LibroTest {
         val id = avisar("Pagaste $120 en Tacos El Güero")!!
         // Como quedaba en la versión 2: el emoji dentro del nombre y sin icono.
         listOf(
+            "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno",
             "UPDATE categoria SET icono = ''", "UPDATE grupo SET icono = ''",
             "UPDATE categoria SET nombre = '\uD83C\uDF57 Comida' WHERE nombre = 'Comida'",
             "UPDATE grupo SET nombre = '\uD83D\uDED2 Casa y comida' WHERE nombre = 'Casa y comida'",
@@ -457,19 +458,13 @@ class LibroTest {
         return Libro(d)
     }
 
-    private fun Libro.sincronizar(h: HojaFalsa): String {
-        repeat(2) {
-            val m = movimientos.porSubir()
-            val e = respaldo.porSubir()
-            val r = aplicar(m, e, h.recibir(HojaAppsScript.escribir("k", m, e)))
-            if (!r.falta) return r.error
-        }
-        return ""
-    }
+    private fun Libro.sincronizar(h: HojaFalsa): String =
+        sincronizar({ m, e -> h.recibir(HojaAppsScript.escribir("k", m, e)) })!!
 
     private fun Libro.foto() = listOf(
-        cuentas.todas().map { listOf(it.id, it.nombre, it.tipo, it.color, it.digitos, it.centavos) }.toSet(),
-        catalogos.limites(), movimientos.saldo(), movimientos.todos().map { it.id to it.cuenta }.toSet(),
+        cuentas.todas().map { listOf(it.id, it.nombre, it.tipo, it.color, it.digitos, it.centavos, it.diseno) }.toSet(),
+        catalogos.categorias().map { it.copy(revisar = false) }.toSet(), catalogos.grupos().map { it.copy(revisar = false) }.toSet(),
+        catalogos.limites(), movimientos.saldo(), movimientos.todos().map { listOf(it.id, it.cuenta, it.categoria, it.grupo) }.toSet(),
     )
 
     @Test fun unTelefonoNuevoRecuperaTodo() {
@@ -560,7 +555,7 @@ class LibroTest {
         libro.aplicar(m, e, r)
         assertEquals("el gasto también, con el nombre nuevo", listOf(gasto to "Nu nueva"), libro.movimientos.porSubir().map { it.id to it.nombreCuenta })
         assertEquals("Nu nueva", libro.cuentas.todas().single().nombre)
-        assertEquals(setOf(nu, "limite:MXN:Comida"), libro.respaldo.porSubir().map { it.id }.toSet())
+        assertEquals(setOf(nu, "limite:MXN:Comida"), libro.respaldo.porSubir(catalogo = false).map { it.id }.toSet())
     }
 
     @Test fun dosTarjetasConElMismoNombreSeConservan() {
@@ -604,12 +599,172 @@ class LibroTest {
         libro.movimientos.guardar(gasto(200))
         libro.catalogos.ponerLimite("Comida", 100)
         val antes = libro.foto()
-        listOf("DROP TABLE quitado", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
+        listOf("DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
         Esquema.migrate(db, 3, Esquema.version)
         assertEquals(antes, libro.foto())
         assertEquals(listOf(con), libro.movimientos.porSubir().map { it.id })
         assertEquals(setOf("cuenta", "pase", "limite"), libro.respaldo.porSubir().map { it.tipo }.toSet())
         assertEquals("limite:MXN:Comida", texto("SELECT id FROM limite"))
+    }
+
+    // ---------- administrar categorías y grupos ----------
+
+    private fun cat(nombre: String, l: Libro = libro) = l.catalogos.categorias().first { it.nombre == nombre }
+    private fun gru(nombre: String, l: Libro = libro) = l.catalogos.grupos().first { it.nombre == nombre }
+
+    @Test fun renombrarUnaCategoriaConservaTodo() {
+        val c = libro.catalogos
+        val m = libro.movimientos.guardar(gasto())
+        c.ponerLimite("Comida", 5000)
+        db.execute(null, "UPDATE mov SET sync = 0", 0)
+        c.guardarCategoria(cat("Comida").copy(nombre = " \uD83C\uDF57 Alimentos ", icono = "pizza", grupo = "Salud"))
+        assertEquals(listOf("Salud", "pizza"), cat("Alimentos").let { listOf(it.grupo, it.icono) })
+        assertEquals(listOf(m to "Alimentos"), libro.movimientos.porSubir().map { it.id to it.categoria })
+        assertEquals(mapOf("Alimentos" to 5000L), c.limites())
+        // Los avisos la siguen encontrando y no reviven el nombre anterior.
+        val a = libro.avisos.uno(avisar("Compraste \$85.00 en OXXO NORTE")!!)!!
+        assertEquals(listOf("Alimentos", "Salud"), listOf(a.categoria, a.grupo))
+        assertEquals(CatalogoInicial.egresos.size, c.categorias().count { !it.ingreso })
+        // Cambiar solo el icono no vuelve a subir los movimientos.
+        db.execute(null, "UPDATE mov SET sync = 0", 0)
+        c.guardarCategoria(cat("Alimentos").copy(icono = "egg"))
+        assertEquals(0L, libro.movimientos.cuantosPorSubir())
+    }
+
+    @Test fun borrarUnaCategoriaPasaSusMovimientos() {
+        val c = libro.catalogos
+        val m = libro.movimientos.guardar(gasto())
+        val aviso = avisar("Compraste \$85.00 en OXXO NORTE")!!
+        c.ponerLimite("Comida", 5000)
+        val comida = cat("Comida").id
+        assertThrows(IllegalArgumentException::class.java) { c.borrarCategoria(comida) }
+        assertThrows(IllegalArgumentException::class.java) { c.borrarCategoria(comida, cat("Sueldo").id) }
+        assertThrows(IllegalArgumentException::class.java) { c.borrarCategoria(comida, comida) }
+        c.borrarCategoria(comida, cat("Salud").id)
+        assertEquals("Salud", libro.movimientos.todos().single { it.id == m }.categoria)
+        assertEquals("Salud", libro.avisos.uno(aviso)!!.categoria)
+        assertEquals(emptyMap<String, Long>(), c.limites())
+        assertEquals("lo que era comida ahora se propone ahí", "Salud", libro.avisos.uno(avisar("Compraste \$90.00 en OXXO SUR", clave = "x")!!)!!.categoria)
+        // Una sin movimientos se borra sin preguntar a dónde van, y los avisos caen en la general.
+        libro.movimientos.borrar(m)
+        c.borrarCategoria(cat("Transporte y viajes").id)
+        assertEquals("Personal y salidas", libro.avisos.uno(avisar("Compraste \$70.00 en DIDI RIDES", clave = "y")!!)!!.categoria)
+        assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+
+    @Test fun siempreQuedaUnaCategoria() {
+        val ingresos = libro.catalogos.categorias().filter { it.ingreso }
+        ingresos.drop(1).forEach { libro.catalogos.borrarCategoria(it.id) }
+        assertThrows(IllegalArgumentException::class.java) { libro.catalogos.borrarCategoria(ingresos.first().id) }
+        assertEquals(ingresos.first().nombre, libro.avisos.uno(avisar("Recibiste \$500.00 de Ana")!!)!!.categoria)
+    }
+
+    @Test fun nombresDeCatalogoInvalidos() {
+        val c = libro.catalogos
+        for (malo in listOf("", "  ", "\uD83C\uDF57", "...", "x".repeat(41), "comida")) {
+            assertThrows(malo, IllegalArgumentException::class.java) { c.guardarCategoria(cat("Salud").copy(id = "", nombre = malo)) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { c.guardarGrupo(gru("Salud").copy(id = "", nombre = "salud")) }
+        c.guardarCategoria(cat("Salud").copy(id = "", nombre = "Comida", ingreso = true, grupo = "Salud"))
+        assertEquals("un ingreso puede llamarse igual y no lleva grupo", setOf("", "Casa y comida"), c.categorias().filter { it.nombre == "Comida" }.map { it.grupo }.toSet())
+    }
+
+    @Test fun gruposSeRenombranYSeBorran() {
+        val c = libro.catalogos
+        val m = libro.movimientos.guardar(gasto(grupo = "Casa y comida"))
+        c.guardarGrupo(gru("Casa y comida").copy(nombre = "Hogar"))
+        assertEquals("Hogar", libro.movimientos.todos().single().grupo)
+        assertEquals("Hogar", cat("Comida").grupo)
+        c.borrarGrupo(gru("Hogar").id, gru("Otros").id)
+        assertEquals(listOf("Otros", "Otros"), listOf(libro.movimientos.todos().single { it.id == m }.grupo, cat("Comida").grupo))
+        c.borrarGrupo(gru("Otros").id)
+        assertEquals(listOf("", ""), listOf(libro.movimientos.todos().single().grupo, cat("Comida").grupo))
+        assertNull(texto("SELECT 1 FROM pragma_foreign_key_check"))
+    }
+
+    @Test fun elCatalogoPasaDeUnTelefonoAOtro() {
+        val h = HojaFalsa()
+        repeat(40) { libro.movimientos.guardar(gasto(100L + it, grupo = "Casa y comida")) }
+        val nu = libro.cuentas.guardar(Cuenta(nombre = "Nu", tipo = TipoCuenta.DEBITO, diseno = "olas"))
+        assertEquals("", libro.sincronizar(h))
+        val b = otroTelefono().also { it.sincronizar(h) }
+        assertEquals(libro.foto(), b.foto())
+
+        val c = libro.catalogos
+        c.ponerLimite("Comida", 700)
+        c.guardarCategoria(cat("Comida").copy(nombre = "Alimentos", icono = "pizza"))
+        c.guardarGrupo(gru("Casa y comida").copy(nombre = "Hogar"))
+        c.borrarCategoria(cat("Escuela y trámites").id)
+        c.borrarGrupo(gru("Escuela").id)
+        c.guardarCategoria(cat("Salud").copy(id = "", nombre = "Mascotas", icono = "dog"))
+        libro.cuentas.guardar(libro.cuentas.todas().single { it.id == nu }.copy(diseno = "greca"))
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        assertEquals(libro.foto(), b.foto())
+        assertEquals(0L, libro.cuantosPorSubir() + b.cuantosPorSubir())
+        assertTrue(h.movs.values.all { it.getString("categoria") == "Alimentos" && it.getString("grupo") == "Hogar" })
+        // Un teléfono recién instalado no revive los nombres de inicio.
+        val nuevo = otroTelefono().also { it.sincronizar(h) }
+        assertEquals(libro.foto(), nuevo.foto())
+        assertTrue(nuevo.catalogos.categorias().none { it.nombre == "Comida" || it.nombre == "Escuela y trámites" })
+        assertEquals(0L, nuevo.cuantosPorSubir())
+        // Intercambiar dos nombres.
+        c.guardarCategoria(cat("Mascotas").copy(nombre = "Provisional"))
+        c.guardarCategoria(cat("Salud").copy(nombre = "Mascotas"))
+        c.guardarCategoria(cat("Provisional").copy(nombre = "Salud"))
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        assertEquals(libro.foto(), b.foto())
+    }
+
+    @Test fun borrarAquiLoQueAllaSeUsa() {
+        val h = HojaFalsa()
+        libro.sincronizar(h)
+        val b = otroTelefono().also { it.sincronizar(h) }
+        libro.catalogos.borrarCategoria(cat("Comida").id)
+        libro.sincronizar(h)
+        val m = b.movimientos.guardar(gasto())
+        b.sincronizar(h)
+        assertEquals("Comida", b.movimientos.todos().single { it.id == m }.categoria)
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        assertEquals(libro.foto(), b.foto())
+        assertEquals("Comida", libro.movimientos.todos().single().categoria)
+    }
+
+    @Test fun laMismaCategoriaCreadaEnDosTelefonosSeJunta() {
+        val h = HojaFalsa()
+        libro.sincronizar(h)
+        val b = otroTelefono().also { it.sincronizar(h) }
+        for ((l, monto) in listOf(libro to 100L, b to 200L)) {
+            l.catalogos.guardarGrupo(gru("Salud", l).copy(id = "", nombre = "Casa nueva"))
+            l.catalogos.guardarCategoria(cat("Salud", l).copy(id = "", nombre = "Mascotas", grupo = "Casa nueva"))
+            l.movimientos.guardar(gasto(monto, "Mascotas", grupo = "Casa nueva"))
+            l.catalogos.ponerLimite("Mascotas", monto)
+        }
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        assertEquals(libro.foto(), b.foto())
+        assertEquals(1, b.catalogos.categorias().count { it.nombre == "Mascotas" })
+        assertEquals(1, b.catalogos.grupos().count { it.nombre == "Casa nueva" })
+        assertEquals(0L, libro.cuantosPorSubir() + b.cuantosPorSubir())
+    }
+
+    @Test fun losMovimientosSubenEnTandasYUnErrorNoLasDetiene() {
+        val h = HojaFalsa()
+        repeat(33) { libro.movimientos.guardar(gasto(100L + it)) }
+        val tandas = mutableListOf<Int>()
+        val malo = libro.movimientos.porSubir().first().id
+        val error = libro.sincronizar({ m, e ->
+            tandas += m.size
+            val r = h.recibir(HojaAppsScript.escribir("k", m.filter { it.id != malo }, e))
+            RespuestaHoja(r.hechos, if (m.any { it.id == malo }) mapOf(malo to "llena") else emptyMap(), r.movimientos, r.extras)
+        })
+        assertEquals("llena", error)
+        assertEquals(listOf(15, 15, 3), tandas.take(3))
+        assertEquals(listOf(malo), libro.movimientos.porSubir().map { it.id })
     }
 
     // ---------- límites y deshacer ----------

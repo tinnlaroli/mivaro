@@ -34,6 +34,9 @@ class Hoja {
     const h = this;
     return {
       getDataValidation: () => h.listas[c] ? { getCriteriaValues: () => [h.listas[c]] } : null,
+      getSheet: () => h,
+      getCell: (i, j) => h.getRange(f + i - 1, c + j - 1),
+      getFormulas: () => h.c.slice(f - 1, f - 1 + n).map(x => x.slice(c - 1, c - 1 + m).map(v => String(v)[0] === '=' ? v : '')),
       getValues: () => h.c.slice(f - 1, f - 1 + n).map(x => x.slice(c - 1, c - 1 + m)),
       setValues(v) {
         assert.strictEqual(v.length, n);
@@ -146,5 +149,27 @@ r = enviar([], undefined, [{ id: 'Banco', borrar: true }, extra('Efectivo', { x:
 assert.deepStrictEqual(r.extras, [extra('Efectivo', { x: 2 })]);
 assert.strictEqual(enviar([], undefined, []).extras.length, 1);
 assert.ok(!r.movimientos.some(m => m.concepto === 'cuenta'), 'la pestaña App no se lee como mes');
+
+// Renombrar en la app cambia también las listas de la hoja, con su emoji.
+const resumen = ss.getSheetByName('Resumen'), grupos = new Hoja('Grupos', [['\u{1F333} Terreno'], ['=A7']]);
+ss.hojas.push(grupos);
+[['\u{1F357} Comida'], ['Viajes'], ['=A7']].forEach(([v], i) => { resumen.c[33 + i][0] = v; });
+ss.getSheetByName('Noviembre').listas[3] = resumen.getRange(34, 1, 3, 1);
+const rubro = (id, tipo, nombre) => ({ id, tipo, datos: { nombre } });
+enviar([mov({ id: 'h', categoria: 'Viajes', grupo: 'Terreno' })], undefined, [rubro('c', 'categoria', 'Comida'), rubro('v', 'categoria', 'Viajes'), rubro('t', 'grupo', 'Terreno')]);
+// Una tanda anterior ya trae un movimiento con el nombre nuevo, sin emoji.
+enviar([mov({ id: 'i', categoria: 'Alimentos $&' })]);
+r = enviar([], undefined, [rubro('c', 'categoria', 'Alimentos $&'), rubro('v', 'categoria', 'Paseos'), rubro('t', 'grupo', 'Rancho')]);
+assert.deepStrictEqual(resumen.c.slice(33, 36).map(f => f[0]), ['\u{1F357} Alimentos $&', 'Paseos', '=A7']);
+assert.strictEqual(grupos.c[6][0], '\u{1F333} Rancho');
+assert.ok(!r.movimientos.some(m => m.categoria.includes('Comida') || m.categoria === 'Viajes'));
+assert.strictEqual(categoriaDe(r, 'i'), '\u{1F357} Alimentos $&', 'igual que en la lista');
+assert.strictEqual(r.movimientos.find(m => m.id === 'h').grupo, '\u{1F333} Rancho');
+// Intercambiar dos nombres no los revuelve.
+r = enviar([], undefined, [rubro('c', 'categoria', 'Paseos'), rubro('v', 'categoria', 'Alimentos $&')]);
+assert.deepStrictEqual(resumen.c.slice(33, 35).map(f => f[0]), ['\u{1F357} Paseos', 'Alimentos $&']);
+assert.strictEqual(categoriaDe(r, 'h'), 'Alimentos $&');
+r = enviar([mov({ id: 'j', categoria: 'Paseos' })]);
+assert.strictEqual(categoriaDe(r, 'j'), '\u{1F357} Paseos');
 
 console.log('Codigo.gs: todo bien');

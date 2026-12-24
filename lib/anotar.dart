@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'animar.dart';
 import 'avisos.dart';
+import 'catalogos.dart';
 import 'datos.dart';
 import 'iconos.dart';
 import 'piezas.dart';
@@ -35,7 +36,7 @@ class _AnotarState extends State<Anotar> {
   late String cuenta = widget.mov?.cuenta ?? widget.aviso?.cuenta ?? e.cuentas.firstOrNull?.id ?? '';
   DateTime fecha = DateTime.now();
 
-  Estado get e => widget.estado;
+  late Estado e = widget.estado;
 
   /// Un movimiento sin id todavía no existe: solo trae datos para empezar.
   bool get editando => widget.mov != null && widget.mov!.id.isNotEmpty;
@@ -157,30 +158,25 @@ class _AnotarState extends State<Anotar> {
     if (d != null && mounted) setState(() => fecha = d);
   }
 
-  Future<void> elegirGrupo() async {
-    final g = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (c) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .6,
-        maxChildSize: .9,
-        builder: (_, s) => ListView(controller: s, children: [
-          for (final n in {'', ...e.grupos, if (grupo.isNotEmpty) grupo})
-            ListTile(
-              leading: Icon(n.isEmpty ? Iconos.cerrar : Iconos.de(e.iconosGrupo[n])),
-              title: Text(n.isEmpty ? 'Sin grupo' : n),
-              trailing: n == grupo ? const Icon(Iconos.listo) : null,
-              onTap: () => Navigator.pop(c, n),
-            ),
-        ]),
-      ),
-    );
+  Future<void> cambiarGrupo() async {
+    final g = await elegirGrupo(context, e, grupo);
     if (g == null || !mounted) return;
     setState(() {
       grupo = g;
       _grupoElegido = true;
     });
+  }
+
+  /// Crea una categoría sin salir de aquí y la deja elegida.
+  Future<void> nuevaCategoria(BuildContext desde) async {
+    final c = await abrirEnCirculo<Cambio>(
+      context, desde, FormaRubro(estado: e, tipo: ingreso ? 'ingreso' : 'egreso'), color: _tono(Theme.of(context)).$1, icono: Iconos.agregar,
+    );
+    if (c?.nombre == null) return;
+    final nuevo = await Nativo.estado();
+    if (!mounted) return;
+    e = nuevo;
+    elegir(c!.nombre!);
   }
 
   @override
@@ -260,7 +256,7 @@ class _AnotarState extends State<Anotar> {
                     label: Text(ingreso ? 'Agregar nota' : 'Grupo y nota'),
                   ),
                 ) : Column(children: [
-                if (!ingreso) _dato(t, Iconos.de(e.iconosGrupo[grupo]), 'Grupo', grupo.isEmpty ? 'Sin grupo' : grupo, elegirGrupo),
+                if (!ingreso) _dato(t, Iconos.de(e.iconosGrupo[grupo]), 'Grupo', grupo.isEmpty ? 'Sin grupo' : grupo, cambiarGrupo),
                 const SizedBox(height: 6),
                 TextField(
                   controller: notas,
@@ -325,7 +321,7 @@ class _AnotarState extends State<Anotar> {
             SizedBox(
               width: c.maxWidth / n,
               child: Opcion(
-                Iconos.de(e.iconos[x]),
+                Iconos.de(e.iconoDe(x, ingreso: ingreso)),
                 x,
                 elegida: x == categoria,
                 color: color,
@@ -336,6 +332,10 @@ class _AnotarState extends State<Anotar> {
                 },
               ),
             ),
+          SizedBox(
+            width: c.maxWidth / n,
+            child: Opcion(Iconos.agregar, 'Nueva', color: t.colorScheme.onSurfaceVariant, alTocar: nuevaCategoria),
+          ),
         ]);
       });
 
@@ -344,39 +344,12 @@ class _AnotarState extends State<Anotar> {
 
   Widget _tipo(ThemeData t) {
     final (color, sobre) = _tono(t);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: t.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(16)),
-      child: Stack(children: [
-        Positioned.fill(
-          child: AnimatedAlign(
-            duration: dura(context, media),
-            curve: entrada,
-            alignment: Alignment(ingreso ? 1 : -1, 0),
-            child: FractionallySizedBox(
-              widthFactor: .5,
-              child: AnimatedContainer(
-                duration: dura(context, media),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ),
-        ),
-        Row(children: [
-          for (final (v, n, i) in const [(false, 'Egreso', Iconos.salio), (true, 'Ingreso', Iconos.entro)])
-            Expanded(
-              child: Semantics(
-                selected: v == ingreso,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: v == ingreso ? sobre : t.colorScheme.onSurfaceVariant),
-                  onPressed: v == ingreso ? () {} : () => cambiarTipo(v),
-                  icon: Icon(i, size: 20),
-                  label: Text(n),
-                ),
-              ),
-            ),
-        ]),
-      ]),
+    return Segmentos(
+      elegido: ingreso ? 1 : 0,
+      color: color,
+      sobre: sobre,
+      opciones: const [('Egreso', Iconos.salio), ('Ingreso', Iconos.entro)],
+      alElegir: (i) => cambiarTipo(i == 1),
     );
   }
 

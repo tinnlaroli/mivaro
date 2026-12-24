@@ -151,6 +151,8 @@ Un movimiento que espera respuesta. Es la única pieza con esa forma. Talón de 
 
 ### Cartera
 Tarjetas apiladas, en `lib/tarjetas.dart`. La del frente se ve completa y es la elegida; las de atrás asoman 54dp, suficiente para nombre y saldo. Hasta 4 asoman; las demás esperan detrás.
+
+Cada una tiene uno de siete colores y uno de ocho diseños, en `lib/disenos.dart`: monedas, olas, cerros, sol, greca, petate, confeti y liso. Se dibujan en blanco de 4 a 15% para que el texto se lea sobre todos los colores.
 - **Deslizar** la del frente la manda atrás. **Tocar** otra la saca y la pone al frente. Tocar la del frente la abre. El orden se recuerda y la del frente es la que se propone al anotar.
 - Cada una lleva uno de 7 colores, elegido por la persona solo para reconocerla: ahí el color no significa ingreso ni egreso. Sobre todos, el texto blanco pasa AA.
 - Lo que falta por repartir se dice con texto. Nunca se inventa un movimiento para cuadrar.
@@ -168,6 +170,9 @@ El logo horizontal hace de título (`LogoTitulo`). Sus dos monedas saltan al abr
 
 ### Opción
 Icono en un círculo de 50dp con su nombre debajo, sin caja (`Opcion`). Sirve para categorías, tipos de tarjeta y acciones de una tarjeta. La elegida se llena, crece un poco y su nombre engrosa.
+
+### Categorías y grupos
+Una lista por tipo: egresos en terracota, ingresos en verde y grupos en mostaza oscura. Al editar, el icono y el nombre quedan fijos arriba y los iconos van por tema abajo. Eliminar algo con movimientos pide primero a dónde pasan.
 
 ### Botones y fichas
 Botón de 52dp cuyo texto dice qué hará y con cuánto: "Guardar egreso de $45". Fichas de 48dp. Apagado: 38% de opacidad y la razón cerca.

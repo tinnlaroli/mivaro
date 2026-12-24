@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mivaro/animar.dart';
 import 'package:mivaro/avisos.dart';
 import 'package:mivaro/carga.dart';
+import 'package:mivaro/catalogos.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/iconos.dart';
 import 'package:mivaro/main.dart';
@@ -47,6 +48,14 @@ void main() {
         'grupoDe': {'Comida': 'Casa y comida', 'Transporte y viajes': 'Salidas y transporte', 'Sueldo': ''},
         'iconos': {'Comida': 'fork-knife', 'Transporte y viajes': 'bus', 'Sueldo': 'briefcase'},
         'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
+        'rubros': [
+          for (final (id, n, t, i, g) in const [
+            ('c', 'Comida', 'egreso', 'fork-knife', 'Casa y comida'), ('v', 'Transporte y viajes', 'egreso', 'bus', 'Salidas y transporte'),
+            ('s', 'Sueldo', 'ingreso', 'briefcase', ''),
+            ('gc', 'Casa y comida', 'grupo', 'shopping-cart', ''), ('gs', 'Salidas y transporte', 'grupo', 'taxi', ''),
+          ])
+            {'id': id, 'nombre': n, 'tipo': t, 'icono': i, 'grupo': g, 'revisar': false},
+        ],
       };
 
   setUp(() {
@@ -76,6 +85,102 @@ void main() {
     final nombres = RegExp(r'to "([a-z-]+)"').allMatches(kt).map((m) => m[1]).toSet();
     expect(nombres, isNotEmpty);
     expect(nombres.difference(Iconos.porNombre.keys.toSet()), isEmpty);
+  });
+
+  test('todos los iconos se pueden elegir y tienen nombre', () {
+    final deTemas = [for (final t in Iconos.temas.values) ...t.keys];
+    expect(deTemas.toSet(), Iconos.porNombre.keys.toSet());
+    expect(deTemas.length, Iconos.porNombre.length);
+  });
+
+  group('categorías y grupos', () {
+    Future<void> abrir(WidgetTester t) async {
+      t.view
+        ..physicalSize = const Size(400, 860)
+        ..devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const App());
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Ajustes'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Categorías y grupos'));
+      await t.pumpAndSettle();
+    }
+
+    Map<String, dynamic> pedido(String metodo) => jsonDecode(llamadas.singleWhere((c) => c.method == metodo).arguments as String) as Map<String, dynamic>;
+
+    testWidgets('crear una', (t) async {
+      await abrir(t);
+      await t.tap(find.byKey(const Key('agregar rubro')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('nombre rubro')), 'comida');
+      await t.pumpAndSettle();
+      expect(find.text('Ya tienes una con ese nombre'), findsOneWidget);
+      await t.tap(find.byKey(const Key('guardar rubro')));
+      expect(llamadas.where((c) => c.method == 'guardarRubro'), isEmpty);
+      await t.enterText(find.byKey(const Key('nombre rubro')), 'Antojos ');
+      await t.tap(find.bySemanticsLabel('Pizza'));
+      await t.tap(find.text('Grupo que se propone'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Casa y comida').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar Antojos'));
+      await t.pumpAndSettle();
+      expect(pedido('guardarRubro'), {'id': '', 'nombre': 'Antojos', 'tipo': 'egreso', 'icono': 'pizza', 'grupo': 'Casa y comida'});
+      expect(find.text('Antojos: guardada'), findsOneWidget);
+    });
+
+    testWidgets('eliminar una con movimientos pregunta a dónde pasan', (t) async {
+      await abrir(t);
+      await t.drag(find.text('Comida'), const Offset(300, 0));
+      await t.pumpAndSettle();
+      expect(find.text('¿Eliminar Comida?'), findsOneWidget);
+      await t.tap(find.text('Elige a dónde'));
+      await t.pumpAndSettle();
+      expect(llamadas.where((c) => c.method == 'borrarRubro'), isEmpty);
+      await t.tap(find.text('Transporte y viajes').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Pasar 1 movimiento y eliminar'));
+      await t.pumpAndSettle();
+      expect(pedido('borrarRubro'), {'id': 'c', 'tipo': 'egreso', 'destino': 'v'});
+    });
+
+    testWidgets('eliminar una sin movimientos solo confirma, y la única no se puede', (t) async {
+      await abrir(t);
+      await t.drag(find.text('Transporte y viajes'), const Offset(300, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Conservar'));
+      await t.pumpAndSettle();
+      expect(llamadas.where((c) => c.method == 'borrarRubro'), isEmpty);
+      await t.tap(find.text('Ingresos'));
+      await t.pumpAndSettle();
+      await t.drag(find.text('Sueldo'), const Offset(300, 0));
+      await t.pumpAndSettle();
+      expect(find.text('Necesitas al menos una categoría de ingreso'), findsOneWidget);
+      await t.tap(find.text('Grupos'));
+      await t.pumpAndSettle();
+      await t.drag(find.text('Salidas y transporte'), const Offset(300, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Eliminar').last);
+      await t.pumpAndSettle();
+      expect(pedido('borrarRubro'), {'id': 'gs', 'tipo': 'grupo', 'destino': ''});
+    });
+
+    testWidgets('desde Anotar se crea y queda elegida', (t) async {
+      await t.pumpWidget(const App());
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Anotar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('5'));
+      await t.tap(find.text('Nueva'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('nombre rubro')), 'Antojos');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar Antojos'));
+      await t.pumpAndSettle();
+      expect(find.text('Guardar egreso de \$5'), findsOneWidget);
+      expect(find.text('Antojos'), findsOneWidget);
+    });
   });
 
   testWidgets('la pantalla de carga da paso al inicio', (t) async {
@@ -232,6 +337,12 @@ void main() {
       await revisar();
       await t.tap(find.byTooltip('Agregar tarjeta'));
       await revisar(tamano: letra < 2);
+      t.state<NavigatorState>(navegador).push(MaterialPageRoute<void>(builder: (_) => PantallaCatalogos(t.state<PrincipalState>(find.byType(Principal, skipOffstage: false)))));
+      await revisar(tamano: letra < 2);
+      await t.tap(find.text('Comida').hitTestable());
+      await revisar(tamano: letra < 2);
+      t.state<NavigatorState>(navegador)..pop()..pop();
+      await t.pumpAndSettle();
       t.state<NavigatorState>(navegador).pop();
       await t.pumpAndSettle();
       await t.tap(find.text('Mes'));
@@ -360,11 +471,14 @@ void main() {
       await t.enterText(find.byKey(const Key('nombre')), 'Plata');
       await t.enterText(find.byKey(const Key('saldo')), '1,200');
       await t.enterText(find.byKey(const Key('digitos')), '4111111111111111');
+      await t.scrollUntilVisible(find.byKey(const Key('diseno greca')), 120, scrollable: find.byType(Scrollable).hitTestable().first);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('diseno greca')));
       await t.pumpAndSettle();
       await t.tap(find.text('Guardar con deuda de \$1,200'));
       await t.pumpAndSettle();
       final c = jsonDecode(llamadas.singleWhere((c) => c.method == 'guardarCuenta').arguments as String) as Map;
-      expect([c['nombre'], c['tipo'], c['centavos']], ['Plata', 'credito', -120000]);
+      expect([c['nombre'], c['tipo'], c['centavos'], c['diseno']], ['Plata', 'credito', -120000, 'greca']);
       expect((c['digitos'] as String).length, lessThanOrEqualTo(4));
     });
 

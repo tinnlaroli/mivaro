@@ -23,6 +23,12 @@ class Nativo {
   static Future<void> pasar(String de, String a, int centavos) =>
       _canal.invokeMethod('pasar', jsonEncode({'de': de, 'a': a, 'centavos': centavos}));
 
+  static Future<void> guardarRubro(Rubro r) => _canal.invokeMethod('guardarRubro', jsonEncode(r.aJson()));
+
+  /// [destino] es el id de a dónde pasan sus movimientos; vacío si no tiene, o para dejarlos sin grupo.
+  static Future<void> borrarRubro(Rubro r, String destino) =>
+      _canal.invokeMethod('borrarRubro', jsonEncode({'id': r.id, 'tipo': r.tipo, 'destino': destino}));
+
   /// Con 0 se quita el límite.
   static Future<void> limite(String categoria, int centavos) =>
       _canal.invokeMethod('limite', jsonEncode({'categoria': categoria, 'centavos': centavos}));
@@ -101,9 +107,10 @@ class Mov {
 
 /// Una tarjeta, el ahorro o el efectivo. [centavos] es negativo si se debe.
 class Cuenta {
-  final String id, nombre, tipo, color, digitos;
+  /// [diseno] es uno de `disenosTarjeta`.
+  final String id, nombre, tipo, color, digitos, diseno;
   final int centavos;
-  const Cuenta({this.id = '', required this.nombre, required this.tipo, this.color = 'azul', this.digitos = '', this.centavos = 0});
+  const Cuenta({this.id = '', required this.nombre, required this.tipo, this.color = 'azul', this.digitos = '', this.diseno = 'monedas', this.centavos = 0});
 
   Cuenta.deJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -111,12 +118,35 @@ class Cuenta {
         tipo = j['tipo'] as String,
         color = j['color'] as String,
         digitos = j['digitos'] as String,
+        diseno = j['diseno'] as String? ?? 'monedas',
         centavos = j['centavos'] as int;
 
   bool get debe => centavos < 0;
 
   Map<String, dynamic> aJson() =>
-      {'id': id, 'nombre': nombre, 'tipo': tipo, 'color': color, 'digitos': digitos, 'centavos': centavos};
+      {'id': id, 'nombre': nombre, 'tipo': tipo, 'color': color, 'digitos': digitos, 'diseno': diseno, 'centavos': centavos};
+}
+
+/// Una categoría o un grupo del catálogo. [tipo] es egreso, ingreso o grupo.
+class Rubro {
+  final String id, nombre, tipo, icono;
+
+  /// El que se propone al anotar en esta categoría.
+  final String grupo;
+
+  /// Lo creó la sincronización con un nombre que venía en la hoja.
+  final bool revisar;
+  const Rubro({this.id = '', required this.nombre, required this.tipo, this.icono = '', this.grupo = '', this.revisar = false});
+
+  Rubro.deJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        nombre = j['nombre'] as String,
+        tipo = j['tipo'] as String,
+        icono = j['icono'] as String,
+        grupo = j['grupo'] as String,
+        revisar = j['revisar'] as bool? ?? false;
+
+  Map<String, dynamic> aJson() => {'id': id, 'nombre': nombre, 'tipo': tipo, 'icono': icono, 'grupo': grupo};
 }
 
 /// Lo que traería un archivo de Excel, antes de guardarlo.
@@ -174,6 +204,7 @@ class Estado {
 
   /// La primera es la del frente en la cartera.
   final List<Cuenta> cuentas;
+  final List<Rubro> rubros;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
   final String error, nombre, tema, version;
@@ -189,6 +220,7 @@ class Estado {
         pendientes = _lista(j['pendientes'], Detectado.new),
         sinLeer = _lista(j['sinLeer'], Detectado.new),
         cuentas = _lista(j['cuentas'] ?? const [], Cuenta.deJson),
+        rubros = _lista(j['rubros'] ?? const [], Rubro.deJson),
         saldo = j['saldo'] as int,
         porSubir = j['porSubir'] as int,
         numApps = j['numApps'] as int,
@@ -210,6 +242,15 @@ class Estado {
         grupoDe = (j['grupoDe'] as Map).cast<String, String>(),
         iconos = (j['iconos'] as Map).cast<String, String>(),
         iconosGrupo = (j['iconosGrupo'] as Map).cast<String, String>();
+
+  /// Icono de una categoría: puede haber una de ingreso y otra de egreso con el mismo nombre.
+  String? iconoDe(String categoria, {required bool ingreso}) =>
+      rubros.where((r) => r.tipo == (ingreso ? 'ingreso' : 'egreso') && r.nombre == categoria).firstOrNull?.icono ?? iconos[categoria];
+
+  /// Cuántos movimientos lo usan.
+  int usos(Rubro r) => movimientos
+      .where((m) => r.tipo == 'grupo' ? m.grupo == r.nombre : m.categoria == r.nombre && m.ingreso == (r.tipo == 'ingreso'))
+      .length;
 
   bool get detecta => permisoLeer && permisoAvisar && numApps > 0;
 

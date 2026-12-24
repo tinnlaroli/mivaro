@@ -67,7 +67,7 @@ class Inventados {
     ];
     final saldo = inventados.fold<int>(0, (a, m) => a + (m['ingreso'] == 1 ? 1 : -1) * (m['centavos'] as int));
 
-    return {
+    final datos = {
       'movimientos': [
         ...inventados,
       ],
@@ -78,11 +78,11 @@ class Inventados {
         },
       ],
       'cuentas': [
-        for (final (id, n, t, c, d, x) in const [
-          ('nu', 'Nómina', 'debito', 'azul', '4821', 643000), ('cr', 'Crédito', 'credito', 'vino', '1096', -98000),
-          ('ah', 'Ahorro', 'ahorro', 'verde', '7730', 350000), ('ef', 'Efectivo', 'efectivo', 'mostaza', '', 62000),
+        for (final (id, n, t, c, d, x, dis) in const [
+          ('nu', 'Nómina', 'debito', 'azul', '4821', 643000, 'olas'), ('cr', 'Crédito', 'credito', 'vino', '1096', -98000, 'greca'),
+          ('ah', 'Ahorro', 'ahorro', 'verde', '7730', 350000, 'cerros'), ('ef', 'Efectivo', 'efectivo', 'mostaza', '', 62000, 'monedas'),
         ])
-          {'id': id, 'nombre': n, 'tipo': t, 'color': c, 'digitos': d, 'centavos': x},
+          {'id': id, 'nombre': n, 'tipo': t, 'color': c, 'digitos': d, 'centavos': x, 'diseno': dis},
       ],
       'sinLeer': <Object>[], 'saldo': saldo, 'limites': {'Comida': 250000, 'Personal y salidas': 40000}, 'version': '0.2.0', 'porSubir': 0, 'numApps': 2, 'ultimaSync': DateTime.now().millisecondsSinceEpoch - 120000, 'conectado': true,
       'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
@@ -100,6 +100,12 @@ class Inventados {
       },
       'iconosGrupo': {'Casa y comida': 'shopping-cart', 'Salidas y transporte': 'taxi'},
     };
+    datos['rubros'] = [
+      for (final (lista, tipo, iconos) in const [('egresos', 'egreso', 'iconos'), ('ingresos', 'ingreso', 'iconos'), ('grupos', 'grupo', 'iconosGrupo')])
+        for (final n in datos[lista]! as List)
+          {'id': '$tipo:$n', 'nombre': n, 'tipo': tipo, 'icono': (datos[iconos]! as Map)[n], 'grupo': (datos['grupoDe']! as Map)[n] ?? '', 'revisar': false},
+    ];
+    return datos;
   }
 }
 

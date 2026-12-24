@@ -1,4 +1,4 @@
--- Base local, versión 4. Una base por libro (ver 3-base-de-datos.md).
+-- Base local, versión 5. Una base por libro (ver 3-base-de-datos.md).
 -- Compatible con el SQLite de Android 8 (3.18): sin UPSERT, STRICT ni funciones de ventana.
 -- Requiere PRAGMA foreign_keys = ON en cada conexión.
 --
@@ -61,6 +61,7 @@ CREATE TABLE cuenta (
   sync    INTEGER NOT NULL DEFAULT 1 CHECK (sync IN (0, 1, 2)),
   rev     INTEGER NOT NULL DEFAULT 0,
   error   TEXT NOT NULL DEFAULT '',
+  diseno  TEXT NOT NULL DEFAULT 'monedas',    -- dibujo de fondo, ver lib/disenos.dart
   UNIQUE (id, moneda)                         -- permite exigir que el monto vaya en la moneda de la cuenta
 );
 
@@ -285,10 +286,16 @@ CREATE TABLE regla (
   grupo_id     TEXT REFERENCES grupo(id) ON DELETE SET NULL
 );
 
--- Tarjetas, pases y límites que se quitaron aquí y falta avisarlo a la hoja.
+-- Qué categoría se propone donde el código dice "Comida" o "Salud", aunque ya se llame de otra forma.
+CREATE TABLE pista (
+  nombre       TEXT PRIMARY KEY NOT NULL,     -- el de CatalogoInicial
+  categoria_id TEXT NOT NULL REFERENCES categoria(id) ON DELETE CASCADE
+);
+
+-- Tarjetas, pases, límites, categorías y grupos que se quitaron aquí y falta avisarlo a la hoja.
 CREATE TABLE quitado (
   id   TEXT PRIMARY KEY NOT NULL,
-  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite'))
+  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo'))
 );
 
 -- ---------- Índices ----------

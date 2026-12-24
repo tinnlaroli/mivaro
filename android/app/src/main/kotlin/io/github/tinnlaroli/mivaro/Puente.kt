@@ -6,7 +6,9 @@ import io.flutter.plugin.common.MethodCall
 import io.github.tinnlaroli.mivaro.datos.Ajustes
 import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
 import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
+import io.github.tinnlaroli.mivaro.datos.Categoria
 import io.github.tinnlaroli.mivaro.datos.Contenido
+import io.github.tinnlaroli.mivaro.datos.Grupo
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
@@ -60,6 +62,20 @@ class Puente(private val actividad: MainActivity) {
             libro.catalogos.ponerLimite(a.getString("categoria"), a.getLong("centavos"))
             subir()
         }
+        "guardarRubro" -> {
+            val r = JSONObject(c.arguments as String)
+            val id = r.getString("id")
+            val icono = r.getString("icono")
+            (if (r.getString("tipo") == "grupo") libro.catalogos.guardarGrupo(Grupo(id, r.getString("nombre"), icono))
+            else libro.catalogos.guardarCategoria(Categoria(id, r.getString("nombre"), r.getString("tipo") == "ingreso", r.getString("grupo"), icono)))
+                .also { subir() }
+        }
+        "borrarRubro" -> {
+            val r = JSONObject(c.arguments as String)
+            if (r.getString("tipo") == "grupo") libro.catalogos.borrarGrupo(r.getString("id"), r.getString("destino"))
+            else libro.catalogos.borrarCategoria(r.getString("id"), r.getString("destino"))
+            subir()
+        }
         "ponerTema" -> { ajustes.tema = c.arguments as String; actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }; null }
         "ocultar" -> { ajustes.ocultar = c.arguments as Boolean; null }
         "buscarVersiones" -> { ajustes.buscarVersiones = c.arguments as Boolean; null }
@@ -96,6 +112,8 @@ class Puente(private val actividad: MainActivity) {
         val grupos = libro.catalogos.grupos()
         fun nombres(ingreso: Boolean) = JSONArray(categorias.filter { it.ingreso == ingreso }.map { it.nombre })
         fun avisos(e: EstadoAviso) = JSONArray(libro.avisos.en(e).map { it.aJson() })
+        // Si un ingreso y un egreso se llaman igual, estos mapas se quedan con el egreso.
+        val deEgreso = categorias.sortedByDescending { it.ingreso }
         return JSONObject()
             .put("movimientos", JSONArray(libro.movimientos.todos().map { it.aJson() }))
             .put("saldo", libro.movimientos.saldo().centavos)
@@ -110,8 +128,9 @@ class Puente(private val actividad: MainActivity) {
             .put("permisoLeer", actividad.packageName in NotificationManagerCompat.getEnabledListenerPackages(actividad))
             .put("permisoAvisar", NotificationManagerCompat.from(actividad).areNotificationsEnabled())
             .put("ingresos", nombres(true)).put("egresos", nombres(false)).put("grupos", JSONArray(grupos.map { it.nombre }))
-            .put("grupoDe", JSONObject(categorias.associate { it.nombre to it.grupo }))
-            .put("iconos", JSONObject(categorias.associate { it.nombre to it.icono }))
+            .put("rubros", JSONArray(categorias.map { it.aJson() } + grupos.map { it.aJson() }))
+            .put("grupoDe", JSONObject(deEgreso.associate { it.nombre to it.grupo }))
+            .put("iconos", JSONObject(deEgreso.associate { it.nombre to it.icono }))
             .put("iconosGrupo", JSONObject(grupos.associate { it.nombre to it.icono }))
     }
 
@@ -172,11 +191,18 @@ internal fun Aviso.aJson(): JSONObject = JSONObject()
 
 internal fun cuentaDe(j: JSONObject) = Cuenta(
     j.optString("id"), j.getString("nombre"), TipoCuenta.valueOf(j.getString("tipo").uppercase()), j.getString("color"),
-    j.getString("digitos"), j.getLong("centavos"),
+    j.getString("digitos"), j.getLong("centavos"), j.optString("diseno").ifEmpty { "monedas" },
 )
 
 internal fun Cuenta.aJson(): JSONObject = JSONObject()
     .put("id", id).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("color", color).put("digitos", digitos)
-    .put("centavos", centavos)
+    .put("centavos", centavos).put("diseno", diseno)
+
+internal fun Categoria.aJson(): JSONObject = JSONObject()
+    .put("id", id).put("nombre", nombre).put("tipo", if (ingreso) "ingreso" else "egreso").put("icono", icono)
+    .put("grupo", grupo).put("revisar", revisar)
+
+internal fun Grupo.aJson(): JSONObject = JSONObject()
+    .put("id", id).put("nombre", nombre).put("tipo", "grupo").put("icono", icono).put("grupo", "").put("revisar", revisar)
 
 private fun textos(a: JSONArray) = (0 until a.length()).map(a::getString)
