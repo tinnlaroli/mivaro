@@ -92,6 +92,8 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     try {
       if (await Nativo.precios(forzar: forzar)) await cargar();
     } on PlatformException catch (x) {
+      // Pudo fallar solo una de las fuentes.
+      if (forzar) await cargar();
       if (forzar && !callado) decir(Hecho(x.message ?? 'No se pudieron actualizar los precios', null, Tono.falla));
     }
   }

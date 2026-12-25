@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/bolsa.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/inversiones.dart';
 import 'package:mivaro/main.dart';
@@ -67,10 +68,13 @@ void main() {
 
   testWidgets('comprar cripto con una tarjeta', (t) async {
     await irA(t);
-    await t.tap(find.byTooltip('Agregar inversión'));
+    await t.tap(find.byTooltip('Buscar inversión'));
     await t.pumpAndSettle();
-    expect(find.text('Elige qué es'), findsOneWidget);
     await t.tap(find.text('Ethereum'));
+    await t.pumpAndSettle();
+    expect(pedido('mirar')['fuenteId'], 'ethereum');
+    await t.tap(find.text('Anotar compra'));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('cantidad')), '0.05');
     await t.enterText(find.byKey(const Key('monto')), '3200');
     await t.pump();
@@ -92,22 +96,137 @@ void main() {
     expect(find.text('Sin internet'), findsNothing);
   });
 
-  testWidgets('buscar otra, y decir si falla', (t) async {
+  testWidgets('las opciones salen mientras se escribe', (t) async {
     await irA(t);
-    await t.tap(find.byTooltip('Agregar inversión'));
+    await t.tap(find.byTooltip('Buscar inversión'));
     await t.pumpAndSettle();
-    expect(llamadas.where((c) => c.method == 'buscarCripto'), isEmpty);
-    responde = (_) => throw PlatformException(code: 'x', message: 'Sin internet');
-    await t.enterText(find.byKey(const Key('buscar cripto')), 'doge');
-    await t.tap(find.byTooltip('Buscar'));
+    expect(llamadas.where((c) => c.method == 'buscarCripto'), isEmpty, reason: 'abrir no pregunta a internet');
+    responde = (c) => switch (c.method) {
+          'buscarBolsa' => hallazgosInventados,
+          'buscarCripto' => c.arguments == 'doge'
+              ? '[{"fuenteId":"dogecoin","simbolo":"DOGE","nombre":"Dogecoin","tipo":"cripto","lugar":"Cripto"}]'
+              : throw PlatformException(code: 'x', message: 'Sin internet'),
+          _ => null,
+        };
+    final campo = find.byKey(const Key('buscar inversion'));
+    await t.enterText(campo, 'wa');
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('Wal-Mart de Mexico'), findsOneWidget);
+    expect(find.text('WMT, mercado global'), findsOneWidget);
+    await t.enterText(campo, 'wal');
+    await t.pump(const Duration(milliseconds: 100));
+    await t.enterText(campo, 'walm');
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect([for (final c in llamadas) if (c.method == 'buscarCripto') c.arguments], ['walm'], reason: 'espera a que deje de escribir');
+    expect(find.text('Sin internet'), findsOneWidget);
+    expect(find.text('Walmart'), findsOneWidget, reason: 'sin internet las acciones siguen');
+    await t.enterText(campo, 'doge');
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(find.text('Dogecoin'), findsOneWidget);
+    expect(find.text('Sin internet'), findsNothing);
+    await t.tap(find.byTooltip('Borrar texto'));
+    await t.pumpAndSettle();
+    expect(find.text('Bitcoin'), findsOneWidget);
+  });
+
+  testWidgets('ver el precio, seguir y dejar de seguir', (t) async {
+    await irA(t);
+    responde = (c) => c.method == 'buscarBolsa' ? hallazgosInventados : null;
+    await t.tap(find.byTooltip('Buscar inversión'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('buscar inversion')), 'wmt');
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    final apple = (estado['inversiones'] as List).firstWhere((x) => (x as Map)['simbolo'] == 'AAPL') as Map<String, dynamic>;
+    final wmt = {...apple, 'id': '', 'simbolo': 'WMT', 'nombre': 'Walmart', 'fuenteId': 'WMT*'};
+    responde = (c) => c.method == 'mirar' ? throw PlatformException(code: 'x', message: 'Sin internet') : null;
+    await t.tap(find.text('Walmart'));
     await t.pumpAndSettle();
     expect(find.text('Sin internet'), findsOneWidget);
-    responde = (c) => c.method == 'buscarCripto' ? '[{"fuenteId":"dogecoin","simbolo":"DOGE","nombre":"Dogecoin"}]' : null;
-    await t.tap(find.byTooltip('Buscar'));
+    responde = (c) => c.method == 'mirar' ? jsonEncode(wmt) : null;
+    await t.tap(find.text('Intentar otra vez'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Dogecoin'));
+    expect(find.text('\$6,210.50'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(Subió|Bajó) [\d.]+% desde ayer$')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Gráfica del precio.*termina en \$6,210\.50')), findsOneWidget);
+    responde = (c) {
+      if (c.method == 'seguir') estado['inversiones'] = [...estado['inversiones'] as List, {...wmt, 'id': 'accion:WMT*'}];
+      return null;
+    };
+    await t.tap(find.text('Seguir'));
     await t.pumpAndSettle();
-    expect(t.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Dogecoin')).selected, isTrue);
+    expect(pedido('seguir')['fuenteId'], 'WMT*');
+    expect(llamadas.last.method, isNot('seguir'), reason: 'después pide sus precios');
+    expect(find.text('Siguiendo'), findsOneWidget);
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    responde = (c) {
+      if (c.method == 'borrarInversion') (estado['inversiones'] as List).removeLast();
+      return null;
+    };
+    await t.tap(find.text('Siguiendo'));
+    await t.pumpAndSettle();
+    expect(llamadas.lastWhere((c) => c.method == 'borrarInversion').arguments, 'accion:WMT*');
+    expect(find.text('Seguir'), findsOneWidget, reason: 'la pantalla se queda con su precio');
+    expect(find.text('\$6,210.50'), findsOneWidget);
+  });
+
+  testWidgets('un índice va en puntos y no se compra', (t) async {
+    await irA(t);
+    final ipc = find.text('Índice de Precios y Cotizaciones');
+    await t.scrollUntilVisible(ipc, 120, scrollable: find.byType(Scrollable).hitTestable().first);
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView).hitTestable().first, const Offset(0, -200));
+    await t.pumpAndSettle();
+    await t.tap(ipc);
+    await t.pumpAndSettle();
+    expect(find.text('66,840 puntos'), findsOneWidget);
+    expect(find.text('Anotar compra'), findsNothing);
+  });
+
+  testWidgets('la clave de la bolsa se pone una vez y dice si no sirve', (t) async {
+    estado['conBolsa'] = false;
+    await irA(t);
+    await t.tap(find.byTooltip('Buscar inversión'));
+    await t.pumpAndSettle();
+    expect(llamadas.where((c) => c.method == 'buscarBolsa'), isEmpty);
+    await t.tap(find.text('Agrega acciones e índices'));
+    await t.pumpAndSettle();
+    final campo = find.byKey(const Key('clave bolsa')), conectar = find.widgetWithText(FilledButton, 'Conectar');
+    expect(t.widget<TextField>(campo).obscureText, isTrue);
+    responde = (c) => c.method == 'ponerClaveBolsa' ? throw PlatformException(code: 'x', message: 'DataBursatil no reconoce tu clave') : null;
+    await t.enterText(campo, 'inventada');
+    await t.pump();
+    await t.ensureVisible(conectar);
+    await t.tap(conectar);
+    await t.pumpAndSettle();
+    expect(find.text('DataBursatil no reconoce tu clave'), findsOneWidget);
+    responde = (c) {
+      if (c.method == 'ponerClaveBolsa') estado['conBolsa'] = true;
+      return switch (c.method) { 'buscarBolsa' => hallazgosInventados, 'creditosBolsa' => 199500, _ => null };
+    };
+    await t.ensureVisible(conectar);
+    await t.tap(conectar);
+    await t.pumpAndSettle();
+    expect(find.text('Conectado con DataBursatil'), findsOneWidget);
+    expect(find.text('Te quedan 199,500 créditos este mes.'), findsOneWidget);
+    t.state<NavigatorState>(find.byType(Navigator)).pop();
+    await t.pumpAndSettle();
+    expect(find.text('Walmart'), findsOneWidget);
+    expect(find.text('Agrega acciones e índices'), findsNothing);
+  });
+
+  test('cuánto cambió', () {
+    final ayer = DateTime.now().subtract(const Duration(days: 1)), antier = DateTime.now().subtract(const Duration(days: 3));
+    Inversion con(double p, double a, DateTime f) => Inversion.deJson({
+          ...(Inventados().estado['inversiones'] as List).first as Map<String, dynamic>, 'precio': p, 'antes': a, 'fechaAntes': iso(f),
+        });
+    expect(cambioDe(con(101, 100, ayer)), 'Subió 1.0% desde ayer');
+    expect(cambioDe(con(99, 100, antier)), matches(r'^Bajó 1\.0% desde el [a-zéá]+$'));
+    expect(cambioDe(con(100, 100, ayer)), 'Sin cambio desde ayer');
+    expect(cambioDe(con(100, 0, ayer)), '');
   });
 
   testWidgets('una acción lleva precio a mano y su compra se borra y se deshace', (t) async {
@@ -165,7 +284,7 @@ void main() {
     estado['inversiones'] = <Object>[];
     await irA(t);
     expect(find.textContaining('no compra, no vende ni recomienda'), findsOneWidget);
-    expect(find.text('Agregar la primera'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Buscar'), findsOneWidget);
   });
 
   testWidgets('jalar actualiza el precio y avisa si no se pudo', (t) async {
@@ -199,7 +318,8 @@ void main() {
       await revisar(tamano: letra < 2);
       final app = t.state<PrincipalState>(find.byType(Principal)), navegador = t.state<NavigatorState>(find.byType(Navigator));
       for (final p in [
-        PantallaInversion(app, 'cripto:bitcoin'), PantallaInversion(app, 'accion:WALMEX'), FormaOperacion(estado: app.estado.value!),
+        for (final i in app.estado.value!.inversiones) PantallaInversion(app, i),
+        Buscador(app), PantallaBolsa(app), FormaOperacion(estado: app.estado.value!),
         FormaOperacion(estado: app.estado.value!, inversion: app.estado.value!.inversiones.first, compra: false),
       ]) {
         navegador.push(MaterialPageRoute<void>(builder: (_) => p));

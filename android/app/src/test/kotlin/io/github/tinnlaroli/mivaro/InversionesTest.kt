@@ -6,9 +6,15 @@ import io.github.tinnlaroli.mivaro.datos.Esquema
 import io.github.tinnlaroli.mivaro.datos.Extra
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.datos.RespuestaHoja
+import io.github.tinnlaroli.mivaro.datos.precios.CatalogoBolsa
 import io.github.tinnlaroli.mivaro.datos.precios.CoinGecko
+import io.github.tinnlaroli.mivaro.datos.precios.ConMemoria
+import io.github.tinnlaroli.mivaro.datos.precios.DataBursatil
+import io.github.tinnlaroli.mivaro.datos.precios.FallaDeFuente
 import io.github.tinnlaroli.mivaro.datos.precios.FuentePrecio
 import io.github.tinnlaroli.mivaro.datos.precios.Hallazgo
+import io.github.tinnlaroli.mivaro.datos.precios.huboBolsa
+import io.github.tinnlaroli.mivaro.datos.precios.huecos
 import io.github.tinnlaroli.mivaro.dominio.diario.Cuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.inversion.Activo
@@ -53,12 +59,13 @@ class InversionesTest {
     private fun tarjeta(centavos: Long, l: Libro = libro) = l.cuentas.guardar(Cuenta(nombre = "Nu", tipo = TipoCuenta.DEBITO, centavos = centavos))
     private fun saldo(id: String, l: Libro = libro) = l.cuentas.todas().single { it.id == id }.centavos
 
-    private inner class Falsa(val precios: Map<String, Double>, val dias: List<Precio> = emptyList()) : FuentePrecio {
-        override val nombre = "coingecko"
+    private inner class Falsa(val precios: Map<String, Double>, val dias: List<Precio> = emptyList(), override val nombre: String = "coingecko") : FuentePrecio {
+        override val descanso = 1
+        override val historias = 3
+        override fun conoce(id: String) = true
         val pedidos = mutableListOf<String>()
-        override fun actuales(ids: List<String>) = precios.filterKeys { it in ids }
+        override fun actuales(ids: List<String>) = precios.filterKeys { it in ids }.mapValues { Precio(hoy, it.value, nombre) }
         override fun historia(id: String, dias: Int) = this.dias.also { pedidos += "$id $dias" }
-        override fun buscar(texto: String) = emptyList<Hallazgo>()
     }
 
     // ---------- cuentas ----------
@@ -144,12 +151,12 @@ class InversionesTest {
         inv.guardar(Activo("", TipoActivo.ACCION, "WALMEX", ""), op(10, UNIDAD, 6000))
         val f = Falsa(mapOf("bitcoin" to 1500.0), (0L..10).map { Precio(hoy.minusDays(it), 1000.0 + it, "coingecko") })
         val intentos = HashSet<String>()
-        inv.actualizar(f, hoy) { !intentos.add(it) }
+        inv.actualizar(f, hoy, yaSePidio = intentos::contains, sePidio = intentos::add)
         val h = inv.todas().single { it.activo.simbolo == "BTC" }
         assertEquals(1500.0, h.precio(hoy)!!.valor, 0.0)
         assertEquals(1001.0, h.precio(hoy.minusDays(1))!!.valor, 0.0)
-        assertEquals(listOf("bitcoin 11"), f.pedidos)
-        inv.actualizar(f, hoy) { !intentos.add(it) }
+        assertEquals(listOf("bitcoin 365"), f.pedidos)
+        inv.actualizar(f, hoy, yaSePidio = intentos::contains, sePidio = intentos::add)
         assertEquals("no la vuelve a pedir", 1, f.pedidos.size)
         assertEquals("la acción usa lo que costó", 60.0, inv.todas().single { it.activo.simbolo == "WALMEX" }.precio(hoy)!!.valor, 0.0)
     }
@@ -158,8 +165,8 @@ class InversionesTest {
         inv.guardar(btc, op(300, UNIDAD, 100000))
         val f = Falsa(emptyMap())
         val intentos = HashSet<String>()
-        repeat(3) { inv.actualizar(f, hoy) { !intentos.add(it) } }
-        assertEquals(listOf("bitcoin 301"), f.pedidos)
+        repeat(3) { inv.actualizar(f, hoy, yaSePidio = intentos::contains, sePidio = intentos::add) }
+        assertEquals(listOf("bitcoin 365"), f.pedidos)
     }
 
     @Test fun coinGeckoSoloRecibeLaClave() {
@@ -172,7 +179,7 @@ class InversionesTest {
                 else -> """{"prices":[[1798070400000,10.5],[1798088880000,11.5],[1798156800000,12]]}"""
             }
         }
-        assertEquals(mapOf("bitcoin" to 939511.25), g.actuales(listOf("bitcoin", "solana")))
+        assertEquals(mapOf("bitcoin" to 939511.25), g.actuales(listOf("bitcoin", "solana")).mapValues { it.value.valor })
         assertEquals(listOf(Hallazgo("bitcoin", "BTC", "Bitcoin")), g.buscar(" bit&ids=x "))
         assertEquals(listOf(11.5, 12.0), g.historia("bitcoin", 900).map { it.valor })
         assertTrue(urls.all { it.startsWith("https://api.coingecko.com/api/v3/") })
@@ -180,6 +187,144 @@ class InversionesTest {
         assertTrue(urls[2].endsWith("days=365"))
         assertThrows(IllegalArgumentException::class.java) { g.historia("a/b", 1) }
         assertThrows(IOException::class.java) { CoinGecko { "<html>" }.actuales(listOf("bitcoin")) }
+    }
+
+    @Test fun seguirSinComprar() {
+        val total = libro.movimientos.saldo()
+        val aapl = Activo("", TipoActivo.ACCION, "AAPL", "Apple", "AAPL*")
+        assertEquals("accion:AAPL*", inv.seguir(aapl))
+        assertEquals("seguirla dos veces no la repite", "accion:AAPL*", inv.seguir(aapl))
+        val f = Falsa(mapOf("AAPL*" to 110.0), listOf(Precio(hoy.minusDays(1), 100.0, "databursatil")), "databursatil")
+        inv.actualizar(f, hoy)
+        val h = inv.todas().single()
+        assertEquals(listOf(110.0, 100.0), listOf(h.precio(hoy)!!.valor, h.anterior(hoy)!!.valor))
+        assertEquals(Posicion(), h.posicion)
+        assertEquals(total, libro.movimientos.saldo())
+        inv.guardar(aapl, op(0, UNIDAD, 11000))
+        assertEquals("comprarla después usa la misma", 1, inv.todas().single().operaciones.size)
+        inv.borrarOperacion(inv.todas().single().operaciones.single().id)
+        assertEquals("sin compras se sigue siguiendo", 1, inv.todas().size)
+    }
+
+    @Test fun laEscritaAManoSeConecta() {
+        inv.guardar(Activo("", TipoActivo.ACCION, "WALMEX", "Mi Walmex"), op(3, UNIDAD, 6000))
+        assertEquals("accion:WALMEX", inv.seguir(Activo("", TipoActivo.ACCION, "WALMEX", "Walmart de México", "WALMEX*")))
+        val a = inv.todas().single().activo
+        assertEquals("Mi Walmex" to "WALMEX*", a.nombre to a.fuenteId)
+        assertEquals("accion:WALMEX", inv.seguir(Activo("", TipoActivo.ACCION, "WALMEX", "", "WALMEX*")))
+        assertTrue(inv.tieneDe("databursatil"))
+    }
+
+    @Test fun unIndiceSeSiguePeroNoSeCompra() {
+        val ipc = Activo("", TipoActivo.OTRO, "IPC", "Índice de Precios", "^IPC")
+        inv.seguir(ipc)
+        assertThrows(IllegalArgumentException::class.java) { inv.guardar(ipc, op(0, 1, 1)) }
+        assertThrows(IllegalArgumentException::class.java) { inv.guardar(inv.todas().single().activo, op(0, 1, 1)) }
+        val b = base().let { Esquema.create(it); Libro(it) }
+        libro.pasarA(b)
+        assertEquals("lo que se sigue también se respalda", listOf("^IPC"), b.inversiones.todas().map { it.activo.fuenteId })
+        inv.borrar("otro:^IPC")
+        libro.pasarA(b)
+        assertTrue(b.inversiones.todas().isEmpty())
+    }
+
+    @Test fun losDescansosNoSonHuecos() {
+        val desde = hoy.minusDays(30)
+        val habiles = (0L..30).map { desde.plusDays(it) }.filter { it.dayOfWeek.value < 6 }
+        assertTrue(huecos(habiles, desde, hoy, 5).isEmpty())
+        assertFalse(huecos(habiles, desde, hoy, 1).isEmpty())
+        val antes = habiles.filter { it < hoy.minusDays(20) }
+        assertEquals(listOf(antes.last()), huecos(antes + habiles.filter { it > hoy.minusDays(8) }, desde, hoy, 5))
+        assertEquals(listOf(null), huecos(emptyList(), desde, hoy, 5))
+    }
+
+    @Test fun soloSePideLoQueFalta() {
+        val pedidas = mutableSetOf<String>()
+        inv.seguir(Activo("", TipoActivo.CRIPTO, "BTC", "Bitcoin", "bitcoin"))
+        fun pide(dia: LocalDate, dias: List<Precio>) =
+            Falsa(emptyMap(), dias).also { inv.actualizar(it, dia, yaSePidio = pedidas::contains, sePidio = pedidas::add) }.pedidos
+        val cien = (0L..100).map { Precio(hoy.minusDays(it), 5.0, "coingecko") }
+        assertEquals(listOf("bitcoin 365"), pide(hoy, cien))
+        assertEquals(emptyList<String>(), pide(hoy, cien))
+        val luego = hoy.plusDays(20)
+        assertEquals("solo los días que no se abrió la app", listOf("bitcoin 20"), pide(luego, (0L..19).map { Precio(luego.minusDays(it), 6.0, "coingecko") }))
+        assertEquals(emptyList<String>(), pide(luego, emptyList()))
+    }
+
+    @Test fun sinCotizarNoPreguntaElPrecioQueYaTiene() {
+        inv.seguir(Activo("", TipoActivo.CRIPTO, "BTC", "Bitcoin", "bitcoin"))
+        inv.actualizar(Falsa(mapOf("bitcoin" to 10.0)), hoy, cotizar = false)
+        inv.actualizar(Falsa(mapOf("bitcoin" to 20.0)), hoy, cotizar = false)
+        assertEquals("el primero sí, aunque esté cerrado", 10.0, inv.todas().single().precio(hoy)!!.valor, 0.0)
+    }
+
+    @Test fun loVistoNoSePideOtraVez() {
+        val f = Falsa(emptyMap(), listOf(Precio(hoy, 5.0, "coingecko")))
+        val vistas = mutableMapOf<String, List<Precio>>()
+        repeat(2) { assertEquals(1, ConMemoria(f, hoy, vistas).historia("bitcoin", 365).size) }
+        assertEquals(listOf("bitcoin 365"), f.pedidos)
+        ConMemoria(f, hoy.plusDays(1), vistas).historia("bitcoin", 365)
+        assertEquals("al otro día sí", 2, f.pedidos.size)
+    }
+
+    @Test fun horarioDeLaBolsa() {
+        // El 24 de diciembre de 2026 es jueves.
+        fun m(s: String) = java.time.LocalDateTime.parse("2026-12-$s").atZone(java.time.ZoneId.of("America/Mexico_City")).toInstant()
+        assertTrue(huboBolsa(m("24T10:00"), m("24T10:30")))
+        assertTrue("el cierre", huboBolsa(m("24T14:50"), m("24T20:00")))
+        assertFalse("de noche", huboBolsa(m("24T17:00"), m("24T23:00")))
+        assertFalse("hasta que abra", huboBolsa(m("24T17:00"), m("25T06:00")))
+        assertTrue(huboBolsa(m("24T17:00"), m("25T09:00")))
+        assertFalse("en fin de semana", huboBolsa(m("25T17:00"), m("27T20:00")))
+        assertTrue(huboBolsa(m("25T17:00"), m("28T09:00")))
+        assertTrue("nunca se ha preguntado", huboBolsa(java.time.Instant.EPOCH, m("26T12:00")))
+    }
+
+    @Test fun dataBursatil() {
+        val urls = mutableListOf<String>()
+        val d = DataBursatil("k".repeat(30), hoy) { u ->
+            urls += u
+            when {
+                "/cotizaciones" in u -> """{"AC*":{"bmv":{"u":206.31,"f":"2027-03-09 14:00:00"},"biva":{"u":206.45,"f":"2027-03-08 14:00:00"}},"BRK/B*":{"bmv":{"u":0}}}"""
+                "/indices" in u -> """{"IPC":{"e":"Indice de Precios Y Cotizaciones","u":57777.49,"a":57487.81,"f":"2027-03-09 18:54:00"}}"""
+                "/historicos" in u -> """{"2027-03-08":[49.8,101269539.43],"2027-03-05":[50.21,9.9],"x":[1,1],"2027-03-04":[0,0]}"""
+                "local" in u -> """{"AC":{"*":{"razon_social":"ARCA CONTINENTAL, S.A.B. DE C.V.","tipo_valor_id":"1","estatus":"ACTIVA"}},
+                    "NAFTRAC":{"ISHRS":{"razon_social":"NACIONAL FINANCIERA","tipo_valor_id":"1B","estatus":"ACTIVA"}},"VIEJA":{"*":{"razon_social":"X","estatus":"CANCELADA"}}}"""
+                else -> """{"GOOGL":{"*":{"razon_social":"ALPHABET INC","tipo_valor_id":"1A","estatus":"ACTIVA"}}}"""
+            }
+        }
+        val p = d.actuales(listOf("AC*", "BRK/B*", "^IPC"))
+        assertEquals(mapOf("AC*" to Precio(hoy.minusDays(1), 206.31, "databursatil"), "^IPC" to Precio(hoy.minusDays(1), 57777.49, "databursatil")), p)
+        assertEquals(listOf(50.21, 49.8), d.historia("AC*", 365).map { it.valor })
+        assertTrue("de un índice no hay historia", d.historia("^IPC", 365).isEmpty())
+        val c = d.catalogo()
+        assertEquals(setOf("AC Arca Continental ACCION", "NAFTRACISHRS Nacional Financiera FONDO", "GOOGL Alphabet ACCION", "IPC Indice de Precios Y Cotizaciones OTRO"),
+            c.map { "${it.simbolo} ${it.nombre} ${it.tipo}" }.toSet())
+        assertTrue(urls.all { it.startsWith("https://api.databursatil.com/v2/") })
+        assertThrows(IllegalArgumentException::class.java) { d.historia("a&token=x y", 1) }
+        for (r in listOf("\"199,500\"", "199500", "\"199500.0\"")) assertEquals(r, 199500L, DataBursatil("k", hoy) { """{"disponibles":$r}""" }.creditos())
+
+        val archivo = java.io.File.createTempFile("bolsa", ".tsv").apply { deleteOnExit() }
+        val g = CatalogoBolsa(archivo)
+        g.guardar(c)
+        for ((texto, espera) in listOf("ac" to "AC*", "arca" to "AC*", "ÁRCA con" to "AC*", "google" to "GOOGL*", "ipc" to "^IPC", "precios" to "^IPC")) {
+            assertEquals(texto, espera, g.buscar(texto).first().id)
+        }
+        assertTrue(g.buscar("zzz").isEmpty())
+        assertEquals(listOf("^IPC"), g.buscar("").map { it.id })
+        assertFalse(g.viejo())
+        g.borrar()
+        assertTrue(g.viejo() && g.buscar("ac").isEmpty())
+    }
+
+    @Test fun laClaveDeLaBolsaNoSaleEnLosErrores() {
+        val clave = "abcde12345".repeat(3)
+        fun falla(f: (String) -> String) = assertThrows(IOException::class.java) { DataBursatil(clave, hoy, f).actuales(listOf("AC*")) }.message!!
+        assertEquals("DataBursatil no reconoce tu clave", falla { throw FallaDeFuente(400, """{"Error":{"token":["malo"]}}""") })
+        assertEquals("DataBursatil no reconoce tu clave", falla { """{"Error":{"token":["malo"]}}""" })
+        for (m in listOf(falla { throw FallaDeFuente(500, "<html>$clave") }, falla { "<html>" }, falla { """{"Error":"$clave"}""" })) assertFalse(m, clave in m)
+        assertEquals(clave, DataBursatil.revisar(" $clave\n"))
+        assertThrows(IllegalArgumentException::class.java) { DataBursatil.revisar("$clave&x=1") }
     }
 
     // ---------- respaldo ----------

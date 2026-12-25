@@ -89,10 +89,10 @@ class Segmentos extends StatelessWidget {
 
 /// Cuánto tiempo abarca una gráfica. Va sobre el verde del panel y la marca se desliza hasta el elegido.
 class Plazos extends StatelessWidget {
-  static const opciones = {30: '30 días', 90: '3 meses', 365: '1 año'};
+  final Map<int, String> opciones;
   final int plazo;
   final ValueChanged<int> alElegir;
-  const Plazos({super.key, required this.plazo, required this.alElegir});
+  const Plazos({super.key, required this.plazo, required this.alElegir, this.opciones = const {30: '30 días', 90: '3 meses', 365: '1 año'}});
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +102,7 @@ class Plazos extends StatelessWidget {
         child: AnimatedAlign(
           duration: dura(context, media),
           curve: entrada,
-          alignment: Alignment(opciones.keys.toList().indexOf(plazo) - 1, 0),
+          alignment: Alignment(-1 + 2 * opciones.keys.toList().indexOf(plazo) / (opciones.length - 1), 0),
           child: FractionallySizedBox(
             widthFactor: 1 / opciones.length,
             child: Container(decoration: BoxDecoration(color: c.enPanel.withValues(alpha: .14), borderRadius: BorderRadius.circular(12))),

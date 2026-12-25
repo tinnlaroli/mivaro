@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'animar.dart';
 import 'avisos.dart';
+import 'bolsa.dart';
 import 'catalogos.dart';
 import 'datos.dart';
 import 'iconos.dart';
@@ -90,12 +91,20 @@ class PantallaAjustes extends StatelessWidget {
                 value: e.verInversiones,
                 onChanged: (v) => app.hacer(() => Nativo.verInversiones(v)),
               ),
+              if (e.verInversiones)
+                _Renglon(
+                  Iconos.fondo,
+                  'Precios de acciones',
+                  e.conBolsa ? 'Conectado con DataBursatil' : 'Opcional: gratis, con tu clave de DataBursatil',
+                  () => _abrir(context, PantallaBolsa(app)),
+                  listo: e.conBolsa ? true : null,
+                ),
               if (e.verInversiones && e.inversiones.any((i) => i.fuenteId.isNotEmpty))
                 SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: margen),
                   secondary: const IconoCirculo(Iconos.cripto),
-                  title: const Text('Precio de cripto solo'),
-                  subtitle: const Text('Pregunta a CoinGecko al abrir la app. Nunca sabe cuánto tienes'),
+                  title: const Text('Actualizar precios solos'),
+                  subtitle: const Text('Al abrir la app. Nunca se envía cuánto tienes'),
                   value: e.preciosSolos,
                   onChanged: (v) => app.hacer(() => Nativo.preciosSolos(v)),
                 ),

@@ -13,7 +13,10 @@ enum class TipoActivo { ACCION, ETF, CRIPTO, NFT, FONDO, BONO, OTRO }
 /** ENTRADA y SALIDA no mueven dinero de tus tarjetas: lo que ya tenías, un regalo o un cambio de cartera. */
 enum class TipoOperacion(val suma: Int) { COMPRA(1), ENTRADA(1), VENTA(-1), SALIDA(-1), DIVIDENDO(0) }
 
-data class Activo(val id: String, val tipo: TipoActivo, val simbolo: String, val nombre: String, val fuenteId: String = "")
+data class Activo(val id: String, val tipo: TipoActivo, val simbolo: String, val nombre: String, val fuenteId: String = "") {
+    /** Se guarda como "otro" para que las versiones anteriores de la app lo entiendan en el respaldo. */
+    val esIndice get() = fuenteId.startsWith("^")
+}
 
 /** [centavos] es lo que se pagó o se recibió, con comisión. [cuenta] vacía si no salió de ninguna tarjeta. */
 data class Operacion(
@@ -57,7 +60,7 @@ data class Posicion(val cantidad: Long = 0, val costo: Long = 0, val realizado: 
 fun valorDe(cantidad: Long, precio: Double): Long = (cantidad.toDouble() / UNIDAD * precio * 100).roundToLong()
 
 /** Un activo con lo que se hizo con él y los precios que se conocen. */
-class Historia(val activo: Activo, operaciones: List<Operacion>, conocidos: List<Precio>) {
+class Historia(val activo: Activo, operaciones: List<Operacion>, private val conocidos: List<Precio>) {
     val operaciones = operaciones.sortedWith(Posicion.ORDEN)
     val posicion = Posicion.de(operaciones)
 
@@ -70,6 +73,12 @@ class Historia(val activo: Activo, operaciones: List<Operacion>, conocidos: List
     }
 
     fun precio(dia: LocalDate): Precio? = precios.floorEntry(dia)?.value
+
+    /** El precio de un día antes que el último, para decir cuánto cambió. Lo que se pagó no cuenta como precio. */
+    fun anterior(hoy: LocalDate): Precio? {
+        val ultimo = precio(hoy)?.takeIf { it.origen != "operacion" } ?: return null
+        return conocidos.filter { it.fecha < ultimo.fecha }.maxByOrNull { it.fecha }?.takeIf { it.fecha >= ultimo.fecha.minusDays(7) }
+    }
 
     /** Lo que valía al cierre de cada día. */
     fun valores(desde: LocalDate, dias: Int): LongArray {

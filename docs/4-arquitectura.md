@@ -73,7 +73,7 @@ lib/
 | **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Hechos los tres que se usan: `Movimientos`, `Avisos` y `Catalogos` |
 | **Fachada** | `Puente` | Una sola entrada para Flutter, con pocas acciones claras | Hecho |
 | **Estrategia** | `LectorAhorro`, `LectorGeneral` y uno por banco si hace falta | Agregar un banco sin tocar a los demás | Hecho |
-| **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Hecho con CoinGecko |
+| **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Hecho con CoinGecko y DataBursatil |
 | **Objeto de valor** | `Dinero(centavos, moneda)`, `Cantidad` | Sumar pesos con dólares no compila o falla de inmediato | Hecho `Dinero`; falta `Cantidad` |
 | **Cadena de reglas** | `Dudas`: pase, dólares, repetido, retiro | Orden claro de advertencias; cada una se prueba sola | Hecho |
 | **Comando con deshacer** | `Decision`: aplicar y revertir | Deshacer retira justo lo que se creó | Falta |
@@ -93,13 +93,17 @@ lib/
 |---|---|---|---|
 | Divisas | [Frankfurter](https://frankfurter.dev/) | Sin clave. Un valor por día hábil, no en vivo | Último guardado o a mano |
 | Cripto | [CoinGecko](https://www.coingecko.com/en/api/pricing) | Sin clave, con tope de consultas por minuto y mención de la fuente. Hasta un año de historia | Último guardado o a mano |
-| Acciones y ETF | Por elegir | Las opciones gratuitas limitan consultas y no se ha confirmado cuál cubre la Bolsa Mexicana | A mano |
+| Acciones, fondos e índices | [DataBursatil](https://databursatil.com/docs.html) | Clave gratuita por persona, 200,000 créditos al mes, uno por KB. Precios en pesos de la bolsa mexicana y del mercado global. Sin historial de índices | Último guardado o a mano |
 | NFT, bonos y otros | Ninguna | No hay un precio único confiable | A mano |
 
 - El 22 de diciembre de 2026 Frankfurter y CoinGecko respondieron a una consulta de prueba, los dos con pesos mexicanos. No se ha probado el uso continuo.
 - Si una fuente pide clave, cada persona pone la suya. Una clave compartida en un proyecto abierto quedaría a la vista y se agotaría.
 - Se consulta al abrir la app, a lo mucho cada media hora, y nunca en segundo plano. Jalar la lista de inversiones consulta en ese momento.
-- Solo viaja la clave de la cripto, nunca la cantidad. Aun así, la fuente puede saber cuáles interesan; por eso no se consulta nada hasta que alguien busca o agrega una, y se apaga en Ajustes.
+- Solo viaja la clave de la acción o la cripto, nunca la cantidad. Aun así, la fuente puede saber cuáles interesan; por eso no se consulta nada hasta que alguien busca o sigue una, y se apaga en Ajustes.
+- La lista de la bolsa se baja cada tres meses y se busca en el teléfono (`CatalogoBolsa`). El buscador de cripto sí pregunta a CoinGecko, después de una pausa al escribir.
+- Para gastar pocos créditos: con la bolsa cerrada no se pregunta, todas las acciones van en una consulta, de la historia solo se piden los días que faltan y lo recién visto no se repite. Lo que la fuente tampoco tiene se recuerda para no insistir. Ajustes muestra cuántos quedan.
+- La clave de DataBursatil se guarda en los ajustes privados de la app. No va a la hoja, a las pantallas ni a los mensajes de error.
+- Se descartaron Twelve Data, porque la bolsa mexicana es de pago; Google Finance, porque no deja leer el historial desde una app, y Yahoo Finance, porque su acceso no es oficial.
 - El valor se muestra con "aprox.", su fecha y su origen.
 - La ganancia usa costo promedio. No sirve como cálculo de impuestos.
 

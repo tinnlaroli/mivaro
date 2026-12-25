@@ -23,7 +23,8 @@ class LineaSaldo extends StatefulWidget {
 
   /// De qué es, para quien la escucha.
   final String de;
-  const LineaSaldo({super.key, required this.puntos, this.alto = 132, this.de = 'del saldo'});
+  final String Function(int) escribe;
+  const LineaSaldo({super.key, required this.puntos, this.alto = 132, this.de = 'del saldo', this.escribe = dinero});
 
   @override
   State<LineaSaldo> createState() => _LineaSaldoState();
@@ -103,8 +104,8 @@ class _LineaSaldoState extends State<LineaSaldo> with SingleTickerProviderStateM
     final p = widget.puntos, t = Tonos.de(context);
     final v = [for (final x in p) x.$2];
     return Semantics(
-      label: 'Gráfica ${widget.de}. Empezó en ${dinero(v.first)}, lo más bajo fue ${dinero(v.reduce(math.min))}, '
-          'lo más alto ${dinero(v.reduce(math.max))} y termina en ${dinero(v.last)}.',
+      label: 'Gráfica ${widget.de}. Empezó en ${widget.escribe(v.first)}, lo más bajo fue ${widget.escribe(v.reduce(math.min))}, '
+          'lo más alto ${widget.escribe(v.reduce(math.max))} y termina en ${widget.escribe(v.last)}.',
       child: LayoutBuilder(
         builder: (context, c) => GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -121,7 +122,7 @@ class _LineaSaldoState extends State<LineaSaldo> with SingleTickerProviderStateM
                 size: Size(c.maxWidth, widget.alto),
                 painter: _PintorLinea(
                   p, _ahora, trazada ? 1 : Curves.easeInOutCubic.transform(paso.value), tocado, t,
-                  Theme.of(context).textTheme.labelMedium!, MediaQuery.textScalerOf(context),
+                  Theme.of(context).textTheme.labelMedium!, MediaQuery.textScalerOf(context), widget.escribe,
                 ),
               ),
             ),
@@ -143,7 +144,8 @@ class _PintorLinea extends CustomPainter {
   final Tonos t;
   final TextStyle letra;
   final TextScaler escala;
-  _PintorLinea(this.puntos, this.alturas, this.trazo, this.tocado, this.t, this.letra, this.escala);
+  final String Function(int) escribe;
+  _PintorLinea(this.puntos, this.alturas, this.trazo, this.tocado, this.t, this.letra, this.escala, this.escribe);
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -205,7 +207,7 @@ class _PintorLinea extends CustomPainter {
     if (tocado != null) {
       canvas.drawLine(Offset(p.dx, arriba - 4), Offset(p.dx, abajo + 6), Paint()..color = t.enPanel.withValues(alpha: .5));
       final fuerte = e.copyWith(color: t.enPanel).grosor(700);
-      final texto = '${dia(puntos[i].$1)}: ${dinero(puntos[i].$2)}';
+      final texto = '${dia(puntos[i].$1)}: ${escribe(puntos[i].$2)}';
       final mitad = (TextPainter(text: TextSpan(text: texto, style: fuerte), textDirection: TextDirection.ltr)..layout()).width / 2;
       _escribir(canvas, texto, Offset(p.dx.clamp(mitad, math.max(mitad, s.width - mitad)), 0), fuerte, ancho: s.width);
     }

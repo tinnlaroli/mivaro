@@ -10,6 +10,7 @@ import io.github.tinnlaroli.mivaro.datos.Categoria
 import io.github.tinnlaroli.mivaro.datos.Contenido
 import io.github.tinnlaroli.mivaro.datos.Grupo
 import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.datos.precios.Hallazgo
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.EstadoAviso
 import io.github.tinnlaroli.mivaro.dominio.diario.Cuenta
@@ -86,6 +87,9 @@ class Puente(private val actividad: MainActivity) {
             val j = JSONObject(c.arguments as String)
             libro.inversiones.guardar(activoDe(j.getJSONObject("activo")), operacionDe(j)).also { subir() }
         }
+        "seguir" -> libro.inversiones.seguir(activoDe(JSONObject(c.arguments as String))).also { subir() }
+        "buscarBolsa" -> JSONArray(actividad.catalogo.buscar(c.arguments as String).map { it.aJson() }).toString()
+        "quitarClaveBolsa" -> { ajustes.claveBolsa = ""; null }
         "borrarOperacion" -> { libro.inversiones.borrarOperacion(c.arguments as String); subir() }
         "borrarInversion" -> { libro.inversiones.borrar(c.arguments as String); subir() }
         "ponerPrecio" -> {
@@ -138,7 +142,7 @@ class Puente(private val actividad: MainActivity) {
             .put("saldo", libro.movimientos.saldo().centavos)
             .put("cuentas", JSONArray(libro.cuentas.todas().map { it.aJson() }))
             .put("inversiones", inversiones()).put("verInversiones", ajustes.verInversiones)
-            .put("preciosSolos", ajustes.preciosSolos).put("ultimosPrecios", ajustes.ultimosPrecios)
+            .put("preciosSolos", ajustes.preciosSolos).put("conBolsa", ajustes.claveBolsa.isNotEmpty()).put("ultimosPrecios", ajustes.ultimosPrecios)
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
             .put("porSubir", libro.cuantosPorSubir())
             .put("conectado", ajustes.conectado).put("ultimaSync", ajustes.ultimaSync).put("error", ajustes.error)
@@ -233,15 +237,21 @@ internal fun operacionDe(j: JSONObject) = Operacion(
     j.getLong("cantidad"), j.getLong("centavos"), j.optString("cuenta"), j.optString("nota"),
 )
 
-/** [valores] trae lo que valía cada día del último año, para la gráfica. */
+internal fun Hallazgo.aJson(): JSONObject = JSONObject()
+    .put("fuenteId", id).put("simbolo", simbolo).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("lugar", lugar)
+
+/** "valores" trae lo que valía cada día del último año, y "precios" lo que costaba una; 0 si no se sabe. */
 internal fun Historia.aJson(hoy: LocalDate): JSONObject {
     val p = precio(hoy)
+    val antes = anterior(hoy)
     return JSONObject()
         .put("id", activo.id).put("tipo", activo.tipo.name.lowercase()).put("simbolo", activo.simbolo).put("nombre", activo.nombre)
         .put("fuenteId", activo.fuenteId).put("cantidad", posicion.cantidad).put("costo", posicion.costo).put("realizado", posicion.realizado)
         .put("valor", if (p == null) 0 else valorDe(posicion.cantidad, p.valor)).put("precio", p?.valor ?: 0.0)
         .put("fechaPrecio", p?.fecha?.toString().orEmpty()).put("origen", p?.origen.orEmpty())
         .put("valores", JSONArray(valores(hoy.minusDays(364), 365).toList()))
+        .put("precios", JSONArray((364L downTo 0).map { precio(hoy.minusDays(it))?.valor ?: 0.0 }))
+        .put("antes", antes?.valor ?: 0.0).put("fechaAntes", antes?.fecha?.toString().orEmpty())
         .put("operaciones", JSONArray(operaciones.reversed().map { o ->
             JSONObject().put("id", o.id).put("fecha", o.fecha.toString()).put("tipo", o.tipo.name.lowercase()).put("compra", o.tipo.suma > 0)
                 .put("cantidad", o.cantidad).put("centavos", o.centavos).put("cuenta", o.cuenta).put("nota", o.nota)

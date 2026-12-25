@@ -35,10 +35,25 @@ class Nativo {
   static Future<void> guardarOperacion(Inversion i, Operacion o) => _canal.invokeMethod('guardarOperacion', jsonEncode({...o.aJson(), 'activo': i.aJson()}));
   static Future<void> borrarOperacion(String id) => _canal.invokeMethod('borrarOperacion', id);
   static Future<void> ponerPrecio(String id, double valor) => _canal.invokeMethod('ponerPrecio', jsonEncode({'activo': id, 'valor': valor}));
-  static Future<List<Inversion>> buscarCripto(String texto) async => [
-        for (final j in jsonDecode(await _canal.invokeMethod<String>('buscarCripto', texto) ?? '[]') as List)
-          Inversion.nueva(tipo: 'cripto', simbolo: (j as Map)['simbolo'] as String, nombre: j['nombre'] as String, fuenteId: j['fuenteId'] as String),
-      ];
+  static Future<List<Inversion>> _buscar(String metodo, String texto) async =>
+      Estado._lista(jsonDecode(await _canal.invokeMethod<String>(metodo, texto) ?? '[]'), Inversion.deHallazgo);
+
+  /// Pregunta a CoinGecko.
+  static Future<List<Inversion>> buscarCripto(String texto) => _buscar('buscarCripto', texto);
+
+  /// Busca en la lista que ya está en el teléfono. Sin texto, las más conocidas.
+  static Future<List<Inversion>> buscarBolsa(String texto) => _buscar('buscarBolsa', texto);
+
+  /// Precio y último año de algo que todavía no se sigue.
+  static Future<Inversion?> mirar(Inversion i) async {
+    final s = await _canal.invokeMethod<String>('mirar', jsonEncode(i.aJson()));
+    return s == null ? null : Inversion.deJson(jsonDecode(s) as Map<String, dynamic>);
+  }
+
+  /// Los que quedan este mes en DataBursatil.
+  static Future<int?> creditosBolsa() => _canal.invokeMethod<int>('creditosBolsa');
+
+  static Future<void> seguir(Inversion i) => _canal.invokeMethod('seguir', jsonEncode(i.aJson()));
 
   /// Si llegaron precios nuevos. Sin [forzar] pregunta a lo mucho cada media hora.
   static Future<bool> precios({bool forzar = false}) async => await _canal.invokeMethod<bool>('precios', forzar) ?? false;
@@ -167,16 +182,30 @@ class Operacion {
 
 /// Algo en lo que se invirtió. [valor] es aproximado: sale del último precio conocido.
 class Inversion {
-  final String id, tipo, simbolo, nombre, fuenteId, fechaPrecio, origen;
+  final String id, tipo, simbolo, nombre, fuenteId, fechaPrecio, origen, fechaAntes;
   final int cantidad, costo, realizado, valor;
-  final double precio;
+
+  /// [antes] es el precio del día anterior con datos; 0 si no se sabe.
+  final double precio, antes;
+
+  /// Dónde cotiza. Solo viene al buscar.
+  final String lugar;
 
   /// Lo que valía cada día del último año; el último es hoy.
   final List<int> valores;
+
+  /// Lo que costaba una cada día del último año; 0 si no se sabe.
+  final List<double> precios;
   final List<Operacion> operaciones;
 
-  const Inversion.nueva({required this.tipo, required this.simbolo, required this.nombre, this.fuenteId = ''})
-      : id = '', fechaPrecio = '', origen = '', cantidad = 0, costo = 0, realizado = 0, valor = 0, precio = 0, valores = const [], operaciones = const [];
+  const Inversion.nueva({required this.tipo, required this.simbolo, required this.nombre, this.fuenteId = '', this.lugar = ''})
+      : id = '', fechaPrecio = '', fechaAntes = '', origen = '', cantidad = 0, costo = 0, realizado = 0, valor = 0, precio = 0, antes = 0,
+        valores = const [], precios = const [], operaciones = const [];
+
+  Inversion.deHallazgo(Map<String, dynamic> j)
+      : this.nueva(
+          tipo: j['tipo'] as String, simbolo: j['simbolo'] as String, nombre: j['nombre'] as String, fuenteId: j['fuenteId'] as String, lugar: j['lugar'] as String,
+        );
 
   Inversion.deJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -191,8 +220,22 @@ class Inversion {
         realizado = j['realizado'] as int,
         valor = j['valor'] as int,
         precio = (j['precio'] as num).toDouble(),
+        antes = (j['antes'] as num? ?? 0).toDouble(),
+        fechaAntes = j['fechaAntes'] as String? ?? '',
+        lugar = '',
+        precios = [for (final p in j['precios'] as List? ?? const []) (p as num).toDouble()],
         valores = (j['valores'] as List).cast<int>(),
         operaciones = Estado._lista(j['operaciones'], Operacion.deJson);
+
+  /// Mide un grupo de acciones, en puntos. No se compra.
+  bool get indice => fuenteId.startsWith('^');
+
+  /// Se sigue sin haber comprado.
+  bool get seguida => operaciones.isEmpty;
+  bool esLaMisma(Inversion o) => fuenteId.isNotEmpty && fuenteId == o.fuenteId && (tipo == 'cripto') == (o.tipo == 'cripto');
+
+  /// La misma, como si todavía no estuviera guardada.
+  Inversion get suelta => Inversion.nueva(tipo: tipo, simbolo: simbolo, nombre: nombre, fuenteId: fuenteId, lugar: lugar);
 
   Map<String, dynamic> aJson() => {'id': id, 'tipo': tipo, 'simbolo': simbolo, 'nombre': nombre, 'fuenteId': fuenteId};
 }
@@ -276,7 +319,8 @@ class Estado {
   final List<Cuenta> cuentas;
   final List<Rubro> rubros;
   final List<Inversion> inversiones;
-  final bool verInversiones, preciosSolos;
+  /// [conBolsa]: ya puso su clave de DataBursatil.
+  final bool verInversiones, preciosSolos, conBolsa;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
   final String error, nombre, tema, version;
@@ -296,6 +340,7 @@ class Estado {
         inversiones = _lista(j['inversiones'] ?? const [], Inversion.deJson),
         verInversiones = j['verInversiones'] as bool? ?? true,
         preciosSolos = j['preciosSolos'] as bool? ?? true,
+        conBolsa = j['conBolsa'] as bool? ?? false,
         saldo = j['saldo'] as int,
         porSubir = j['porSubir'] as int,
         numApps = j['numApps'] as int,

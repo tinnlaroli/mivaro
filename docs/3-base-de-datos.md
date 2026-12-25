@@ -245,6 +245,7 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 - **Una base por libro (RF-51).** Separar "Mi dinero" y "El de la casa" en archivos distintos evita filtrar por libro en cada consulta y que algo se mezcle.
 - **La cola de subida es la propia fila** (`sync`). Solo las tarjetas, pases, límites, categorías, grupos e inversiones que se quitan se anotan aparte, en `quitado`, hasta que la hoja lo sabe.
 - **Renombrar sube un solo cambio.** `antes` recuerda el nombre viejo, y si la hoja todavía lo manda se entiende que es la misma. Con un script anterior, que no cambia las filas, los movimientos se vuelven a subir.
+- **Seguir algo es tener su `activo` sin operaciones.** Por eso no hace falta otra tabla y también se respalda en la hoja. Un índice se guarda como `otro`, con un `fuente_id` que empieza con `^`.
 - **Una compra sin tarjeta es una `entrada`.** Ya se tenía: suma a la inversión sin tocar lo que queda. Con tarjeta es una `compra` y sí lo baja.
 - **Al bajar la hoja se actualiza fila por fila.** Borrar todo y volver a insertarlo rompería los enlaces con los avisos.
 

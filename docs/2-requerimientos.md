@@ -82,7 +82,8 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RF-44 | Registrar compra, venta y dividendo | B | Parcial | Cambian el efectivo de la cuenta de inversión y la cantidad; no cuentan como gasto |
 | RF-45 | Registrar entradas y salidas sin dinero | C | Parcial | Una división de acciones o un regalo cambia la cantidad y no el efectivo |
 | RF-46 | Ver valor estimado y ganancia o pérdida | B | Hecho | Usa costo promedio e indica la fecha del precio |
-| RF-47 | Actualizar precios de forma automática | B | Parcial | Cada fuente se activa por separado; si falla, queda el último precio con su fecha |
+| RF-47 | Actualizar precios de forma automática | B | Hecho | Cripto sin configurar nada; acciones, fondos e índices con la clave de cada persona. Si una fuente falla, queda el último precio con su fecha |
+| RF-54 | Buscar y seguir algo sin comprarlo | B | Hecho | Muestra opciones al escribir, precio y gráfica; no cambia saldos ni totales |
 | RF-48 | Escribir un precio a mano | B | Hecho | Funciona para todo lo que no tiene precio automático; es la única vía para NFT |
 | RF-49 | Ver el patrimonio | B | Falta | Cuentas más inversiones menos deudas; explica qué falta por convertir |
 

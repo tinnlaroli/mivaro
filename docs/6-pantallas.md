@@ -15,6 +15,8 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Editar categoría | <img src="capturas/categoria-editar.png" width="200"> | <img src="capturas/categoria-editar-oscuro.png" width="200"> |
 | Tarjetas | <img src="capturas/tarjetas.png" width="200"> | <img src="capturas/tarjetas-oscuro.png" width="200"> |
 | Inversiones | <img src="capturas/inversiones.png" width="200"> | <img src="capturas/inversiones-oscuro.png" width="200"> |
+| Buscar inversión | <img src="capturas/buscar.png" width="200"> | <img src="capturas/buscar-oscuro.png" width="200"> |
+| Precio e historial | <img src="capturas/accion.png" width="200"> | <img src="capturas/accion-oscuro.png" width="200"> |
 | Diseño de tarjeta | <img src="capturas/tarjeta-diseno.png" width="200"> | <img src="capturas/tarjeta-diseno-oscuro.png" width="200"> |
 | Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'tema.dart';
@@ -587,7 +588,12 @@ class _PliegueState extends State<Pliegue> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     a.addStatusListener((s) {
-      if (s == AnimationStatus.dismissed && widget.sale) widget.alSalir?.call();
+      if (s != AnimationStatus.dismissed || !widget.sale) return;
+      // Si nunca llegó a abrirse, porque otra pantalla tapaba la lista, termina al momento y a medio dibujar.
+      if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) return widget.alSalir?.call();
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.sale) widget.alSalir?.call();
+      });
     });
     if (widget.sale) {
       a.value = 1;

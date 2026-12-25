@@ -117,10 +117,16 @@ class Inventados {
           'id': id, 'fecha': dia(atras), 'compra': compra, 'cantidad': cantidad, 'centavos': centavos, 'cuenta': cuenta, 'nota': '',
           'tipo': cuenta.isEmpty ? (compra ? 'entrada' : 'salida') : (compra ? 'compra' : 'venta'),
         };
+    Map<String, dynamic> precio(int semilla, double inicio, double fin, String origen) {
+      final l = [for (final v in valores(364 - semilla, 1000000, (fin / inicio * 1000000).round(), 90000)) v * inicio / 1000000]..[364] = fin;
+      return {'precio': fin, 'fechaPrecio': dia(0), 'origen': origen, 'precios': l, 'antes': l[363], 'fechaAntes': dia(1)};
+    }
+
+    datos['conBolsa'] = true;
     datos['inversiones'] = [
       {
         'id': 'cripto:bitcoin', 'tipo': 'cripto', 'simbolo': 'BTC', 'nombre': 'Bitcoin', 'fuenteId': 'bitcoin', 'cantidad': 425000, 'costo': 380000,
-        'realizado': 0, 'valor': 425850, 'precio': 1002000.0, 'fechaPrecio': dia(0), 'origen': 'coingecko', 'valores': valores(200, 380000, 425850, 42000),
+        'realizado': 0, 'valor': 425850, ...precio(1, 870000, 1002000, 'coingecko'), 'valores': valores(200, 380000, 425850, 42000),
         'operaciones': [op('b', 200, 425000, 380000)],
       },
       {
@@ -128,6 +134,13 @@ class Inventados {
         'realizado': 0, 'valor': 146250, 'precio': 58.5, 'fechaPrecio': dia(6), 'origen': 'manual', 'valores': valores(120, 150000, 146250, 9000),
         'operaciones': [op('w', 120, 2500000000, 150000)],
       },
+      for (final (id, tipo, s, n, f, a, b) in const [
+        ('accion:AAPL*', 'accion', 'AAPL', 'Apple', 'AAPL*', 4700.0, 6210.5), ('otro:^IPC', 'otro', 'IPC', 'Índice de Precios y Cotizaciones', '^IPC', 61200.0, 66840.0),
+      ])
+        {
+          'id': id, 'tipo': tipo, 'simbolo': s, 'nombre': n, 'fuenteId': f, 'cantidad': 0, 'costo': 0, 'realizado': 0, 'valor': 0,
+          ...precio(tipo.length, a, b, 'databursatil'), 'valores': List.filled(365, 0), 'operaciones': <Object>[],
+        },
     ];
     datos['rubros'] = [
       for (final (lista, tipo, iconos) in const [('egresos', 'egreso', 'iconos'), ('ingresos', 'ingreso', 'iconos'), ('grupos', 'grupo', 'iconosGrupo')])
@@ -137,6 +150,15 @@ class Inventados {
     return datos;
   }
 }
+
+/// Lo que contesta el buscador de acciones.
+final hallazgosInventados = jsonEncode([
+  for (final (f, s, n, t, l) in const [
+    ('WALMEX*', 'WALMEX', 'Wal-Mart de Mexico', 'accion', 'Bolsa mexicana'), ('WMT*', 'WMT', 'Walmart', 'accion', 'Mercado global'),
+    ('^IPC', 'IPC', 'Índice de Precios y Cotizaciones', 'otro', 'Índice'),
+  ])
+    {'fuenteId': f, 'simbolo': s, 'nombre': n, 'tipo': t, 'lugar': l},
+]);
 
 Future<void> cargarLetras() async {
   for (final f in jsonDecode(await rootBundle.loadString('FontManifest.json')) as List) {
@@ -157,7 +179,7 @@ Future<Inventados> abrir(WidgetTester t, Brightness b, {Key? camara, bool asenta
   addTearDown(t.view.reset);
   t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('mivaro'),
-    (c) async => switch (c.method) { 'estado' => jsonEncode(datos.estado), 'aprobar' => true, _ => null },
+    (c) async => switch (c.method) { 'estado' => jsonEncode(datos.estado), 'aprobar' => true, 'buscarBolsa' => hallazgosInventados, _ => null },
   );
   await t.pumpWidget(RepaintBoundary(
     key: camara,

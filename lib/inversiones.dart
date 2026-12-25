@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animar.dart';
 import 'avisos.dart';
+import 'bolsa.dart';
 import 'datos.dart';
 import 'deslizar.dart';
 import 'graficas.dart';
@@ -22,7 +25,7 @@ const tiposInversion = {
 
 IconData _icono(String tipo) => tiposInversion[tipo]?.$2 ?? Iconos.otraInversion;
 
-/// Las comunes se eligen sin buscar en internet.
+/// Salen sin buscar en internet.
 const _comunes = [
   ('bitcoin', 'BTC', 'Bitcoin'), ('ethereum', 'ETH', 'Ethereum'), ('solana', 'SOL', 'Solana'), ('ripple', 'XRP', 'XRP'), ('tether', 'USDT', 'Tether'),
 ];
@@ -48,10 +51,27 @@ List<(DateTime, int)> _puntos(Iterable<Inversion> l, int dias) {
   return [for (var i = desde; i < n; i++) (DateTime(hoy.year, hoy.month, hoy.day - (n - 1 - i)), suma[i])];
 }
 
-/// La gráfica del valor, sobre el mismo verde que la del saldo.
+/// En pesos, o en puntos si es un índice. No se oculta con los montos: es público.
+String _precioDe(Inversion i, double v) => i.indice ? '${precioBonito(v).substring(1)} puntos' : precioBonito(v);
+
+/// "Subió 0.9% desde ayer". Vacío si solo se conoce un precio.
+String cambioDe(Inversion i) {
+  if (i.antes <= 0 || i.precio <= 0) return '';
+  final p = ((i.precio / i.antes - 1).abs() * 100).toStringAsFixed(1);
+  final dia = diaBonito(i.fechaAntes).split(' ').first.toLowerCase(), desde = dia == 'ayer' ? 'ayer' : 'el $dia';
+  return p == '0.0' ? 'Sin cambio desde $desde' : '${i.precio > i.antes ? 'Subió' : 'Bajó'} $p% desde $desde';
+}
+
+const _plazosPrecio = {7: '7 días', 30: '1 mes', 180: '6 meses', 365: '1 año'};
+
+/// La gráfica del valor de unas inversiones o del precio de una, sobre el mismo verde que la del saldo.
 class _Grafica extends StatefulWidget {
   final List<Inversion> l;
-  const _Grafica(this.l);
+
+  /// Si se da, dibuja su precio y no el valor.
+  final Inversion? precio;
+  const _Grafica(this.l) : precio = null;
+  const _Grafica.precio(Inversion this.precio, {super.key}) : l = const [];
 
   @override
   State<_Grafica> createState() => _GraficaState();
@@ -59,6 +79,21 @@ class _Grafica extends StatefulWidget {
 
 class _GraficaState extends State<_Grafica> {
   int plazo = 30;
+
+  Widget _linea() {
+    final i = widget.precio;
+    if (i == null) return LineaSaldo(puntos: _puntos(widget.l, plazo), alto: 120, de: 'del valor aproximado');
+    // La línea trabaja con enteros: se guardan más decimales si cuesta centésimas de centavo.
+    final escala = i.precio < 1 ? 1e10 : 1e4;
+    final hoy = DateTime.now(), n = i.precios.length, primero = i.precios.indexWhere((p) => p > 0);
+    final desde = (n - plazo - 1) > primero ? n - plazo - 1 : primero;
+    return LineaSaldo(
+      puntos: [for (var k = desde; k < n; k++) (DateTime(hoy.year, hoy.month, hoy.day - (n - 1 - k)), (i.precios[k] * escala).round())],
+      alto: 150,
+      de: 'del precio',
+      escribe: (v) => _precioDe(i, v / escala),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -68,9 +103,11 @@ class _GraficaState extends State<_Grafica> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
             child: Column(children: [
-              LineaSaldo(puntos: _puntos(widget.l, plazo), alto: 120, de: 'del valor aproximado'),
+              _linea(),
               const SizedBox(height: 4),
-              Plazos(plazo: plazo, alElegir: (p) => setState(() => plazo = p)),
+              widget.precio == null
+                  ? Plazos(plazo: plazo, alElegir: (p) => setState(() => plazo = p))
+                  : Plazos(plazo: plazo, opciones: _plazosPrecio, alElegir: (p) => setState(() => plazo = p)),
             ]),
           ),
         ),
@@ -84,8 +121,7 @@ class VistaInversiones extends StatelessWidget {
   const VistaInversiones(this.app, this.e, {super.key});
 
   static Future<void> agregar(PrincipalState app, Estado e, BuildContext desde) async {
-    final h = await abrirEnCirculo<Hecho>(desde, desde, FormaOperacion(estado: e), icono: Iconos.agregar);
-    if (h != null) await app.trasOperacion(h);
+    await abrirEnCirculo<void>(desde, desde, Buscador(app), icono: Iconos.buscar);
   }
 
   @override
@@ -98,14 +134,14 @@ class VistaInversiones extends StatelessWidget {
         child: Vacio(
           icono: Iconos.accion,
           titulo: 'Mira cómo van tus inversiones',
-          detalle: 'Anota lo que tienes en cripto, acciones o fondos. El precio de cripto se actualiza solo; los demás los escribes tú. '
+          detalle: 'Busca una acción, un índice o una cripto y sigue su precio, aunque no hayas comprado. '
               'MiVaro no compra, no vende ni recomienda.',
           acciones: [
             Builder(
               builder: (c) => FilledButton.icon(
                 onPressed: () => agregar(app, e, c),
-                icon: const Icon(Iconos.agregar),
-                label: const Text('Agregar la primera'),
+                icon: const Icon(Iconos.buscar),
+                label: const Text('Buscar'),
               ),
             ),
           ],
@@ -113,10 +149,9 @@ class VistaInversiones extends StatelessWidget {
       );
     }
     final tengo = [for (final i in e.inversiones) if (i.cantidad > 0) i]..sort((a, b) => b.valor.compareTo(a.valor));
-    final otras = [for (final i in e.inversiones) if (i.cantidad == 0) i];
+    final sigo = [for (final i in e.inversiones) if (i.seguida) i], otras = [for (final i in e.inversiones) if (i.cantidad == 0 && !i.seguida) i];
     final valor = tengo.fold(0, (a, i) => a + i.valor), costo = tengo.fold(0, (a, i) => a + i.costo);
     final fechas = [for (final i in tengo) i.fechaPrecio]..sort();
-    final conFuente = e.inversiones.any((i) => i.fuenteId.isNotEmpty);
     return RefreshIndicator(
       onRefresh: () => app.precios(forzar: true),
       child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: abajo, children: [
@@ -136,10 +171,10 @@ class VistaInversiones extends StatelessWidget {
           ),
           _Grafica(tengo),
         ],
-        const Seccion('Lo que tienes'),
-        if (tengo.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(horizontal: margen), child: Text('Por ahora, nada.', style: suave)),
+        if (tengo.isNotEmpty) const Seccion('Lo que tienes'),
         ListaViva(children: [for (final i in tengo) _Fila(app, i, key: ValueKey(i.id))]),
+        if (sigo.isNotEmpty) const Seccion('Siguiendo'),
+        ListaViva(children: [for (final i in sigo) _Fila(app, i, key: ValueKey(i.id))]),
         if (otras.isNotEmpty) ...[
           const Seccion('Lo que ya no tienes'),
           ListaViva(children: [for (final i in otras) _Fila(app, i, key: ValueKey(i.id))]),
@@ -151,28 +186,31 @@ class VistaInversiones extends StatelessWidget {
             style: t.textTheme.bodySmall,
           ),
         ),
-        if (conFuente) const _Credito(),
+        _Credito(e.inversiones),
       ]),
     );
   }
 }
 
-/// CoinGecko pide que se diga de dónde vienen sus datos.
+/// De dónde vienen los precios. CoinGecko pide que se diga.
 class _Credito extends StatelessWidget {
-  const _Credito();
+  final List<Inversion> l;
+  const _Credito(this.l);
 
   @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: TextButton(
-            onPressed: () => Nativo.texto('abrir', 'https://www.coingecko.com/'),
-            child: const Text('Precios de cripto por CoinGecko'),
-          ),
-        ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Wrap(children: [
+          if (l.any((i) => i.fuenteId.isNotEmpty && i.tipo == 'cripto'))
+            TextButton(onPressed: () => Nativo.texto('abrir', 'https://www.coingecko.com/'), child: const Text('Precios de cripto por CoinGecko')),
+          if (l.any((i) => i.fuenteId.isNotEmpty && i.tipo != 'cripto'))
+            TextButton(onPressed: () => Nativo.texto('abrir', 'https://databursatil.com/'), child: const Text('Precios de la bolsa por DataBursatil')),
+        ]),
       );
 }
+
+Future<void> _dejar(PrincipalState app, Inversion i) =>
+    app.hacer(() => Nativo.texto('borrarInversion', i.id), Hecho('Dejaste de seguir ${i.nombre}', () => Nativo.seguir(i), Tono.borrado));
 
 class _Fila extends StatelessWidget {
   final PrincipalState app;
@@ -183,8 +221,7 @@ class _Fila extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     late BuildContext circulo;
-    return MergeSemantics(
-      child: ListTile(
+    final fila = ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: margen),
         minTileHeight: 68,
         leading: Builder(builder: (c) {
@@ -195,12 +232,20 @@ class _Fila extends StatelessWidget {
         subtitle: Text(
           i.cantidad > 0
               ? '${_cuantas(i.cantidad, i.simbolo)}\n${resultado(i.valor, i.costo)}'
-              : i.operaciones.isEmpty ? 'Sin compras anotadas' : _realizado(i.realizado),
+              : i.seguida
+                  ? [i.simbolo, ?switch (cambioDe(i)) { '' => null, final c => c }].join('\n')
+                  : _realizado(i.realizado),
           style: t.textTheme.bodySmall,
         ),
-        trailing: i.cantidad > 0 ? Text(dinero(i.valor), style: t.textTheme.titleMedium!.monto) : const Icon(Iconos.derecha, size: 20),
-        onTap: () => abrirEnCirculo<void>(context, circulo, PantallaInversion(app, i.id), icono: _icono(i.tipo)),
-      ),
+        trailing: i.cantidad > 0
+            ? Text(dinero(i.valor), style: t.textTheme.titleMedium!.monto)
+            : i.seguida && i.precio > 0
+                ? Text(i.indice ? precioBonito(i.precio).substring(1) : precioBonito(i.precio), style: t.textTheme.titleMedium!.monto)
+                : const Icon(Iconos.derecha, size: 20),
+        onTap: () => abrirEnCirculo<void>(context, circulo, PantallaInversion(app, i), icono: _icono(i.tipo)),
+      );
+    return MergeSemantics(
+      child: i.seguida ? Deslizable(derecha: Gesto(Iconos.ocultar, 'Dejar de seguir', Tonos.de(context).gastoTexto, hacer: (_) => _dejar(app, i)), child: fila) : fila,
     );
   }
 }
@@ -263,11 +308,54 @@ class FilaOperacion extends StatelessWidget {
   }
 }
 
-/// Una inversión: cuánto vale, cómo ha cambiado y sus compras y ventas.
-class PantallaInversion extends StatelessWidget {
+/// Una acción, un índice o una cripto: su precio, cómo ha cambiado y, si compraste, cómo te va.
+/// Sirve igual para algo que se acaba de buscar y todavía no se sigue.
+class PantallaInversion extends StatefulWidget {
   final PrincipalState app;
-  final String id;
-  const PantallaInversion(this.app, this.id, {super.key});
+  final Inversion que;
+  const PantallaInversion(this.app, this.que, {super.key});
+
+  @override
+  State<PantallaInversion> createState() => _PantallaInversionState();
+}
+
+class _PantallaInversionState extends State<PantallaInversion> {
+  PrincipalState get app => widget.app;
+
+  /// Lo último que se supo de ella, por si se deja de seguir con la pantalla abierta.
+  late Inversion que = widget.que;
+  Inversion? mirada;
+  String? falla;
+  bool mirando = false, valor = true;
+
+  Inversion? _enLista(Estado e) => e.inversiones.where((x) => que.id.isNotEmpty && x.id == que.id || x.esLaMisma(que)).firstOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_enLista(app.estado.value!) == null) mirar();
+  }
+
+  Future<void> mirar() async {
+    setState(() {
+      mirando = true;
+      falla = null;
+    });
+    try {
+      final m = await Nativo.mirar(que.suelta);
+      if (mounted) setState(() => mirada = m);
+    } on PlatformException catch (x) {
+      if (mounted) setState(() => falla = x.message ?? 'No se pudo ver su precio');
+    } finally {
+      if (mounted) setState(() => mirando = false);
+    }
+  }
+
+  Future<void> _seguir(Inversion i) async {
+    HapticFeedback.selectionClick();
+    await app.hacer(() => Nativo.seguir(i), Hecho('Ahora sigues ${i.nombre}'));
+    if (app.estado.value?.preciosSolos ?? false) await app.precios(forzar: true, callado: true);
+  }
 
   Future<void> _anotar(BuildContext desde, Estado e, Inversion i, {required bool compra}) async {
     final h = await abrirEnCirculo<Hecho>(
@@ -299,14 +387,20 @@ class PantallaInversion extends StatelessWidget {
         builder: (context, estado, _) {
           final e = estado!, t = Theme.of(context);
           final suave = t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant);
-          final i = e.inversiones.where((x) => x.id == id).firstOrNull;
-          // Se acaba de eliminar y la pantalla se está cerrando.
-          if (i == null) return Scaffold(appBar: AppBar());
+          final guardada = _enLista(e);
+          if (guardada != null) que = guardada;
+          final i = guardada ?? que.suelta;
+          // Al empezar a seguirla sus precios tardan un momento en guardarse: mientras, sirven los que ya se vieron.
+          int sabe(Inversion? x) => x == null ? -1 : x.precios.where((p) => p > 0).length;
+          final p = sabe(mirada) > sabe(que) ? mirada! : que;
+          final tengo = i.cantidad > 0, cambio = cambioDe(p);
+          final conGrafica = p.precios.length > 1 && p.precios[p.precios.length - 2] > 0;
           return Scaffold(
             appBar: AppBar(
               title: Text(i.nombre),
               actions: [
-                IconButton(onPressed: () => _borrar(context, i), icon: const Icon(Iconos.borrar), tooltip: 'Eliminar inversión'),
+                if (guardada != null && (!i.seguida || i.fuenteId.isEmpty))
+                  IconButton(onPressed: () => _borrar(context, i), icon: const Icon(Iconos.borrar), tooltip: 'Eliminar inversión'),
                 const SizedBox(width: 6),
               ],
             ),
@@ -314,39 +408,265 @@ class PantallaInversion extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 4, margen, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(i.cantidad > 0 ? 'Tienes ${_cuantas(i.cantidad, i.simbolo)}, aprox.' : 'Ya no tienes', style: t.textTheme.bodyLarge),
-                  FittedBox(child: Cifra(i.valor, style: t.textTheme.displayMedium)),
-                  if (i.cantidad > 0) ...[
+                  if (tengo) ...[
+                    Text('Tienes ${_cuantas(i.cantidad, i.simbolo)}, aprox.', style: t.textTheme.bodyLarge),
+                    FittedBox(child: Cifra(i.valor, style: t.textTheme.displayMedium)),
                     Text(resultado(i.valor, i.costo), style: t.textTheme.titleMedium),
                     Text('Te costó ${dinero(i.costo)}.', style: suave),
+                  ] else if (p.precio > 0) ...[
+                    Text('${i.simbolo}, precio ${_delDia(p.fechaPrecio)}', style: t.textTheme.bodyLarge),
+                    FittedBox(child: Text(_precioDe(p, p.precio), style: t.textTheme.displayMedium!.monto)),
+                    if (cambio.isNotEmpty) Text(cambio, style: t.textTheme.titleMedium),
+                  ] else if (mirando)
+                    const Esqueleto(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Hueco(ancho: 160), SizedBox(height: 12), Hueco(ancho: 230, alto: 44, radio: 12), SizedBox(height: 12), Hueco(ancho: 190),
+                        SizedBox(height: 24), Hueco(alto: 190, radio: 20),
+                      ]),
+                    )
+                  else ...[
+                    Text(i.simbolo, style: t.textTheme.bodyLarge),
+                    Text(falla ?? 'Todavía no hay precio', style: t.textTheme.titleMedium),
+                    if (falla != null) TextButton(onPressed: mirar, child: const Text('Intentar otra vez')),
                   ],
                   if (i.realizado != 0) Text('${_realizado(i.realizado)}.', style: suave),
-                  if (i.fechaPrecio.isNotEmpty)
+                  if (tengo && p.fechaPrecio.isNotEmpty)
                     Text(
-                      i.origen == 'operacion'
-                          ? 'Usa lo que pagaste ${_delDia(i.fechaPrecio).replaceFirst('de ', '').replaceFirst('del ', 'el ')}: ${precioBonito(i.precio)} por ${i.simbolo}.'
-                          : '1 ${i.simbolo} vale ${precioBonito(i.precio)}, precio ${_delDia(i.fechaPrecio)}.',
+                      p.origen == 'operacion'
+                          ? 'Usa lo que pagaste ${_delDia(p.fechaPrecio).replaceFirst('de ', '').replaceFirst('del ', 'el ')}: ${precioBonito(p.precio)} por ${i.simbolo}.'
+                          : '1 ${i.simbolo} vale ${precioBonito(p.precio)}, precio ${_delDia(p.fechaPrecio)}.${cambio.isEmpty ? '' : ' $cambio.'}',
                       style: suave,
                     ),
                 ]),
               ),
-              if (i.cantidad > 0) _Grafica([i]),
+              if (tengo && conGrafica)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(margen, 16, margen, 0),
+                  child: Segmentos(
+                    opciones: const [('Lo que tienes', null), ('Su precio', null)],
+                    elegido: valor ? 0 : 1,
+                    color: t.colorScheme.primary,
+                    sobre: t.colorScheme.onPrimary,
+                    alElegir: (x) => setState(() => valor = x == 0),
+                  ),
+                ),
+              if (tengo && (valor || !conGrafica)) _Grafica([i]) else if (conGrafica) _Grafica.precio(p, key: const ValueKey('precio')),
+              if (i.indice)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(margen, 14, margen, 0),
+                  child: Text(
+                    'Un índice mide cómo va un grupo de acciones, en puntos; no se compra.'
+                    '${conGrafica ? '' : ' Su gráfica se arma con los días que lo sigas.'}',
+                    style: suave,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 18, margen, 0),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (final (ic, n, f) in [
-                    (Iconos.entro, 'Anotar compra', (BuildContext c) => _anotar(c, e, i, compra: true)),
-                    if (i.cantidad > 0) (Iconos.salio, 'Anotar venta', (BuildContext c) => _anotar(c, e, i, compra: false)),
-                    if (i.fuenteId.isEmpty) (Iconos.etiqueta, 'Poner precio', (BuildContext _) => _precio(context, i)),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (ic, n, si, f) in [
+                    if (guardada == null) (Iconos.ver, 'Seguir', false, (BuildContext _) => _seguir(i)),
+                    if (guardada != null && i.seguida && i.fuenteId.isNotEmpty) (Iconos.ver, 'Siguiendo', true, (BuildContext _) => _dejar(app, i)),
+                    if (!i.indice) (Iconos.entro, 'Anotar compra', false, (BuildContext c) => _anotar(c, e, i, compra: true)),
+                    if (tengo) (Iconos.salio, 'Anotar venta', false, (BuildContext c) => _anotar(c, e, i, compra: false)),
+                    if (guardada != null && i.fuenteId.isEmpty) (Iconos.etiqueta, 'Poner precio', false, (BuildContext _) => _precio(context, i)),
                   ])
-                    SizedBox(width: 104, child: Opcion(ic, n, alTocar: f)),
+                    SizedBox(width: 104, child: Opcion(ic, n, elegida: si, alTocar: f)),
                 ]),
               ),
-              const Seccion('Compras y ventas'),
-              if (i.operaciones.isEmpty)
-                Padding(padding: const EdgeInsets.symmetric(horizontal: margen), child: Text('Todavía nada.', style: suave)),
+              if (i.operaciones.isNotEmpty) const Seccion('Compras y ventas'),
               ListaViva(children: [for (final o in i.operaciones) FilaOperacion(app, e, i, o, key: ValueKey(o.id))]),
-              if (i.fuenteId.isNotEmpty) const _Credito(),
+              const SizedBox(height: 10),
+              _Credito([i]),
+            ]),
+          );
+        },
+      );
+}
+
+/// Busca mientras se escribe. Las acciones salen de la lista que ya está en el teléfono; solo las cripto preguntan a internet.
+class Buscador extends StatefulWidget {
+  final PrincipalState app;
+  const Buscador(this.app, {super.key});
+
+  @override
+  State<Buscador> createState() => _BuscadorState();
+}
+
+class _BuscadorState extends State<Buscador> {
+  final texto = TextEditingController();
+  List<Inversion> bolsa = const [], cripto = _iguales('');
+  Timer? espera;
+  bool buscando = false;
+  String? falla;
+
+  static List<Inversion> _iguales(String t) => [
+        for (final (id, s, n) in _comunes)
+          if (n.toLowerCase().startsWith(t) || s.toLowerCase().startsWith(t)) Inversion.nueva(tipo: 'cripto', simbolo: s, nombre: n, fuenteId: id, lugar: 'Cripto'),
+      ];
+
+  @override
+  void initState() {
+    super.initState();
+    buscar();
+  }
+
+  @override
+  void dispose() {
+    espera?.cancel();
+    texto.dispose();
+    super.dispose();
+  }
+
+  Future<void> buscar() async {
+    espera?.cancel();
+    final t = texto.text.trim().toLowerCase();
+    final sola = t.length >= 2;
+    setState(() {
+      cripto = _iguales(t);
+      buscando = sola;
+      falla = null;
+    });
+    // Se espera a que deje de escribir: la consulta gratuita tiene un tope por minuto.
+    if (sola) espera = Timer(const Duration(milliseconds: 600), () => _cripto(t));
+    try {
+      final l = widget.app.estado.value!.conBolsa ? await Nativo.buscarBolsa(t) : const <Inversion>[];
+      if (_vigente(t)) setState(() => bolsa = l);
+    } on PlatformException catch (x) {
+      if (_vigente(t)) setState(() => falla = x.message);
+    }
+  }
+
+  /// Una respuesta vieja no tapa lo que se está escribiendo.
+  bool _vigente(String t) => mounted && texto.text.trim().toLowerCase() == t;
+
+  Future<void> _cripto(String t) async {
+    try {
+      final l = await Nativo.buscarCripto(t);
+      if (_vigente(t)) setState(() => cripto = [...cripto, for (final h in l) if (!cripto.any(h.esLaMisma)) h].take(8).toList());
+    } on PlatformException catch (x) {
+      if (_vigente(t)) setState(() => falla = x.message ?? 'No se pudo buscar');
+    } finally {
+      if (_vigente(t)) setState(() => buscando = false);
+    }
+  }
+
+  Widget _fila(Estado e, Inversion h) {
+    final t = Theme.of(context), ya = e.inversiones.where(h.esLaMisma).firstOrNull;
+    late BuildContext circulo;
+    return MergeSemantics(
+      key: ValueKey('${h.tipo} ${h.fuenteId}'),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+        minTileHeight: 64,
+        leading: Builder(builder: (c) {
+          circulo = c;
+          return IconoCirculo(_icono(h.tipo));
+        }),
+        title: Text(h.nombre, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.textTheme.bodyLarge!.grosor(600)),
+        subtitle: Text('${h.simbolo}, ${h.lugar.toLowerCase()}', style: t.textTheme.bodySmall),
+        trailing: ya == null ? const Icon(Iconos.derecha, size: 20) : Text(ya.cantidad > 0 ? 'La tienes' : 'Siguiendo', style: t.textTheme.labelMedium),
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          abrirEnCirculo<void>(context, circulo, PantallaInversion(widget.app, ya ?? h), icono: _icono(h.tipo));
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: widget.app.estado,
+        builder: (context, estado, _) {
+          final e = estado!, t = Theme.of(context), b = texto.text.trim().toLowerCase();
+          final suave = t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant);
+          final partes = [
+            if (bolsa.isNotEmpty) ('Acciones, fondos e índices', bolsa),
+            if (cripto.isNotEmpty) ('Cripto', cripto),
+          ];
+          // Quien escribe "btc" busca la moneda, no un fondo que se le parece.
+          final exacta = b.isNotEmpty && cripto.any((h) => h.simbolo.toLowerCase() == b || h.nombre.toLowerCase() == b);
+          return Scaffold(
+            appBar: AppBar(title: const Text('Buscar')),
+            body: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(margen, 4, margen, 8),
+                child: TextField(
+                  key: const Key('buscar inversion'),
+                  controller: texto,
+                  autofocus: true,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => buscar(),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Iconos.buscar),
+                    hintText: e.conBolsa ? 'Walmart, AAPL, Bitcoin' : 'Bitcoin, ETH, Solana',
+                    suffixIcon: texto.text.isEmpty
+                        ? null
+                        : IconButton(
+                            onPressed: () {
+                              texto.clear();
+                              buscar();
+                            },
+                            icon: const Icon(Iconos.cerrar),
+                            tooltip: 'Borrar texto',
+                          ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+                  children: [
+                    if (!e.conBolsa)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(margen, 4, margen, 4),
+                        child: Card(
+                          child: ListTile(
+                            leading: const IconoCirculo(Iconos.accion),
+                            title: const Text('Agrega acciones e índices'),
+                            subtitle: const Text('Conecta DataBursatil. Es gratis y se hace una sola vez.'),
+                            trailing: const Icon(Iconos.derecha, size: 20),
+                            onTap: () async {
+                              FocusScope.of(context).unfocus();
+                              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaBolsa(widget.app)));
+                              if (mounted) await buscar();
+                            },
+                          ),
+                        ),
+                      ),
+                    for (final (titulo, l) in exacta ? partes.reversed : partes) ...[
+                      Seccion(titulo),
+                      for (final h in l) _fila(e, h),
+                    ],
+                    if (buscando) const Esqueleto(child: HuecoFilas(2, conMonto: false)),
+                    if (falla != null)
+                      Padding(padding: const EdgeInsets.fromLTRB(margen, 14, margen, 0), child: Text(falla!, style: suave))
+                    else if (!buscando && partes.isEmpty)
+                      Padding(padding: const EdgeInsets.fromLTRB(margen, 14, margen, 0), child: Text('No encontré nada con ese nombre.', style: suave)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () async {
+                            final h = await Navigator.of(context).push(MaterialPageRoute<Hecho>(builder: (_) => FormaOperacion(estado: e)));
+                            if (h != null) await widget.app.trasOperacion(h);
+                          },
+                          child: const Text('No está: escribirla a mano'),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: margen),
+                      child: Text(
+                        'Las cripto se buscan en CoinGecko, que recibe lo que escribes. Las acciones se buscan en tu teléfono.',
+                        style: t.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ]),
           );
         },
@@ -398,7 +718,7 @@ class _PrecioState extends State<_Precio> {
   }
 }
 
-/// Anotar o corregir una compra o una venta. Sin [inversion], primero se elige qué es.
+/// Anotar o corregir una compra o una venta. Sin [inversion], se escribe a mano qué es.
 class FormaOperacion extends StatefulWidget {
   final Estado estado;
   final Inversion? inversion;
@@ -417,47 +737,22 @@ class _FormaOperacionState extends State<FormaOperacion> {
   late final monto = TextEditingController(text: antes == null ? '' : escrito(antes!.centavos));
   late DateTime fecha = antes == null ? DateTime.now() : DateTime.parse(antes!.fecha);
   late String cuenta = antes?.cuenta ?? '';
-  final buscado = TextEditingController(), simbolo = TextEditingController(), nombre = TextEditingController();
-  String tipo = 'cripto';
+  final simbolo = TextEditingController(), nombre = TextEditingController();
+  String tipo = 'accion';
 
-  /// La cripto elegida de la lista. Nula si se está escribiendo a mano.
-  Inversion? elegida;
-  bool aMano = false, guardando = false, buscando = false;
-  List<Inversion>? hallazgos;
-  String? falla;
+  bool guardando = false;
 
   @override
   void dispose() {
-    for (final c in [cantidad, monto, buscado, simbolo, nombre]) {
+    for (final c in [cantidad, monto, simbolo, nombre]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  bool get _escribe => tipo != 'cripto' || aMano;
-
   Inversion? get que =>
       widget.inversion ??
-      (_escribe
-          ? simbolo.text.trim().isEmpty ? null : Inversion.nueva(tipo: tipo, simbolo: simbolo.text.trim().toUpperCase(), nombre: nombre.text.trim())
-          : elegida);
-
-  Future<void> buscar() async {
-    if (buscado.text.trim().isEmpty || buscando) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      buscando = true;
-      falla = null;
-    });
-    try {
-      final l = await Nativo.buscarCripto(buscado.text.trim());
-      if (mounted) setState(() => hallazgos = l);
-    } on PlatformException catch (x) {
-      if (mounted) setState(() => falla = x.message ?? 'No se pudo buscar');
-    } finally {
-      if (mounted) setState(() => buscando = false);
-    }
-  }
+      (simbolo.text.trim().isEmpty ? null : Inversion.nueva(tipo: tipo, simbolo: simbolo.text.trim().toUpperCase(), nombre: nombre.text.trim()));
 
   Future<void> elegirFecha() async {
     final d = await showDatePicker(
@@ -493,7 +788,7 @@ class _FormaOperacionState extends State<FormaOperacion> {
     final clave = i?.simbolo ?? '';
     void cambio(String _) => setState(() {});
     return Scaffold(
-      appBar: AppBar(title: Text(widget.inversion == null ? 'Nueva inversión' : antes != null ? 'Editar en ${widget.inversion!.nombre}' : widget.inversion!.nombre)),
+      appBar: AppBar(title: Text(widget.inversion == null ? 'Escribir a mano' : antes != null ? 'Editar en ${widget.inversion!.nombre}' : widget.inversion!.nombre)),
       body: SafeArea(
         top: false,
         child: Column(children: [
@@ -572,7 +867,7 @@ class _FormaOperacionState extends State<FormaOperacion> {
               onPressed: i == null || n == null || c == null || guardando ? null : () => guardar(i, n, c),
               child: Text(
                 i == null
-                    ? 'Elige qué es'
+                    ? 'Escribe su clave'
                     : n == null
                         ? compra ? 'Escribe cuánto compraste' : 'Escribe cuánto vendiste'
                         : c == null ? 'Escribe el total' : 'Guardar ${compra ? 'compra' : 'venta'} de ${pesos(c)}',
@@ -595,73 +890,23 @@ class _FormaOperacionState extends State<FormaOperacion> {
             ),
         ]),
         const SizedBox(height: 10),
-        if (_escribe) ...[
-          TextField(
-            key: const Key('simbolo'),
-            controller: simbolo,
-            onChanged: (_) => setState(() {}),
-            maxLength: 20,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(labelText: 'Clave', hintText: tipo == 'cripto' ? 'BTC' : 'WALMEX', counterText: ''),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('nombre inversion'),
-            controller: nombre,
-            maxLength: 60,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Nombre (opcional)', counterText: ''),
-          ),
-          const SizedBox(height: 4),
-          Text('Su precio lo escribes tú cuando quieras actualizarlo.', style: t.textTheme.bodySmall),
-          if (tipo == 'cripto')
-            Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => setState(() => aMano = false), child: const Text('Mejor buscarla'))),
-        ] else ...[
-          Wrap(spacing: 8, children: [
-            for (final (id, s, n) in _comunes) _ficha(Inversion.nueva(tipo: 'cripto', simbolo: s, nombre: n, fuenteId: id)),
-            // Lo elegido de la búsqueda se queda a la vista.
-            if (elegida case final x? when !_comunes.any((c) => c.$1 == x.fuenteId)) _ficha(x),
-          ]),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('buscar cripto'),
-            controller: buscado,
-            onSubmitted: (_) => buscar(),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              labelText: 'Buscar otra',
-              helperText: 'Pregunta a CoinGecko. Solo ve qué buscas, nunca cuánto tienes.',
-              helperMaxLines: 3,
-              errorText: falla,
-              errorMaxLines: 3,
-              suffixIcon: buscando
-                  ? const Padding(padding: EdgeInsets.all(14), child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5)))
-                  : IconButton(onPressed: buscar, icon: const Icon(Iconos.buscar), tooltip: 'Buscar'),
-            ),
-          ),
-          if (hallazgos case final l?) ...[
-            if (l.isEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('No encontré ninguna con ese nombre.', style: t.textTheme.bodyMedium)),
-            for (final h in l.take(6))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(h.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(h.simbolo),
-                trailing: const Icon(Iconos.agregar, size: 20),
-                onTap: () => setState(() {
-                  elegida = h;
-                  hallazgos = null;
-                  buscado.clear();
-                }),
-              ),
-          ],
-          Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => setState(() => aMano = true), child: const Text('Escribirla a mano'))),
-        ],
+        TextField(
+          key: const Key('simbolo'),
+          controller: simbolo,
+          onChanged: (_) => setState(() {}),
+          maxLength: 20,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(labelText: 'Clave', hintText: tipo == 'cripto' ? 'BTC' : 'WALMEX', counterText: ''),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('nombre inversion'),
+          controller: nombre,
+          maxLength: 60,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Nombre (opcional)', counterText: ''),
+        ),
+        const SizedBox(height: 4),
+        Text('Su precio lo escribes tú cuando quieras actualizarlo.', style: t.textTheme.bodySmall),
       ];
-
-  Widget _ficha(Inversion x) => ChoiceChip(
-        label: Text(x.nombre),
-        showCheckmark: false,
-        selected: elegida?.fuenteId == x.fuenteId,
-        onSelected: (_) => setState(() => elegida = x),
-      );
 }

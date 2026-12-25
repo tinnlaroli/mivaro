@@ -200,6 +200,7 @@ classDiagram
   CostoPromedio ..> Operacion
   FuentePrecio <|.. PrecioManual
   FuentePrecio <|.. CoinGecko
+  FuentePrecio <|.. DataBursatil
   FuentePrecio <|.. PrecioFalso : pruebas
   FuentePrecio ..> Precio : trae
   Patrimonio ..> CostoPromedio

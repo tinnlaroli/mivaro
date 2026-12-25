@@ -1,7 +1,7 @@
 name: mivaro
 description: "Finanzas personales de código abierto para Android."
 publish_to: 'none'
-version: 0.3.5+8
+version: 0.3.6+9
 
 environment:
   sdk: ^3.13.7

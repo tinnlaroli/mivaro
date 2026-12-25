@@ -15,7 +15,16 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.github.tinnlaroli.mivaro.datos.Ajustes
 import io.github.tinnlaroli.mivaro.datos.Libro
+import io.github.tinnlaroli.mivaro.datos.precios.CatalogoBolsa
 import io.github.tinnlaroli.mivaro.datos.precios.CoinGecko
+import io.github.tinnlaroli.mivaro.datos.precios.ConMemoria
+import io.github.tinnlaroli.mivaro.datos.precios.DataBursatil
+import io.github.tinnlaroli.mivaro.datos.precios.FuentePrecio
+import io.github.tinnlaroli.mivaro.datos.precios.UN_ANIO
+import io.github.tinnlaroli.mivaro.datos.precios.huboBolsa
+import io.github.tinnlaroli.mivaro.dominio.inversion.Historia
+import io.github.tinnlaroli.mivaro.dominio.inversion.Precio
+import io.github.tinnlaroli.mivaro.dominio.inversion.TipoActivo
 import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
@@ -23,6 +32,9 @@ import io.github.tinnlaroli.mivaro.sistema.Instalacion
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
 import java.util.concurrent.Executors
 
 /** Ventana de la app: conecta Flutter con el [Puente] y abre los permisos de Android. */
@@ -65,7 +77,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Historias de precio que ya se pidieron desde que se abrió, para no repetirlas si vinieron incompletas. */
-    private val pedidas = HashSet<String>()
+    private val vistas = java.util.concurrent.ConcurrentHashMap<String, List<Precio>>()
 
     /** Devuelve si hubo consulta. Por su cuenta, a lo mucho cada media hora. */
     private fun precios(forzar: Boolean): Boolean {
@@ -73,14 +85,51 @@ class MainActivity : FlutterActivity() {
         val ahora = System.currentTimeMillis()
         if (!forzar && (!ajustes.verInversiones || !ajustes.preciosSolos || ahora - ajustes.ultimosPrecios in 0..MEDIA_HORA)) return false
         val i = Libro.de(this).inversiones
-        if (!i.tieneDe(CoinGecko.NOMBRE)) return false
-        i.actualizar(CoinGecko(), yaSeIntento = { !pedidas.add(it) })
+        val bolsa = ajustes.claveBolsa.takeIf { it.isNotEmpty() }?.let { DataBursatil(it) }
+        val fuentes = listOfNotNull(CoinGecko(), bolsa).filter { i.tieneDe(it.nombre) }
+        // Que falle una no detiene a la otra; al final se dice la primera que falló.
+        val hoy = LocalDate.now()
+        val fallas = fuentes.mapNotNull { f ->
+            runCatching {
+                // Con la bolsa cerrada el precio no cambia: no se gastan créditos en preguntarlo.
+                val abrio = f !is DataBursatil || huboBolsa(Instant.ofEpochMilli(ajustes.ultimaBolsa), Instant.ofEpochMilli(ahora))
+                i.actualizar(ConMemoria(f, hoy, vistas), hoy, abrio, { it in ajustes.historiasPedidas }) {
+                    ajustes.historiasPedidas = (if (ajustes.historiasPedidas.size > 500) emptySet() else ajustes.historiasPedidas) + it
+                }
+                if (f is DataBursatil && abrio) ajustes.ultimaBolsa = ahora
+            }.exceptionOrNull()
+        }.toMutableList()
+        if (bolsa != null && catalogo.viejo()) runCatching { catalogo.guardar(bolsa.catalogo()) }.exceptionOrNull()?.let(fallas::add)
+        if (fuentes.isEmpty() && fallas.isEmpty()) return false
         ajustes.ultimosPrecios = ahora
+        fallas.firstOrNull()?.let { throw it }
         return true
     }
 
-    private fun buscarCripto(texto: String) =
-        JSONArray(CoinGecko().buscar(texto).map { JSONObject().put("fuenteId", it.id).put("simbolo", it.simbolo).put("nombre", it.nombre) }).toString()
+    val catalogo by lazy { CatalogoBolsa(File(filesDir, "bolsa.tsv")) }
+
+    /** Se guarda solo si funciona. */
+    private fun ponerClaveBolsa(texto: String): Boolean {
+        val clave = DataBursatil.revisar(texto)
+        val bolsa = DataBursatil(clave)
+        // Si la lista ya está, basta con comprobar que la clave sirva.
+        if (catalogo.viejo()) catalogo.guardar(bolsa.catalogo()) else bolsa.creditos()
+        Ajustes(this).claveBolsa = clave
+        return true
+    }
+
+    /** El último año de algo que todavía no se sigue. No guarda nada. */
+    private fun mirar(dato: String): String {
+        val a = activoDe(JSONObject(dato))
+        val f: FuentePrecio = if (a.tipo == TipoActivo.CRIPTO) CoinGecko() else DataBursatil(Ajustes(this).claveBolsa)
+        require(f.conoce(a.fuenteId)) { "No se reconoce esa clave" }
+        val hoy = LocalDate.now()
+        val l = ConMemoria(f, hoy, vistas).historia(a.fuenteId, UN_ANIO)
+        val todos = if (l.lastOrNull()?.fecha == hoy) l else l + listOfNotNull(f.actuales(listOf(a.fuenteId))[a.fuenteId])
+        return Historia(a, emptyList(), todos).aJson(hoy).toString()
+    }
+
+    private fun buscarCripto(texto: String) = JSONArray(CoinGecko().buscar(texto).map { it.aJson() }).toString()
 
     /** "buscarVersion" dice si hay una nueva. "actualizar" devuelve `false` si antes hay que dar permiso. */
     private fun enRed(metodo: String, dato: Any?, r: MethodChannel.Result) {
@@ -95,6 +144,9 @@ class MainActivity : FlutterActivity() {
                     "buscarVersion" -> a.buscar(dato == true)
                     "precios" -> precios(dato == true)
                     "buscarCripto" -> buscarCripto(dato as String)
+                    "mirar" -> mirar(dato as String)
+                    "creditosBolsa" -> DataBursatil(Ajustes(this).claveBolsa).creditos()
+                    "ponerClaveBolsa" -> ponerClaveBolsa(dato as String)
                     else -> { a.instalar { p -> principal.post { canal?.invokeMethod("avance", p) } }; true }
                 }
                 principal.post { r.success(v) }
@@ -185,7 +237,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val ARCHIVO = 2
         const val MEDIA_HORA = 30 * 60_000L
-        val DE_RED = setOf("buscarVersion", "actualizar", "precios", "buscarCripto")
+        val DE_RED = setOf("buscarVersion", "actualizar", "precios", "buscarCripto", "mirar", "ponerClaveBolsa", "creditosBolsa")
     }
 
     /** Android solo pregunta las primeras veces; después hay que abrir sus ajustes. */

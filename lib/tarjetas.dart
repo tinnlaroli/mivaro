@@ -75,8 +75,8 @@ class _SeccionCarteraState extends State<SeccionCartera> {
                   Builder(
                     builder: (c) => IconButton(
                       onPressed: () => invierte ? VistaInversiones.agregar(app, e, c) : abrir(c),
-                      icon: const Icon(Iconos.agregar),
-                      tooltip: invierte ? 'Agregar inversión' : 'Agregar tarjeta',
+                      icon: Icon(invierte ? Iconos.buscar : Iconos.agregar),
+                      tooltip: invierte ? 'Buscar inversión' : 'Agregar tarjeta',
                     ),
                   ),
                 const SizedBox(width: 6),

@@ -44,7 +44,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
 - **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
-- **Sigue tus inversiones.** Cripto, acciones y fondos, con lo que valen y lo que ganas o pierdes. El precio de cripto se actualiza solo; los demás los escribes tú. Si no inviertes, se apaga.
+- **Sigue acciones, índices y cripto, aunque no hayas comprado.** Búscalos por nombre y mira su precio y su gráfica de hasta un año. Si compraste, anota cuánto y ve lo que ganas o pierdes. Si no inviertes, se apaga.
 - **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
 - **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
@@ -66,7 +66,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 | Notificaciones de otras apps | Las descarta sin leer su texto |
 | Texto de los avisos | No sale del teléfono y se borra 90 días después de que decides |
 | Mover dinero, comprar, vender o recomendar inversiones | No lo hace |
-| Precio de cripto | Si agregas una cripto, la app pregunta a CoinGecko cuál es; nunca le dice cuánto tienes |
+| Precio de cripto | Viene de [CoinGecko](https://www.coingecko.com/), sin cuenta. Recibe lo que escribes en el buscador y qué cripto sigues, nunca cuánto tienes |
+| Precio de acciones e índices | Opcional. Viene de [DataBursatil](https://databursatil.com/) con tu propia clave gratuita, que se queda en tu teléfono |
 
 Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [seguridad](SECURITY.md).
 
@@ -86,13 +87,25 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
 - [x] Seguimiento de cripto, acciones y fondos
-- [ ] Precio automático de acciones
+- [x] Buscador, lista de seguimiento e historial de precios
+- [ ] Probar los precios de acciones con una clave real
+- [ ] Dividendos
 
 El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
 
 ## Ayuda con tu banco
 
 Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu banco](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), con datos inventados. Si programas, sigue la [guía](CONTRIBUTING.md#agregar-un-banco).
+
+## Precios de acciones
+
+Las cripto funcionan sin configurar nada. Para acciones mexicanas y de otros países, fondos e índices:
+
+1. Crea una cuenta gratuita en [databursatil.com](https://databursatil.com/). Pide ser mayor de edad y es una por persona.
+2. Inicia sesión y copia tu token, de 30 letras y números, desde el Dashboard.
+3. En MiVaro abre **Ajustes > Precios de acciones**, pégalo y toca **Conectar**.
+
+No compartas tu token. DataBursatil da 200,000 créditos gratis al mes; MiVaro pide solo lo que falta, no pregunta con la bolsa cerrada y en esa pantalla ves cuántos te quedan. Es un proyecto ajeno a MiVaro y puede cambiar; si deja de responder, se conserva el último precio. Los precios son informativos y pueden llegar con retraso.
 
 ## Tu hoja de cálculo
 

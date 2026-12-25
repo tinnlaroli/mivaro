@@ -61,6 +61,21 @@ class Ajustes(ctx: Context) {
         get() = p.getLong("ultimosPrecios", 0)
         set(v) = p.edit().putLong("ultimosPrecios", v).apply()
 
+    /** Cuándo respondió la bolsa por última vez. */
+    var ultimaBolsa: Long
+        get() = p.getLong("ultimaBolsa", 0)
+        set(v) = p.edit().putLong("ultimaBolsa", v).apply()
+
+    /** Historias de precios que ya se pidieron, para no gastar consultas en días que la fuente no tiene. */
+    var historiasPedidas: Set<String>
+        get() = p.getStringSet("historiasPedidas", emptySet())!!
+        set(v) = p.edit().putStringSet("historiasPedidas", v).apply()
+
+    /** Clave personal de DataBursatil. Se queda en el teléfono: no va a la hoja ni a las pantallas. */
+    var claveBolsa: String
+        get() = p.getString("claveBolsa", "")!!
+        set(v) = p.edit().putString("claveBolsa", v).apply()
+
     val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
 
     /** El código es "https://script.google.com/macros/s/…/exec#clave". */

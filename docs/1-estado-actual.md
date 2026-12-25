@@ -1,6 +1,6 @@
 # 1. Estado actual
 
-Versión 0.3.5. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales.**
+Versión 0.3.6. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales.**
 
 ## Qué está programado
 
@@ -8,7 +8,7 @@ Versión 0.3.5. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **
 |---|---|---|
 | Pantallas (Flutter) | Inicio con gráfica del saldo, movimientos con búsqueda, mes con mosaico y límites, formulario y ajustes; deslizar para eliminar, editar o registrar; claro u oscuro | `lib/` |
 | Tarjetas | Cartera con débito, crédito, ahorro y efectivo; repartir el dinero, pasarlo de una a otra y recordar la de cada banco; siete colores y ocho diseños | `tarjetas.dart`, `disenos.dart`, `Cuentas.kt` |
-| Inversiones | Dentro de Cartera: cripto, acciones, fondos y otras; compras y ventas con o sin tarjeta, costo promedio, valor aproximado con su fecha y gráfica. Cripto toma su precio de CoinGecko; lo demás, a mano | `inversiones.dart`, `Inversiones.kt`, `dominio/inversion/`, `datos/precios/` |
+| Inversiones | Dentro de Cartera: buscar mientras se escribe, seguir sin comprar, precio e historial de hasta un año, compras y ventas, costo promedio y valor aproximado. Cripto con CoinGecko; acciones, fondos e índices con DataBursatil y la clave de cada persona; lo demás, a mano | `inversiones.dart`, `bolsa.dart`, `Inversiones.kt`, `dominio/inversion/`, `datos/precios/` |
 | Categorías y grupos | Crear, renombrar, elegir entre 99 iconos y eliminar. Lo que se elimina con movimientos los pasa a otra | `catalogos.dart`, `Catalogos.kt` |
 | Versiones | GitHub compila y firma el instalador; la app avisa, lo baja, comprueba su huella y lo instala. Ya se probó en un teléfono | `publicar.yml`, `Actualizar.kt` |
 | Detector (Kotlin) | Lee avisos de las apps elegidas y saca monto, tipo y lugar | `Escucha.kt`, `dominio/aviso/lectores/` |
@@ -22,9 +22,9 @@ Versión 0.3.5. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **
 
 | Prueba | Resultado | Qué no cubre |
 |---|---|---|
-| 49 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
+| 53 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
 | 12 del detector | Pasan | Los textos imitan **correos** de los bancos, no notificaciones reales |
-| 65 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
+| 75 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
 | Script de la hoja | Pasa | Usa una hoja simulada, no Google |
 
 No hay pruebas automáticas de la conexión con la hoja desde Android ni de los botones de la notificación.
@@ -40,4 +40,4 @@ No hay pruebas automáticas de la conexión con la hoja desde Android ni de los 
 7. **Una categoría creada en la app no se agrega sola a las listas de una hoja propia:** sus movimientos llegan, pero hay que ponerla en el Resumen para que se sume. Renombrarla sí cambia las listas. Falta también cambiar su orden.
 8. **La tarjeta que se propone para cada banco y lo aprendido de los avisos viven solo en el teléfono.** El orden de la cartera tampoco pasa de un teléfono a otro.
 9. **Solo maneja pesos.** Las tablas de metas existen, sin pantallas.
-10. **Las acciones no tienen precio automático,** y faltan dividendos y divisiones. El precio de CoinGecko se comprobó desde la computadora, no desde un teléfono.
+10. **DataBursatil no se ha probado con una clave real:** se programó con su documentación y respuestas simuladas. No da historial de índices, así que su gráfica se arma con los días que se siguen. Faltan dividendos y divisiones. El precio de CoinGecko se comprobó desde la computadora, no desde un teléfono.

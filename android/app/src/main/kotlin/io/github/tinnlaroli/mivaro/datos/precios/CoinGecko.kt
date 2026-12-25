@@ -4,10 +4,9 @@ import io.github.tinnlaroli.mivaro.dominio.inversion.Precio
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -16,11 +15,14 @@ import java.time.ZoneId
  */
 class CoinGecko(private val zona: ZoneId = ZoneId.systemDefault(), private val pedir: (String) -> String = ::bajar) : FuentePrecio {
     override val nombre = NOMBRE
+    override val descanso = 1
+    override val historias = 3
+    override fun conoce(id: String) = ID.matches(id)
 
-    override fun actuales(ids: List<String>): Map<String, Double> {
+    override fun actuales(ids: List<String>): Map<String, Precio> {
         if (ids.isEmpty()) return emptyMap()
         val r = leer("simple/price?vs_currencies=mxn&precision=full&ids=" + ids.joinToString(",") { valido(it) })
-        return ids.mapNotNull { id -> r.optJSONObject(id)?.optDouble("mxn")?.takeIf { it.isFinite() && it >= 0 }?.let { id to it } }.toMap()
+        return ids.mapNotNull { id -> r.optJSONObject(id)?.optDouble("mxn")?.takeIf { it.isFinite() && it >= 0 }?.let { id to Precio(LocalDate.now(zona), it, nombre) } }.toMap()
     }
 
     override fun historia(id: String, dias: Int): List<Precio> {
@@ -33,7 +35,7 @@ class CoinGecko(private val zona: ZoneId = ZoneId.systemDefault(), private val p
         }.associateBy { it.fecha }.values.toList()
     }
 
-    override fun buscar(texto: String): List<Hallazgo> {
+    fun buscar(texto: String): List<Hallazgo> {
         val l = leer("search?query=" + URLEncoder.encode(texto.trim(), "UTF-8")).optJSONArray("coins") ?: return emptyList()
         return (0 until minOf(l.length(), 12)).map(l::getJSONObject)
             .map { Hallazgo(it.getString("id"), it.getString("symbol").uppercase(), it.getString("name")) }
@@ -42,6 +44,8 @@ class CoinGecko(private val zona: ZoneId = ZoneId.systemDefault(), private val p
 
     private fun leer(ruta: String) = try {
         JSONObject(pedir("https://api.coingecko.com/api/v3/$ruta"))
+    } catch (e: FallaDeFuente) {
+        throw IOException(if (e.codigo == 429) "CoinGecko pide esperar un minuto antes de consultar otra vez" else "CoinGecko no respondió bien (${e.codigo})")
     } catch (e: JSONException) {
         throw IOException("CoinGecko respondió algo inesperado", e)
     }
@@ -51,23 +55,6 @@ class CoinGecko(private val zona: ZoneId = ZoneId.systemDefault(), private val p
 
     companion object {
         const val NOMBRE = "coingecko"
-        const val UN_ANIO = 365
         val ID = Regex("[A-Za-z0-9_.-]{1,100}")
-
-        private fun bajar(url: String): String {
-            val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 15_000
-            c.readTimeout = 20_000
-            c.setRequestProperty("Accept", "application/json")
-            try {
-                return when (val n = c.responseCode) {
-                    200 -> c.inputStream.bufferedReader().readText()
-                    429 -> throw IOException("CoinGecko pide esperar un minuto antes de consultar otra vez")
-                    else -> throw IOException("CoinGecko no respondió bien ($n)")
-                }
-            } finally {
-                c.disconnect()
-            }
-        }
     }
 }

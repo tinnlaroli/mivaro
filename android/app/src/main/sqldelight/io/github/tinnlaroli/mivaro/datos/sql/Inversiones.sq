@@ -31,9 +31,6 @@ SELECT tipo FROM operacion WHERE id = ? AND cuenta_id IS NULL;
 idsDe:
 SELECT id FROM operacion WHERE activo_id = ?;
 
-primeraFecha:
-SELECT MIN(fecha) AS primera FROM operacion WHERE activo_id = ? AND sync <> 2;
-
 crearOperacion:
 INSERT INTO operacion (id, fecha, cuenta_id, activo_id, tipo, cantidad, moneda, centavos, nota, sync, rev)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
@@ -58,5 +55,14 @@ SELECT activo_id, fecha, valor, origen FROM precio;
 ponerPrecio:
 INSERT OR REPLACE INTO precio (activo_id, fecha, valor, origen) VALUES (?, ?, ?, ?);
 
-cuantosPrecios:
-SELECT COUNT(*) FROM precio WHERE activo_id = :activo AND origen = :origen AND fecha >= :desde;
+fechasDe:
+SELECT fecha FROM precio WHERE activo_id = :activo AND origen = :origen AND fecha >= :desde;
+
+-- La misma acción, ya sea que su precio llegue solo o que se haya escrito a mano con esa clave.
+deBolsa:
+SELECT id, fuente_id FROM activo WHERE sync <> 2 AND (fuente = :fuente AND fuente_id = :fuente_id
+  OR fuente = 'manual' AND simbolo = :simbolo AND tipo IN ('accion', 'etf', 'fondo'))
+ORDER BY fuente = 'manual' LIMIT 1;
+
+conectarActivo:
+UPDATE activo SET fuente = ?, fuente_id = ?, sync = 1, rev = rev + 1 WHERE id = ?;
