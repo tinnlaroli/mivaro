@@ -73,9 +73,9 @@ class PantallaAjustes extends StatelessWidget {
               _Renglon(
                 Iconos.aviso,
                 'Detección automática',
-                faltan == 0 ? 'Activa en ${e.numApps == 1 ? '1 app' : '${e.numApps} apps'}' : faltan == 1 ? 'Falta 1 paso' : 'Faltan $faltan pasos',
+                e.cortada ? 'Se cortó: toca para reconectar' : faltan == 0 ? 'Activa en ${e.numApps == 1 ? '1 app' : '${e.numApps} apps'}' : faltan == 1 ? 'Falta 1 paso' : 'Faltan $faltan pasos',
                 () => _abrir(context, PantallaDeteccion(app)),
-                listo: faltan == 0,
+                listo: faltan == 0 && !e.cortada,
               ),
               _Renglon(
                 Iconos.etiqueta,
@@ -249,6 +249,18 @@ class _PantallaDeteccionState extends State<PantallaDeteccion> {
                     ),
                   ),
                 ),
+              if (e.cortada) Reconectar(app),
+              if (e.permisoLeer)
+                _Renglon(
+                  Iconos.ajustes, 'Evita que Android la duerma', 'Abre Batería y elige "Sin restricciones"',
+                  () => app.hacer(() => Nativo.hacer('pedirBateria')),
+                  listo: e.sinLimite,
+                ),
+              if (e.detecta)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(margen, 10, margen, 0),
+                  child: Text(_ultimo(e), style: t.textTheme.bodyMedium),
+                ),
               const Seccion('Afínala'),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: margen),
@@ -278,6 +290,37 @@ class _PantallaDeteccionState extends State<PantallaDeteccion> {
             ]),
           );
         },
+      );
+}
+
+/// Qué fue lo último que avisó un banco, para saber si la lectura funciona.
+String _ultimo(Estado e) {
+  if (e.ultimoAviso == 0) return 'Todavía no llega ningún aviso de tus bancos.';
+  final d = DateTime.fromMillisecondsSinceEpoch(e.ultimoAviso);
+  final hora = '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
+  return 'Último aviso: ${e.ultimoAvisoApp}, ${diaBonito(iso(d)).toLowerCase()} a las $hora.'
+      '${switch (e.ultimoAvisoProblema) { '' => '', 'sin monto' => ' No traía un monto, así que no se pudo detectar nada.', final p => ' No se pudo leer ($p).' }}';
+}
+
+/// Aviso de que Android dejó de pasar las notificaciones.
+class Reconectar extends StatelessWidget {
+  final PrincipalState app;
+  const Reconectar(this.app, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(margen, 12, margen, 0),
+        child: Card(
+          child: ListTile(
+            leading: const IconoCirculo(Iconos.falta),
+            title: const Text('Dejé de recibir los avisos de tu banco'),
+            subtitle: const Text('Toca para reconectar. Revisa si falta alguna compra.'),
+            onTap: () => app.hacer(
+              () => Nativo.hacer('reconectar'),
+              const Hecho('Reconectando. Tarda unos segundos.', null, Tono.nota),
+            ),
+          ),
+        ),
       );
 }
 

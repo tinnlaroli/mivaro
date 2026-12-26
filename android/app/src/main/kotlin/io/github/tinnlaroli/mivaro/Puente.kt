@@ -120,6 +120,8 @@ class Puente(private val actividad: MainActivity) {
         "sincronizar" -> subir()
         "pedirAvisar" -> { actividad.runOnUiThread { actividad.pedirAvisar(ajustes) }; null }
         "pedirLeer" -> { actividad.runOnUiThread { actividad.pedirLeer() }; null }
+        "reconectar" -> { Escucha.reconectar(actividad); null }
+        "pedirBateria" -> { actividad.runOnUiThread { actividad.pedirBateria() }; null }
         "probar" -> {
             val ahora = System.currentTimeMillis()
             Escucha.procesar(
@@ -151,6 +153,8 @@ class Puente(private val actividad: MainActivity) {
             .put("nueva", Actualizar(actividad).conocida()?.aJson() ?: JSONObject.NULL).put("buscarVersiones", ajustes.buscarVersiones)
             .put("nombre", ajustes.nombre).put("numApps", ajustes.apps.size)
             .put("permisoLeer", actividad.packageName in NotificationManagerCompat.getEnabledListenerPackages(actividad))
+            .put("escuchando", Escucha.conectada).put("sinLimite", actividad.sinLimiteDeBateria)
+            .put("ultimoAviso", ajustes.ultimoAviso).put("ultimoAvisoApp", ajustes.ultimoAvisoApp).put("ultimoAvisoProblema", ajustes.ultimoAvisoProblema)
             .put("permisoAvisar", NotificationManagerCompat.from(actividad).areNotificationsEnabled())
             .put("ingresos", nombres(true)).put("egresos", nombres(false)).put("grupos", JSONArray(grupos.map { it.nombre }))
             .put("rubros", JSONArray(categorias.map { it.aJson() } + grupos.map { it.aJson() }))

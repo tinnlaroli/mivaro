@@ -21,6 +21,8 @@ object LectorGeneral : Lector {
         "descuentos?|promo|promoci[oó]n|promociones|cup[oó]n|cupones|ofertas?|aprovecha|pr[eé]stamo|" +
             "l[ií]nea de cr[eé]dito|sorteo|gana|meses sin|cashback|preaprobad[ao]|hasta \\$[\\d,.]+"
     )
+    /** Ya pasó, aunque el banco le agregue publicidad: "Pagaste $120. Ganaste cashback". */
+    private val hecho = palabras("compraste|pagaste|has pagado|recargaste|retiraste|recibiste|enviaste|transferiste|te enviaron|te transfirieron|te depositaron")
     private val retiro = palabras("retiraste|retiro")
     private val ingreso = palabras(
         "recibiste|te enviaron|te envi[oó]|te transfirieron|te transfiri[oó]|te depositaron|ingres[oó] dinero|" +
@@ -49,7 +51,7 @@ object LectorGeneral : Lector {
 
     override fun leer(texto: String, miNombre: String): Lectura? {
         val t = texto.replace('\u00a0', ' ')
-        if (rechazo.containsMatchIn(t) || anuncio.containsMatchIn(t)) return null
+        if (rechazo.containsMatchIn(t) || (anuncio.containsMatchIn(t) && !hecho.containsMatchIn(t))) return null
         val m = monto.find(t) ?: return null
         val centavos = m.groupValues[1].replace(",", "").toBigDecimalOrNull()?.movePointRight(2)?.toLong() ?: return null
         if (centavos < 100) return null // validaciones de $0.01

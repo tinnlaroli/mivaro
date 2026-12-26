@@ -7,15 +7,21 @@ import app.cash.sqldelight.db.SqlSchema
 import io.github.tinnlaroli.mivaro.datos.sql.Base
 import io.github.tinnlaroli.mivaro.dominio.diario.CatalogoInicial
 import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
+import io.github.tinnlaroli.mivaro.dominio.dinero.PESOS
 
 /** Crea la base o la trae desde una versión anterior. Android lo corre dentro de una sola transacción. */
 object Esquema : SqlSchema<QueryResult.Value<Unit>> {
     override val version = 6L
 
+    /** La tarjeta con la que empieza una instalación nueva. */
+    const val EFECTIVO = "efectivo"
+
     override fun create(driver: SqlDriver): QueryResult.Value<Unit> {
         Base.Schema.create(driver)
         sembrar(driver)
         ponerPistas(driver)
+        // Como las categorías: queda como ya copiada para que, si la hoja la tiene, mande la hoja.
+        Base(driver).respaldoQueries.bajarCuentaNueva(EFECTIVO, "Efectivo", "efectivo", PESOS, "mostaza", "", 0, "monedas")
         return QueryResult.Unit
     }
 

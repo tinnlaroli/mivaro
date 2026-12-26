@@ -16,8 +16,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
-/** Notificación tal como llegó. [clave] la identifica: si el banco solo la actualiza con el mismo texto, no se repite. */
-data class Recibido(val clave: String, val paquete: String, val app: String, val texto: String, val momento: Long)
+/** Notificación tal como llegó. [clave] la identifica: si el banco solo la actualiza con el mismo texto, no se repite,
+ * salvo que [revisado] diga que ya se comprobó que es otro. */
+data class Recibido(val clave: String, val paquete: String, val app: String, val texto: String, val momento: Long, val revisado: Boolean = false)
 
 class Avisos(
     private val base: Base, private val movimientos: Movimientos, private val catalogos: Catalogos, private val cuentas: Cuentas,
@@ -33,7 +34,7 @@ class Avisos(
         q.olvidarTextos(r.momento - TimeUnit.DAYS.toMillis(90))
         val origen = "${r.clave}|"
         val clave = "$origen${r.momento}"
-        val cerca = TimeUnit.MINUTES.toMillis(2)
+        val cerca = if (r.revisado) 0 else TimeUnit.MINUTES.toMillis(2)
         // De "x|" a "x}" caen justo las claves que empiezan con "x|".
         val visto = q.yaVisto(clave, r.momento - cerca, r.momento + cerca, r.texto, origen, fin = "${r.clave}}")
         if (visto.executeAsOne() > 0) return@transactionWithResult null
@@ -57,6 +58,12 @@ class Avisos(
             cuenta_id = cuentas.deApp(r.paquete),
         )
         q.idDe(clave).executeAsOne()
+    }
+
+    /** De los avisos que llegaron juntos en una notificación, los que faltan por guardar. Dos iguales son dos compras. */
+    fun sinVer(clave: String, textos: List<String>, momento: Long): List<String> = textos.groupBy { it.take(1000) }.flatMap { (t, l) ->
+        val vistos = q.cuantosIguales(t, momento - TimeUnit.HOURS.toMillis(12), "$clave|", fin = "$clave}").executeAsOne()
+        l.drop(vistos.toInt())
     }
 
     private fun repetido(l: Lectura, momento: Long): Boolean {

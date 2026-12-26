@@ -1,13 +1,13 @@
 # 1. Estado actual
 
-Versión 0.3.6. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Falta probar la detección con bancos reales.**
+Versión 0.3.7. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
 
 ## Qué está programado
 
 | Parte | Qué hace | Dónde |
 |---|---|---|
 | Pantallas (Flutter) | Inicio con gráfica del saldo, movimientos con búsqueda, mes con mosaico y límites, formulario y ajustes; deslizar para eliminar, editar o registrar; claro u oscuro | `lib/` |
-| Tarjetas | Cartera con débito, crédito, ahorro y efectivo; repartir el dinero, pasarlo de una a otra y recordar la de cada banco; siete colores y ocho diseños | `tarjetas.dart`, `disenos.dart`, `Cuentas.kt` |
+| Tarjetas | Cartera con débito, crédito, ahorro y efectivo; una instalación nueva empieza con Efectivo; repartir el dinero, pasarlo de una a otra y recordar la de cada banco; siete colores y ocho diseños | `tarjetas.dart`, `disenos.dart`, `Cuentas.kt` |
 | Inversiones | Dentro de Cartera: buscar mientras se escribe, seguir sin comprar, precio e historial de hasta un año, compras y ventas, costo promedio y valor aproximado. Cripto con CoinGecko; acciones, fondos e índices con DataBursatil y la clave de cada persona; lo demás, a mano | `inversiones.dart`, `bolsa.dart`, `Inversiones.kt`, `dominio/inversion/`, `datos/precios/` |
 | Categorías y grupos | Crear, renombrar, elegir entre 99 iconos y eliminar. Lo que se elimina con movimientos los pasa a otra | `catalogos.dart`, `Catalogos.kt` |
 | Versiones | GitHub compila y firma el instalador; la app avisa, lo baja, comprueba su huella y lo instala. Ya se probó en un teléfono | `publicar.yml`, `Actualizar.kt` |
@@ -22,16 +22,16 @@ Versión 0.3.6. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **
 
 | Prueba | Resultado | Qué no cubre |
 |---|---|---|
-| 53 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
+| 54 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
 | 12 del detector | Pasan | Los textos imitan **correos** de los bancos, no notificaciones reales |
-| 75 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
+| 81 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
 | Script de la hoja | Pasa | Usa una hoja simulada, no Google |
 
 No hay pruebas automáticas de la conexión con la hoja desde Android ni de los botones de la notificación.
 
 ## Qué falta o preocupa
 
-1. **El texto real de las notificaciones es desconocido.** Si un banco no pone el monto, no hay nada que detectar. Es el riesgo principal.
+1. **Con bancos reales, el primer aviso se detectó y los siguientes no.** En el teléfono se confirmó que Android tenía desconectada la lectura, aunque el permiso seguía dado. La app ya lo dice al abrirse, permite reconectarla (ese botón falta probarlo en un corte real), repasa la barra al abrirse y separa los avisos que llegan juntos. El texto real de cada banco sigue siendo desconocido. Si un banco no pone el monto, no hay nada que detectar. Es el riesgo principal.
 2. **Ignorar no pregunta el motivo.** La base ya puede guardarlo, pero un cambio por efectivo, un pase entre cuentas y un gasto ajeno terminan igual.
 3. **Un aviso ya registrado no regresa a pendientes.** Ignorar, editar y eliminar sí se deshacen.
 4. **No hay manejo de reembolsos**: hay que cambiar el monto a mano.

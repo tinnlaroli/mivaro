@@ -6,6 +6,7 @@ MiVaro no tiene servidor, cuentas de usuario, anuncios ni analítica.
 |---|---|
 | Movimientos | Se guardan en el teléfono |
 | Notificaciones | Android da acceso a todas. MiVaro revisa de qué app vienen y solo lee el texto de las que elegiste |
+| Último aviso | De las apps que elegiste se guarda cuál avisó al último, a qué hora y si traía monto, para que sepas si la lectura funciona. Si no traía monto, su texto no se guarda |
 | Texto de avisos con monto | Se guarda en el teléfono para que decidas. Se borra 90 días después de tu decisión, cuando llega un aviso nuevo; la decisión se conserva |
 | Lista de apps instaladas | Se usa en el teléfono para que elijas las de dinero |
 | Archivo de Excel | Se lee en el teléfono solo cuando lo eliges o lo compartes con MiVaro. No se guarda una copia del archivo |

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'ajustes.dart';
 import 'animar.dart';
 import 'avisos.dart';
 import 'carga.dart';
@@ -71,7 +72,7 @@ class _SeccionInicioState extends State<SeccionInicio> {
             SliverList.list(children: [
               _panel(tonos, hoy, sinNada),
               if (e.nueva case final v?) _version(v),
-              if (!e.detecta) _preparar(),
+              if (!e.detecta) _preparar() else if (e.cortada) Reconectar(app),
               ListaViva(children: [
                 if (vales.isNotEmpty) Seccion(e.pendientes.length == 1 ? '1 por aprobar' : '${e.pendientes.length} por aprobar', key: const ValueKey('por aprobar')),
                 for (final d in vales)

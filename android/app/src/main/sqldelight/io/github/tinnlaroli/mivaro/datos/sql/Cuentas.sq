@@ -8,6 +8,11 @@ ORDER BY c.orden, c.rowid;
 saldoDe:
 SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM saldo_cuenta WHERE cuenta_id = ?;
 
+-- Movimientos, pases, compras y apps de banco que la mencionan.
+usos:
+SELECT (SELECT COUNT(*) FROM mov WHERE cuenta_id = :id) + (SELECT COUNT(*) FROM pase WHERE de = :id OR a = :id)
+  + (SELECT COUNT(*) FROM operacion WHERE cuenta_id = :id) + (SELECT COUNT(*) FROM app WHERE cuenta_id = :id);
+
 existe:
 SELECT COUNT(*) FROM cuenta WHERE id = ?;
 

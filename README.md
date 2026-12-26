@@ -26,7 +26,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 </div>
 
 > [!WARNING]
-> **Versión 0.3, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero falta probar la detección con avisos de bancos. No la uses como tu único registro.
+> **Versión 0.3, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero la detección con avisos de bancos sigue a prueba. No la uses como tu único registro.
 
 ## Instalar
 
@@ -47,7 +47,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 - **Sigue acciones, índices y cripto, aunque no hayas comprado.** Búscalos por nombre y mira su precio y su gráfica de hasta un año. Si compraste, anota cuánto y ve lo que ganas o pierdes. Si no inviertes, se apaga.
 - **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
-- **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación.
+- **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación. Si Android corta la lectura, te avisa.
 - **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
 - **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
 - **Se maneja con el dedo.** Desliza un movimiento para eliminarlo o editarlo, y un aviso del banco para registrarlo.

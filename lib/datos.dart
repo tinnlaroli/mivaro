@@ -323,6 +323,13 @@ class Estado {
   final bool verInversiones, preciosSolos, conBolsa;
   final int saldo, porSubir, numApps, ultimaSync;
   final bool conectado, permisoLeer, permisoAvisar;
+
+  /// [escuchando]: Android tiene conectada la lectura de avisos. [sinLimite]: no la duerme para ahorrar batería.
+  final bool escuchando, sinLimite;
+
+  /// Lo último que avisó un banco elegido, y qué problema tuvo.
+  final int ultimoAviso;
+  final String ultimoAvisoApp, ultimoAvisoProblema;
   final String error, nombre, tema, version;
   final bool ocultar, buscarVersiones;
   final VersionNueva? nueva;
@@ -347,6 +354,11 @@ class Estado {
         ultimaSync = j['ultimaSync'] as int,
         conectado = j['conectado'] as bool,
         permisoLeer = j['permisoLeer'] as bool,
+        escuchando = j['escuchando'] as bool? ?? true,
+        sinLimite = j['sinLimite'] as bool? ?? true,
+        ultimoAviso = j['ultimoAviso'] as int? ?? 0,
+        ultimoAvisoApp = j['ultimoAvisoApp'] as String? ?? '',
+        ultimoAvisoProblema = j['ultimoAvisoProblema'] as String? ?? '',
         permisoAvisar = j['permisoAvisar'] as bool,
         error = j['error'] as String,
         nombre = j['nombre'] as String,
@@ -375,6 +387,8 @@ class Estado {
   /// Dinero que entró o salió por invertir: cambia el saldo sin ser ingreso ni egreso.
   late final List<(String, int)> flujos = [for (final i in inversiones) for (final o in i.operaciones) if (o.flujo != 0) (o.fecha, o.flujo)];
 
+  /// Tiene el permiso, pero Android dejó de pasarle los avisos.
+  bool get cortada => permisoLeer && numApps > 0 && !escuchando;
   bool get detecta => permisoLeer && permisoAvisar && numApps > 0;
 
   static List<T> _lista<T>(dynamic l, T Function(Map<String, dynamic>) f) =>

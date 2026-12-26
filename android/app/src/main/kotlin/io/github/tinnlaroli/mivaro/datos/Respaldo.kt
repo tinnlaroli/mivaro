@@ -79,6 +79,11 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         // Primero los grupos: cada categoría apunta al suyo.
         val juntados = catalogos.bajar(leer("grupo") { e, d -> Rubro(e, d, null) }, aqui.keys) or
             catalogos.bajar(leer("categoria") { e, d -> Rubro(e, d, d.getBoolean("ingreso")).also { require(catalogos.puedeSer(e.id, it.ingreso!!)) } }, aqui.keys)
+        // Si la hoja ya trae tarjetas, la de inicio sobra mientras nadie la use.
+        val suyas = hoja.filter { it.tipo == "cuenta" && it.datos != null }
+        if (suyas.isNotEmpty() && suyas.none { it.id == Esquema.EFECTIVO } && base.cuentasQueries.usos(Esquema.EFECTIVO).executeAsOne() == 0L) {
+            base.cuentasQueries.borrar(Esquema.EFECTIVO)
+        }
         val renombradas = bajarCuentas(leer("cuenta", ::Tarjeta), aqui.keys)
         for (p in leer("pase", ::Traspaso)) {
             // Sin su tarjeta el saldo quedaría mal; se deja para cuando aparezca.

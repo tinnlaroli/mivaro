@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/ajustes.dart';
 import 'package:mivaro/bolsa.dart';
 import 'package:mivaro/datos.dart';
 import 'package:mivaro/inversiones.dart';
@@ -216,6 +217,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Walmart'), findsOneWidget);
     expect(find.text('Agrega acciones e índices'), findsNothing);
+  });
+
+  testWidgets('dice si Android dejó de pasar los avisos del banco', (t) async {
+    estado = <String, dynamic>{...estado, 'escuchando': false, 'sinLimite': false, 'ultimoAviso': DateTime.now().millisecondsSinceEpoch, 'ultimoAvisoApp': 'Banco', 'ultimoAvisoProblema': 'sin monto'};
+    await irA(t);
+    await t.tap(find.text('Inicio').hitTestable());
+    await t.pumpAndSettle();
+    responde = (c) {
+      if (c.method == 'reconectar') estado['escuchando'] = true;
+      return null;
+    };
+    final corte = find.text('Dejé de recibir los avisos de tu banco');
+    await t.ensureVisible(corte);
+    await t.pumpAndSettle();
+    await t.tap(corte);
+    await t.pumpAndSettle();
+    expect(llamadas.where((c) => c.method == 'reconectar'), hasLength(1));
+    expect(corte, findsNothing);
+    await t.pumpWidget(MaterialApp(home: PantallaDeteccion(t.state<PrincipalState>(find.byType(Principal)))));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No traía un monto'), findsOneWidget);
+    expect(find.text('Evita que Android la duerma'), findsOneWidget);
   });
 
   test('cuánto cambió', () {

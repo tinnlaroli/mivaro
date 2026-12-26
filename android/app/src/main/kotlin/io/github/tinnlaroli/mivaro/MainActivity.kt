@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -49,6 +50,7 @@ class MainActivity : FlutterActivity() {
     private var esperaArchivo: MethodChannel.Result? = null
     private val alInstalar: (String) -> Unit = { m -> principal.post { canal?.invokeMethod("instalacion", m) } }
     private val refrescar: () -> Unit = { principal.post { canal?.invokeMethod("cambio", null) } }
+    private val repintar = Runnable { refrescar() }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -157,6 +159,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        hilo.execute { Escucha.repasar() }
+        // Si para entonces Android no conectó la lectura, la pantalla lo dice.
+        principal.postDelayed(repintar, Escucha.GRACIA + 1000)
+    }
+
+    override fun onPause() {
+        principal.removeCallbacks(repintar)
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tomarRuta(intent)
@@ -249,6 +263,11 @@ class MainActivity : FlutterActivity() {
             startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
         }
     }
+
+    val sinLimiteDeBateria get() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+    /** La opción está dentro de la información de la app. */
+    fun pedirBateria() = startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
 
     fun pedirLeer() {
         if (Build.VERSION.SDK_INT >= 30) {

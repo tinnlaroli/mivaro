@@ -29,6 +29,15 @@ class Ajustes(ctx: Context) {
         get() = p.getBoolean("yaPidioAvisar", false)
         set(v) = p.edit().putBoolean("yaPidioAvisar", v).apply()
 
+    /** Lo último que llegó de las apps elegidas, sin su texto: para saber si la lectura funciona. [problema] vacío si traía monto. */
+    fun anotarAviso(app: String, momento: Long, problema: String) {
+        if (momento < ultimoAviso) return
+        p.edit().putLong("ultimoAviso", momento).putString("ultimoAvisoApp", app).putString("ultimoAvisoProblema", problema).apply()
+    }
+    val ultimoAviso get() = p.getLong("ultimoAviso", 0)
+    val ultimoAvisoApp get() = p.getString("ultimoAvisoApp", "")!!
+    val ultimoAvisoProblema get() = p.getString("ultimoAvisoProblema", "")!!
+
     /** "sistema", "claro" u "oscuro". */
     var tema: String
         get() = p.getString("tema", "sistema")!!

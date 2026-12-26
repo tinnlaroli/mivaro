@@ -2,9 +2,11 @@ package io.github.tinnlaroli.mivaro
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import io.github.tinnlaroli.mivaro.dominio.aviso.Textos
 import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
 import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
 import io.github.tinnlaroli.mivaro.datos.Esquema
+import io.github.tinnlaroli.mivaro.datos.Extra
 import io.github.tinnlaroli.mivaro.datos.HojaAppsScript
 import io.github.tinnlaroli.mivaro.datos.HojaRechazo
 import io.github.tinnlaroli.mivaro.datos.Libro
@@ -35,7 +37,8 @@ import java.util.Properties
 /** La base de verdad, en memoria: consultas, migración, avisos y la copia en la hoja. */
 class LibroTest {
     private val db = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })
-    private val libro by lazy { Esquema.create(db); Libro(db) }
+    /** Sin la tarjeta de inicio, como quien ya la quitó. */
+    private val libro by lazy { nuevo(db).also { db.execute(null, "DELETE FROM cuenta", 0) } }
     private val dia = 86_400_000L
     private val hoy = System.currentTimeMillis()
     private val fecha: LocalDate = LocalDate.now()
@@ -151,10 +154,10 @@ class LibroTest {
 
     @Test fun elBancoRecuerdaSuTarjeta() {
         val nu = tarjeta("Nu", 100000)
-        val a = avisar("Pagaste $120 en Tacos")!!
+        val a = avisar("Pagaste \$120 en Tacos")!!
         assertEquals("", libro.avisos.uno(a)!!.cuenta)
         libro.avisos.registrar(a, gasto(12000).copy(cuenta = nu))
-        val b = avisar("Pagaste $90 en Pizza", clave = "b")!!
+        val b = avisar("Pagaste \$90 en Pizza", clave = "b")!!
         assertEquals(nu, libro.avisos.uno(b)!!.cuenta)
         libro.avisos.registrar(b)
         assertEquals(mapOf("Nu" to 79000L), saldos())
@@ -178,7 +181,7 @@ class LibroTest {
     }
 
     @Test fun mismaNotificacionNoSeRepite() {
-        val t = "Pagaste $120 en Tacos El Güero"
+        val t = "Pagaste \$120 en Tacos El Güero"
         assertNotNull(avisar(t))
         assertNull(avisar(t))
         assertNull("actualizada un minuto después", avisar(t, hoy + 60_000))
@@ -189,7 +192,7 @@ class LibroTest {
 
     @Test fun repetidoDeAlgoYaAnotado() {
         libro.movimientos.guardar(gasto(12000))
-        assertTrue(libro.avisos.uno(avisar("Pagaste $120 en Tacos")!!)!!.duda.startsWith("Puede estar repetido"))
+        assertTrue(libro.avisos.uno(avisar("Pagaste \$120 en Tacos")!!)!!.duda.startsWith("Puede estar repetido"))
         assertEquals("", libro.avisos.uno(avisar("Recibiste de otro banco $120", clave = "b", momento = hoy + 2 * 3_600_000)!!)!!.duda)
     }
 
@@ -202,9 +205,9 @@ class LibroTest {
     }
 
     @Test fun recuerdaLaCorreccion() {
-        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        val id = avisar("Pagaste \$120 en Tacos El Güero")!!
         libro.avisos.registrar(id, gasto(12000, "Antojos", grupo = "Fiesta").copy(concepto = "Cena"))
-        val a = libro.avisos.uno(avisar("Pagaste $90 en TACOS EL GÜERO".replace("Ü", "ü"), clave = "b")!!)!!
+        val a = libro.avisos.uno(avisar("Pagaste \$90 en TACOS EL GÜERO".replace("Ü", "ü"), clave = "b")!!)!!
         assertEquals(listOf("Cena", "Antojos", "Fiesta"), listOf(a.lugar, a.categoria, a.grupo))
     }
 
@@ -228,12 +231,12 @@ class LibroTest {
     }
 
     @Test fun elTextoSeOlvidaALos90Dias() {
-        val decidido = avisar("Pagaste $120 en Tacos", hoy - dia)!!
-        val pendiente = avisar("Pagaste $130 en Tacos", hoy - dia, clave = "b")!!
+        val decidido = avisar("Pagaste \$120 en Tacos", hoy - dia)!!
+        val pendiente = avisar("Pagaste \$130 en Tacos", hoy - dia, clave = "b")!!
         libro.avisos.descartar(decidido)
-        avisar("Pagaste $1 en Tacos", hoy + 89 * dia, clave = "c")
+        avisar("Pagaste \$1 en Tacos", hoy + 89 * dia, clave = "c")
         assertFalse(libro.avisos.uno(decidido)!!.texto.isEmpty())
-        avisar("Pagaste $2 en Tacos", hoy + 91 * dia, clave = "d")
+        avisar("Pagaste \$2 en Tacos", hoy + 91 * dia, clave = "d")
         assertEquals("", libro.avisos.uno(decidido)!!.texto)
         assertFalse(libro.avisos.uno(pendiente)!!.texto.isEmpty())
     }
@@ -242,7 +245,7 @@ class LibroTest {
 
     @Test fun subirYBajar() {
         val m = libro.movimientos
-        val aviso = avisar("Pagaste $120 en Tacos El Güero")!!
+        val aviso = avisar("Pagaste \$120 en Tacos El Güero")!!
         libro.avisos.registrar(aviso)
         val a = m.todos().single().id
         val b = m.guardar(gasto(200))
@@ -343,7 +346,7 @@ class LibroTest {
         assertEquals(CatalogoInicial.egresos + "Mascotas", l.catalogos.categorias().filter { !it.ingreso }.map { it.nombre })
         val comida = l.catalogos.categorias().first { it.nombre == "Comida" }
         assertEquals(listOf("Casa y comida", "fork-knife"), listOf(comida.grupo, comida.icono))
-        val t = "Pagaste $90 en Tacos El Güero"
+        val t = "Pagaste \$90 en Tacos El Güero"
         val id = l.avisos.recibir(Recibido("n", "p", "Banco", t, hoy), Lectores.para("Banco").leer(t))!!
         assertEquals("Cena", l.avisos.uno(id)!!.lugar)
         assertNull(texto("SELECT 1 FROM sqlite_master WHERE substr(name, -3) = '_v1'"))
@@ -353,7 +356,7 @@ class LibroTest {
     @Test fun laVersion3SeparaElEmojiSinPerderNada() {
         val tacos = libro.movimientos.guardar(gasto())
         val perro = libro.movimientos.guardar(gasto(300, "Mascotas"))
-        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        val id = avisar("Pagaste \$120 en Tacos El Güero")!!
         // Como quedaba en la versión 2: el emoji dentro del nombre y sin icono.
         listOf(
             "DROP TABLE antes", "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno",
@@ -461,9 +464,7 @@ class LibroTest {
     }
 
     private fun otroTelefono(): Libro {
-        val d = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })
-        Esquema.create(d)
-        return Libro(d)
+        return nuevo()
     }
 
     private fun Libro.sincronizar(h: HojaFalsa): String =
@@ -834,7 +835,7 @@ class LibroTest {
     }
 
     @Test fun deshacerIgnorarYBorrar() {
-        val id = avisar("Pagaste $120 en Tacos El Güero")!!
+        val id = avisar("Pagaste \$120 en Tacos El Güero")!!
         libro.avisos.descartar(id)
         libro.avisos.recuperar(id)
         assertEquals(EstadoAviso.PENDIENTE, libro.avisos.uno(id)!!.estado)
@@ -842,5 +843,63 @@ class LibroTest {
         libro.movimientos.borrar(m.id)
         libro.movimientos.guardar(m)
         assertEquals(m.id, libro.movimientos.todos().single().id)
+    }
+
+    // ---------- varios avisos en una notificación ----------
+
+    @Test fun losAvisosJuntosSeLeenUnoPorUno() {
+        val ahora = 1_800_000_000_000
+        fun llega(minutos: Long, vararg r: String): Int {
+            val m = ahora + minutos * 60_000
+            val faltan = libro.avisos.sinVer("k", Textos("Banco", "", "${r.size} avisos", r.toList()).juntos, m)
+            return faltan.withIndex().count { (i, t) -> libro.avisos.recibir(Recibido("k", "p", "Banco", t, m + i, revisado = true), Lectores.para("Banco").leer(t)) != null }
+        }
+        assertEquals(1, llega(0, "Compraste \$50.00 en OXXO"))
+        assertEquals("solo la nueva", 1, llega(30, "Compraste \$50.00 en OXXO", "Compraste \$80.00 en DIDI"))
+        assertEquals("al volver a revisar no se repiten", 0, llega(30, "Compraste \$50.00 en OXXO", "Compraste \$80.00 en DIDI"))
+        assertEquals("dos iguales son dos compras", 1, llega(40, "Compraste \$50.00 en OXXO", "Compraste \$50.00 en OXXO", "Compraste \$80.00 en DIDI"))
+        assertEquals(3, libro.avisos.en(EstadoAviso.PENDIENTE).size)
+    }
+
+    @Test fun elMontoPuedeVenirSoloEnElTextoCorto() {
+        assertTrue("\$20" in Textos("Banco", "Toca para ver el detalle", "Pagaste \$20 en OXXO").unico)
+        assertEquals("Banco\nPagaste \$20 en OXXO", Textos("Banco", "", "Pagaste \$20 en OXXO").unico)
+        assertTrue(Textos("Banco", "", "", listOf("Hola", "Tu estado de cuenta")).juntos.isEmpty())
+    }
+
+    @Test fun unaCompraConPublicidadSigueSiendoCompra() {
+        val l = Lectores.para("Banco").leer("Pagaste \$120.00 en OXXO. Ganaste 2% de cashback, aprovecha más promociones")!!
+        assertEquals(12000L to "OXXO", l.monto.centavos to l.lugar)
+        assertNull(Lectores.para("Banco").leer("Aprovecha: compra con \$200 de descuento"))
+    }
+
+    // ---------- la tarjeta de inicio ----------
+
+    private fun nuevo(d: JdbcSqliteDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })): Libro {
+        Esquema.create(d)
+        return Libro(d)
+    }
+
+    /** Lo que hay en una hoja donde ya existía otra tarjeta llamada Efectivo. */
+    private val deLaHoja = RespuestaHoja(emptySet(), emptyMap(), emptyList(), listOf(
+        Extra("otra", "cuenta", JSONObject("""{"nombre":"Efectivo","tipo":"debito","moneda":"MXN","color":"vino","digitos":"","diseno":"sol","orden":0}""")),
+    ))
+
+    @Test fun unaInstalacionNuevaEmpiezaConEfectivo() {
+        val c = nuevo().cuentas.todas().single()
+        assertEquals(listOf("Efectivo", TipoCuenta.EFECTIVO, 0L), listOf(c.nombre, c.tipo, c.centavos))
+    }
+
+    @Test fun laDeInicioSinUsarNoSeDuplicaAlConectarLaHoja() {
+        val l = nuevo()
+        l.aplicar(emptyList(), emptyList(), deLaHoja)
+        assertEquals(listOf("otra" to "Efectivo"), l.cuentas.todas().map { it.id to it.nombre })
+    }
+
+    @Test fun laDeInicioConDineroSeConservaAlConectarLaHoja() {
+        val l = nuevo()
+        l.cuentas.guardar(l.cuentas.todas().single().copy(centavos = 5000))
+        l.aplicar(emptyList(), emptyList(), deLaHoja)
+        assertEquals(mapOf("Efectivo" to 0L, "Efectivo (2)" to 5000L), l.cuentas.todas().associate { it.nombre to it.centavos })
     }
 }

@@ -20,6 +20,9 @@ SELECT COUNT(*) FROM aviso
 WHERE clave = :clave
   OR (momento > :desde AND momento < :hasta AND texto = :texto AND clave >= :origen AND clave < :fin);
 
+cuantosIguales:
+SELECT COUNT(*) FROM aviso WHERE texto = :texto AND momento > :desde AND clave >= :origen AND clave < :fin;
+
 mismoMonto:
 SELECT COUNT(*) FROM aviso
 WHERE centavos = :centavos AND momento > :desde AND momento < :hasta AND estado <> 'no_entendido';
