@@ -47,6 +47,7 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `cuadrar` | `cuenta`, `contado`, `dejar` | Compara y devuelve la diferencia. Con cero guarda el corte; con `dejar`, la señala por aclarar |
 | `guardarRubro` | Categoría o grupo | Crea o cambia |
 | `borrarRubro` | `id`, `tipo`, `destino` | Elimina y pasa sus movimientos a otra |
+| `ordenarRubros` | `tipo`, `ids` | Guarda el orden de las categorías de un tipo, o de los grupos |
 | `limite` | `categoria`, `centavos` | Pone el límite; con 0 lo quita |
 
 ### Metas y pagos fijos

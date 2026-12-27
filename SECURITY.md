@@ -17,7 +17,7 @@ SHA-256 821d040ee39c2ef2ec7ffe32f5dea11e01597b965a271e3622643d82f8e6b49b
 Para verla en el que descargaste, usa `apksigner`, que viene con las herramientas de Android:
 
 ```powershell
-apksigner verify --print-certs mivaro-0.4.1.apk
+apksigner verify --print-certs mivaro-0.4.2.apk
 ```
 
 Si no coincide, no lo instales y avísanos. Android tampoco deja actualizar la app con un instalador que tenga otra firma.

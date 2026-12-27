@@ -119,6 +119,11 @@ void main() {
       await t.tap(find.byTooltip('Agregar pago fijo'));
       await t.pumpAndSettle();
       await guardar(t, 'fijo-nuevo$sufijo');
+      await t.tap(find.text('Internet').hitTestable().last);
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('monto fijo')), '450');
+      await t.pumpAndSettle();
+      await guardar(t, 'fijo-datos$sufijo');
     });
 
     testWidgets('tarjeta$sufijo', (t) async {

@@ -49,7 +49,7 @@ Fuera de alcance: un teléfono con root o con programas maliciosos que controlen
 - **Si Android pierde la llave del Keystore**, hay que volver a poner las claves. Si el Keystore falla al guardar, la clave queda como antes: en el espacio privado, sin cifrar.
 - **DataBursatil recibe su clave en la dirección**, porque así funciona su servicio. Viaja por HTTPS.
 - **Ventanas flotantes:** otra app con ese permiso podría dibujar encima.
-- **GitHub:** las etiquetas de versión no se pueden cambiar ni borrar, y desde la 0.4.1 cada versión queda sellada al publicarse. Unir un cambio a `main` pide que pasen las pruebas, pero quien administra el repo puede saltárselo. Todo depende de cuidar esa cuenta y la llave de firma.
+- **GitHub:** las etiquetas de versión no se pueden cambiar ni borrar, y desde la 0.4.1 cada versión queda sellada al publicarse. Unir un cambio a `main` pide que pasen las pruebas, pero quien administra el repo puede saltárselo. Las pruebas de un cambio que manda alguien externo no corren hasta que el dueño lo permite. La llave de firma está en un entorno que solo se abre cuando el dueño aprueba cada publicación; quien entre a su cuenta también podría aprobarla. Todo depende de cuidar esa cuenta y la llave de firma.
 
 ## Cuándo repetirla
 

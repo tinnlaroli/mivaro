@@ -156,11 +156,28 @@ class PantallaFijos extends StatelessWidget {
       );
 }
 
-const _ideas = [
-  ('Renta', 'mes'), ('Luz', 'mes'), ('Agua', 'mes'), ('Internet', 'mes'), ('Celular', 'mes'), ('Streaming', 'mes'),
+/// Un punto de partida: qué es, cada cuánto suele tocar y en qué categoría de inicio cae.
+typedef _Idea = ({String nombre, String icono, String cada, String categoria, bool ingreso});
+
+const _pagos = <_Idea>[
+  (nombre: 'Renta', icono: 'key', cada: 'mes', categoria: 'Casa y servicios', ingreso: false),
+  (nombre: 'Luz', icono: 'lightning', cada: 'mes', categoria: 'Casa y servicios', ingreso: false),
+  (nombre: 'Agua', icono: 'drop', cada: 'mes', categoria: 'Casa y servicios', ingreso: false),
+  (nombre: 'Internet', icono: 'wifi-high', cada: 'mes', categoria: 'Casa y servicios', ingreso: false),
+  (nombre: 'Celular', icono: 'device-mobile', cada: 'mes', categoria: 'Saldo y recargas', ingreso: false),
+  (nombre: 'Streaming', icono: 'television', cada: 'mes', categoria: 'Reparación y tecnología', ingreso: false),
+  (nombre: 'Escuela', icono: 'graduation-cap', cada: 'mes', categoria: 'Escuela y trámites', ingreso: false),
+  (nombre: 'Gimnasio', icono: 'barbell', cada: 'mes', categoria: 'Salud', ingreso: false),
+  (nombre: 'Seguro', icono: 'shield-check', cada: 'anio', categoria: '', ingreso: false),
+  (nombre: '', icono: 'receipt', cada: 'mes', categoria: '', ingreso: false),
+];
+const _llegan = <_Idea>[
+  (nombre: 'Sueldo', icono: 'briefcase', cada: 'quincena', categoria: 'Sueldo', ingreso: true),
+  (nombre: 'Beca', icono: 'books', cada: 'mes', categoria: 'Regalos y apoyos', ingreso: true),
+  (nombre: '', icono: 'coins', cada: 'mes', categoria: '', ingreso: true),
 ];
 
-/// Crear o editar un pago o ingreso que se repite.
+/// Crear o editar un pago o ingreso que se repite. Al crear, primero se toca qué es: de ahí sale si es pago o ingreso.
 class FormaFijo extends StatefulWidget {
   final Estado estado;
   final Fijo? fijo;
@@ -174,18 +191,45 @@ class _FormaFijoState extends State<FormaFijo> {
   late final antes = widget.fijo;
   late final concepto = TextEditingController(text: antes?.concepto);
   late final monto = TextEditingController(text: antes == null ? '' : escrito(antes!.centavos));
+  final enConcepto = FocusNode(), enMonto = FocusNode();
   late bool ingreso = antes?.ingreso ?? false, activo = antes?.activo ?? true;
   late String cada = antes?.cada ?? 'mes', cuenta = antes?.cuenta ?? '', desde = antes?.fechas.firstOrNull ?? antes?.desde ?? iso(DateTime.now());
   late String? categoria = antes?.categoria;
+
+  /// [eligiendo]: falta decir qué es. [abierta]: se ven todas las categorías.
+  late bool eligiendo = antes == null, abierta = antes == null;
   bool guardando = false;
 
   Estado get e => widget.estado;
 
   @override
   void dispose() {
-    concepto.dispose();
-    monto.dispose();
+    for (final x in [concepto, monto, enConcepto, enMonto]) {
+      x.dispose();
+    }
     super.dispose();
+  }
+
+  void empezar(_Idea i) {
+    HapticFeedback.selectionClick();
+    final c = e.sugeridas[i.categoria] ?? i.categoria;
+    setState(() {
+      if (i.nombre.isNotEmpty || ingreso != i.ingreso || [..._pagos, ..._llegan].any((x) => x.nombre == concepto.text)) concepto.text = i.nombre;
+      ingreso = i.ingreso;
+      cada = i.cada;
+      categoria = (ingreso ? e.ingresos : e.egresos).contains(c) ? c : null;
+      abierta = categoria == null;
+      eligiendo = false;
+    });
+    // Sigue lo único que falta por escribir.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !eligiendo) (concepto.text.isEmpty ? enConcepto : enMonto).requestFocus();
+    });
+  }
+
+  void regresar() {
+    FocusScope.of(context).unfocus();
+    setState(() => eligiendo = true);
   }
 
   Future<void> hacer(Future<Object?> Function() f, Hecho h) async {
@@ -209,6 +253,7 @@ class _FormaFijoState extends State<FormaFijo> {
   }
 
   Future<void> elegirFecha() async {
+    FocusScope.of(context).unfocus();
     final hoy = DateTime.now();
     final d = await showDatePicker(
       context: context, initialDate: DateTime.parse(desde), firstDate: DateTime(hoy.year - 2), lastDate: DateTime(hoy.year + 2, 12, 31),
@@ -218,123 +263,190 @@ class _FormaFijoState extends State<FormaFijo> {
     if (d != null && mounted) setState(() => desde = iso(d));
   }
 
+  (Color, Color) get _tono => _tonoDe(ingreso);
+  (Color, Color) _tonoDe(bool ingreso) {
+    final t = Theme.of(context);
+    return ingreso ? (t.colorScheme.primary, t.colorScheme.onPrimary) : (Tonos.de(context).gastoTexto, t.colorScheme.surface);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context), n = centavosDe(monto.text), nombre = concepto.text.trim(), c = categoria;
-    final color = ingreso ? t.colorScheme.primary : Tonos.de(context).gastoTexto, sobre = ingreso ? t.colorScheme.onPrimary : t.colorScheme.surface;
-    final lista = ingreso ? e.ingresos : e.egresos;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(antes == null ? 'Nuevo pago fijo' : 'Editar'),
-        actions: [
-          if (antes != null) IconButton(onPressed: guardando ? null : quitar, icon: const Icon(Iconos.borrar), tooltip: 'Eliminar'),
-          const SizedBox(width: 6),
+  Widget build(BuildContext context) => PopScope(
+        // Atrás regresa a elegir qué es, sin perder lo escrito.
+        canPop: antes != null || eligiendo,
+        onPopInvokedWithResult: (salio, _) {
+          if (!salio) regresar();
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(antes != null ? 'Editar' : eligiendo ? '¿Qué se repite?' : ingreso ? 'Nuevo ingreso fijo' : 'Nuevo pago fijo'),
+            actions: [
+              if (antes != null) IconButton(onPressed: guardando ? null : quitar, icon: const Icon(Iconos.borrar), tooltip: 'Eliminar'),
+              const SizedBox(width: 6),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            child: Desliza(de: eligiendo, lado: eligiendo ? -1 : 1, alinea: Alignment.topCenter, child: eligiendo ? _elegir() : _forma()),
+          ),
+        ),
+      );
+
+  Widget _elegir() => ListView(padding: const EdgeInsets.fromLTRB(margen, 8, margen, 24), children: [
+        for (final (titulo, l) in const [('Lo que pagas', _pagos), ('Lo que te llega', _llegan)]) ...[
+          Padding(padding: const EdgeInsets.only(top: 8, bottom: 14), child: Text(titulo, style: Theme.of(context).textTheme.titleLarge)),
+          _rejilla(84, [
+            for (final i in l)
+              Opcion(
+                Iconos.de(i.icono), i.nombre.isNotEmpty ? i.nombre : i.ingreso ? 'Otro ingreso' : 'Otro pago',
+                color: _tonoDe(i.ingreso).$1, alTocar: (_) => empezar(i),
+              ),
+          ]),
+          const SizedBox(height: 18),
         ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(children: [
-          Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(margen, 4, margen, 16), children: [
-              Segmentos(
-                elegido: ingreso ? 1 : 0, color: color, sobre: sobre,
-                opciones: const [('Egreso', Iconos.salio), ('Ingreso', Iconos.entro)],
-                alElegir: (i) => setState(() { ingreso = i == 1; categoria = null; }),
-              ),
-              const SizedBox(height: 14),
-              if (antes == null && !ingreso)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Wrap(spacing: 8, children: [
-                    for (final (x, k) in _ideas)
-                      ActionChip(label: Text(x), onPressed: () => setState(() { concepto.text = x; cada = k; })),
-                  ]),
-                ),
-              TextField(
-                key: const Key('concepto fijo'), controller: concepto, onChanged: (_) => setState(() {}), maxLength: 40,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: ingreso ? '¿Qué te llega?' : '¿Qué pagas?', counterText: ''),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('monto fijo'), controller: monto, onChanged: (_) => setState(() {}),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],
-                style: t.textTheme.titleLarge!.monto,
-                decoration: const InputDecoration(prefixText: r'$ ', labelText: '¿Cuánto?', helperText: 'Si cambia, pon uno parecido: lo corriges al registrarlo.', helperMaxLines: 3),
-              ),
-              const SizedBox(height: 14),
-              Text('¿Cada cuánto?', style: t.textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Wrap(spacing: 8, runSpacing: 4, children: [
-                for (final MapEntry(key: k, value: x) in cadaCuanto.entries)
-                  ChoiceChip(label: Text(x.substring(5)[0].toUpperCase() + x.substring(6)), showCheckmark: false, selected: k == cada, onSelected: (_) => setState(() => cada = k)),
-              ]),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                leading: Icon(Iconos.calendario, color: t.colorScheme.primary),
-                title: Text(diaBonito(desde)),
-                subtitle: Text(ingreso ? 'Próxima vez que llega' : 'Próxima vez que toca'),
-                trailing: const Icon(Iconos.derecha, size: 18),
-                onTap: elegirFecha,
-              ),
-              const SizedBox(height: 6),
-              Text('Categoría', style: t.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Funde(
-                de: ingreso,
-                child: LayoutBuilder(builder: (context, caja) {
-                  final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.8), cuantas = (caja.maxWidth / (64 * escala)).floor().clamp(2, 8);
-                  return Wrap(runSpacing: 6, children: [
-                    for (final x in {...lista, ?c})
-                      SizedBox(
-                        width: caja.maxWidth / cuantas,
-                        child: Opcion(
+      ]);
+
+  Widget _rejilla(double ancho, List<Widget> l) => LayoutBuilder(builder: (context, caja) {
+        final escala = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.8), n = (caja.maxWidth / (ancho * escala)).floor().clamp(2, 8);
+        return Wrap(runSpacing: ancho > 70 ? 16 : 6, children: [for (final x in l) SizedBox(width: caja.maxWidth / n, child: x)]);
+      });
+
+  Widget _forma() {
+    final t = Theme.of(context), n = centavosDe(monto.text), nombre = concepto.text.trim(), c = categoria;
+    final (color, sobre) = _tono;
+    return Column(children: [
+      Expanded(
+        child: ListView(padding: const EdgeInsets.fromLTRB(margen, 0, margen, 16), children: [
+          _cifra(t, color),
+          Text(
+            'Si cambia cada vez, pon uno parecido.', textAlign: TextAlign.center,
+            style: t.textTheme.bodySmall!.copyWith(color: t.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            key: const Key('concepto fijo'), controller: concepto, focusNode: enConcepto, onChanged: (_) => setState(() {}), maxLength: 40,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: ingreso ? '¿Qué te llega?' : '¿Qué pagas?', counterText: ''),
+          ),
+          const SizedBox(height: 18),
+          Segmentos(
+            elegido: cadaCuanto.keys.toList().indexOf(cada), color: color, sobre: sobre,
+            opciones: const [('Semana', null), ('Quincena', null), ('Mes', null), ('Año', null)],
+            alElegir: (i) {
+              HapticFeedback.selectionClick();
+              setState(() => cada = cadaCuanto.keys.elementAt(i));
+            },
+          ),
+          const SizedBox(height: 4),
+          _dato(IconoCirculo(Iconos.calendario, color: color), cuandoSeRepite(cada, desde), '${ingreso ? 'Llega' : 'Toca'} ${_siguiente()}', elegirFecha),
+          Funde(
+            de: (ingreso, abierta || c == null),
+            child: c != null && !abierta
+                ? _dato(
+                    IconoCirculo(Iconos.de(e.iconoDe(c, ingreso: ingreso)), color: color), c, 'Categoría',
+                    () { FocusScope.of(context).unfocus(); setState(() => abierta = true); },
+                  )
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const SizedBox(height: 8),
+                    Text('¿En qué categoría va?', style: t.textTheme.titleMedium),
+                    const SizedBox(height: 10),
+                    _rejilla(64, [
+                      for (final x in {...ingreso ? e.ingresos : e.egresos, ?c})
+                        Opcion(
                           Iconos.de(e.iconoDe(x, ingreso: ingreso)), x, elegida: x == c, color: color, sobre: sobre,
-                          alTocar: (_) { HapticFeedback.selectionClick(); setState(() => categoria = x); },
+                          alTocar: (_) { HapticFeedback.selectionClick(); setState(() { categoria = x; abierta = false; }); },
                         ),
-                      ),
-                  ]);
-                }),
+                    ]),
+                  ]),
+          ),
+          if (e.cuentas.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(ingreso ? 'Llega a' : 'Sale de', style: t.textTheme.titleMedium),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 36 + 34 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+              child: OverflowBox(
+                maxWidth: MediaQuery.sizeOf(context).width,
+                child: EligeTarjeta(cuentas: e.cuentas, elegida: cuenta, alElegir: (x) => setState(() => cuenta = x)),
               ),
-              if (e.cuentas.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(ingreso ? 'Llega a' : 'Sale de', style: t.textTheme.titleMedium),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 36 + 34 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-                  child: OverflowBox(
-                    maxWidth: MediaQuery.sizeOf(context).width,
-                    child: EligeTarjeta(cuentas: e.cuentas, elegida: cuenta, alElegir: (x) => setState(() => cuenta = x)),
+            ),
+          ],
+          if (antes != null) ...[
+            const SizedBox(height: 6),
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: const Text('Activo'), subtitle: const Text('En pausa no avisa ni se descuenta'),
+              value: activo, onChanged: (v) => setState(() => activo = v),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => setState(() { ingreso = !ingreso; categoria = null; abierta = true; }),
+                icon: const Icon(Iconos.pasar), label: Text(ingreso ? 'En realidad es un pago' : 'En realidad es un ingreso'),
+              ),
+            ),
+          ],
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(margen, 8, margen, 10),
+        child: FilledButton(
+          key: const Key('guardar fijo'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+          onPressed: nombre.isEmpty || n == null || c == null || guardando
+              ? null
+              : () => hacer(
+                    () => Nativo.guardarFijo(Fijo(
+                      id: antes?.id ?? '', concepto: nombre, ingreso: ingreso, categoria: c, cuenta: cuenta, centavos: n, cada: cada, desde: desde, activo: activo,
+                    )),
+                    Hecho('$nombre: guardado'),
+                  ),
+          child: Text(n == null ? 'Escribe el monto' : nombre.isEmpty ? 'Escribe qué es' : c == null ? 'Elige una categoría' : 'Guardar ${pesos(n)}'),
+        ),
+      ),
+    ]);
+  }
+
+  /// "hoy", o "el lunes 5 de enero, en 8 días".
+  String _siguiente() {
+    final falta = faltaPara(desde);
+    return const ['hoy', 'mañana', 'ayer'].contains(falta) ? falta : 'el ${diaBonito(desde).toLowerCase()}, $falta';
+  }
+
+  /// El monto, grande y al centro como en Anotar. Tocar cualquier parte abre el teclado.
+  Widget _cifra(ThemeData t, Color color) {
+    final estilo = t.textTheme.displayMedium!.monto.copyWith(color: monto.text.isEmpty ? t.colorScheme.onSurfaceVariant.withValues(alpha: .5) : color);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: enMonto.requestFocus,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          ExcludeSemantics(child: Text(r'$', style: estilo)),
+          Flexible(
+            child: IntrinsicWidth(
+              child: Semantics(
+                label: '¿Cuánto?',
+                child: TextField(
+                  key: const Key('monto fijo'), controller: monto, focusNode: enMonto, onChanged: (_) => setState(() {}),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')), LengthLimitingTextInputFormatter(12)],
+                  style: estilo, cursorColor: color,
+                  decoration: InputDecoration(
+                    hintText: '0', hintStyle: estilo, filled: false, isDense: true, contentPadding: EdgeInsets.zero,
+                    border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none,
                   ),
                 ),
-              ],
-              if (antes != null)
-                SwitchListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: const Text('Activo'), subtitle: const Text('En pausa no avisa ni se descuenta'),
-                  value: activo, onChanged: (v) => setState(() => activo = v),
-                ),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(margen, 8, margen, 10),
-            child: FilledButton(
-              key: const Key('guardar fijo'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-              onPressed: nombre.isEmpty || n == null || c == null || guardando
-                  ? null
-                  : () => hacer(
-                        () => Nativo.guardarFijo(Fijo(
-                          id: antes?.id ?? '', concepto: nombre, ingreso: ingreso, categoria: c, cuenta: cuenta, centavos: n, cada: cada, desde: desde, activo: activo,
-                        )),
-                        Hecho('$nombre: guardado'),
-                      ),
-              child: Text(nombre.isEmpty ? 'Escribe qué es' : n == null ? 'Escribe el monto' : c == null ? 'Elige una categoría' : 'Guardar ${pesos(n)}'),
+              ),
             ),
           ),
         ]),
       ),
     );
   }
+
+  Widget _dato(Widget icono, String titulo, String detalle, VoidCallback f) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: icono, title: Text(titulo, style: Theme.of(context).textTheme.bodyLarge!.grosor(600)), subtitle: Text(detalle),
+        trailing: const Icon(Iconos.derecha, size: 18), onTap: f,
+      );
 }

@@ -1,5 +1,5 @@
 # Al subir una etiqueta como v0.3.0, compila el instalador firmado y lo publica en Releases.
-# La app busca ahí sus actualizaciones. Pasos en docs/publicar.md.
+# Espera a que el dueño del repo la apruebe. La app busca ahí sus actualizaciones. Pasos en docs/publicar.md.
 name: Publicar
 on:
   push: { tags: ["v*"] }
@@ -9,6 +9,8 @@ jobs:
   instalador:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # La llave de firma vive en este entorno: nada la puede usar hasta que el dueño del repo apruebe la publicación.
+    environment: publicar
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

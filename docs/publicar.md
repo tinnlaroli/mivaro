@@ -6,11 +6,13 @@ El instalador lo compila y firma GitHub, en [`publicar.yml`](../.github/workflow
 
 Android solo instala una actualización si viene firmada con la misma llave que la versión anterior.
 
+En GitHub, en **Settings > Environments**, crea el entorno `publicar`: ponte en **Required reviewers** y, en **Deployment branches and tags**, deja solo las etiquetas `v*`. Después:
+
 ```powershell
 ./tool/crear-llave.ps1
 ```
 
-Crea la llave en `mivaro-llave`, dentro de tu carpeta de usuario, y la guarda en GitHub como los secretos `LLAVE_BASE64` y `LLAVE_CLAVE`. **Guarda una copia de esa carpeta en un lugar seguro.** Si se pierde, habría que desinstalar la app para actualizarla, y con eso se borran los datos.
+Crea la llave en `mivaro-llave`, dentro de tu carpeta de usuario, y la guarda en ese entorno como los secretos `LLAVE_BASE64` y `LLAVE_CLAVE`. Ningún flujo los puede leer hasta que apruebes. **Guarda una copia de esa carpeta en un lugar seguro.** Si se pierde, habría que desinstalar la app para actualizarla, y con eso se borran los datos.
 
 ## Cada versión
 
@@ -25,6 +27,8 @@ git tag v0.4.0
 ```powershell
 git push origin v0.4.0
 ```
+
+4. GitHub te avisa que hay una publicación en espera. Ábrela en **Actions > Publicar > Review deployments**, revisa que la versión sea la tuya y apruébala. **Si no la pediste, recházala** y cambia tu contraseña.
 
 Si la etiqueta no coincide con `pubspec.yaml`, faltan las notas, falla una prueba o la firma no es la propia, no se publica nada.
 

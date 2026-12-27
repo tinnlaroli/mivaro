@@ -40,7 +40,7 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 | RF-19 | `mes.dart` | `cuentas del mes y saldo por día` |
 | RF-20 | `movimientos.dart` | `buscar sin acentos y por monto` |
 | RF-21 | `categoria.dart`, `Catalogos.kt` | `poner un límite desde el mes`, `limitePorCategoria` |
-| RF-22 | `Fijos.kt`, `fijos.dart`, `Recordar.kt` | `lasFechasDeUnFijo`, `registrarSaltarYDeshacerUnFijo`, `agregar un pago fijo`, `Inicio dice lo que queda de verdad y registra con un toque`; el recordatorio, manual |
+| RF-22 | `Fijos.kt`, `fijos.dart`, `Recordar.kt` | `lasFechasDeUnFijo`, `registrarSaltarYDeshacerUnFijo`, `agregar un pago fijo`, `un ingreso fijo trae su categoría aunque se haya renombrado, y atrás regresa a elegir`, `Inicio dice lo que queda de verdad y registra con un toque`; el recordatorio, manual |
 | RF-23 | `Copia.kt`, `Cifrado.kt`, `respaldo.dart` | `elRespaldoLlevaCadaTabla`, `laContrasenaVaCompletaYConAcentos`, `csvParaExcel`, `pide la contraseña dos veces` |
 | RF-24 | `candado.dart`, `Candado.kt` | `no deja ver nada hasta que Android confirma`, `perdona un minuto y conserva lo que estaba abierto`, `se pone en Ajustes, y sin huella no cambia`; la huella real, manual |
 | RF-25 | `piezas.dart`, `Ajustes.kt` | `elegir tema, ocultar montos y deshacer` |
@@ -48,7 +48,7 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 | RF-27 | `Codigo.gs` | `apps-script/prueba.js` |
 | RF-28 | `Movimientos.kt` | `elErrorQuedaEnSuMovimiento` |
 | RF-29 | `catalogos.dart`, `Catalogos.kt` | `crear una`, `desde Anotar se crea y queda elegida`, `categoriaNuevaQuedaDisponible` |
-| RF-30 | `catalogos.dart`, `Catalogos.kt` | `renombrarUnaCategoriaConservaTodo`, `gruposSeRenombranYSeBorran`, `siempreQuedaUnaCategoria` |
+| RF-30 | `catalogos.dart`, `Catalogos.kt` | `renombrarUnaCategoriaConservaTodo`, `gruposSeRenombranYSeBorran`, `siempreQuedaUnaCategoria`, `ordenarSoloSubeLoQueSeMovioYLlegaAOtroTelefono`, `acomodar arrastrando` |
 | RF-31 | `Catalogos.kt` | `borrarUnaCategoriaPasaSusMovimientos`, `eliminar una con movimientos pregunta a dónde pasan` |
 | RF-32 | `Catalogos.kt`, `Respaldo.kt` | `filasDanadasOEscritasAManoNoRompenNada` |
 | RF-33 | `Cuentas.kt`, `tarjetas.dart` | `crear una de crédito guarda la deuda en negativo` |
@@ -108,7 +108,7 @@ Antes de publicar una versión que toque cada parte:
 | Precio de una cripto y de una acción | Aparecen con fecha y gráfica | Pendiente |
 | Botones de la notificación con el teléfono bloqueado | Piden desbloquear, y registran o ignoran una sola vez | Pendiente |
 | Actualizar con la hoja y DataBursatil ya conectadas | Las dos siguen conectadas, sin volver a pegar nada | Pendiente |
-| Pedir huella al abrir, al volver y con el PIN | Tapa la app y abre solo a su dueño | Pendiente |
+| Pedir huella al abrir, al volver y con el PIN | Tapa la app y abre solo a su dueño | La huella funciona en un Galaxy A35; falta el PIN |
 | Recordatorio de un pago fijo | Llega por la mañana y Registrar lo anota una vez | Pendiente |
 | Guardar un respaldo y recuperarlo | El archivo abre y todo queda igual | Pendiente |
 | Primeros pasos en una instalación limpia | Alguien ajeno llega a Inicio sin ayuda | Pendiente |

@@ -26,6 +26,8 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Una meta | <img src="capturas/meta.png" width="200"> | <img src="capturas/meta-oscuro.png" width="200"> |
 | Apartar | <img src="capturas/apartar.png" width="200"> | <img src="capturas/apartar-oscuro.png" width="200"> |
 | Pagos fijos | <img src="capturas/fijos.png" width="200"> | <img src="capturas/fijos-oscuro.png" width="200"> |
+| ¿Qué se repite? | <img src="capturas/fijo-nuevo.png" width="200"> | <img src="capturas/fijo-nuevo-oscuro.png" width="200"> |
+| Nuevo pago fijo | <img src="capturas/fijo-datos.png" width="200"> | <img src="capturas/fijo-datos-oscuro.png" width="200"> |
 | Respaldo en un archivo | <img src="capturas/respaldo.png" width="200"> | <img src="capturas/respaldo-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
 

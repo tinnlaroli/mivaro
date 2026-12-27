@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import 'iconos.dart';
 import 'tema.dart';
 import 'vista.dart';
 
@@ -636,7 +637,13 @@ class _PliegueState extends State<Pliegue> with SingleTickerProviderStateMixin {
 /// Columna cuyos elementos, todos con key, entran y salen abriendo o cerrando su espacio.
 class ListaViva extends StatefulWidget {
   final List<Widget> children;
-  const ListaViva({super.key, required this.children});
+
+  /// Si se da, los renglones se acomodan arrastrando y recibe sus llaves en el orden nuevo. La lista se desplaza sola, para
+  /// poder llevar un renglón más allá de lo que se ve.
+  final ValueChanged<List<Key?>>? alOrdenar;
+  final Widget? arriba;
+  final EdgeInsets? margenes;
+  const ListaViva({super.key, required this.children, this.alOrdenar, this.arriba, this.margenes});
 
   @override
   State<ListaViva> createState() => _ListaVivaState();
@@ -660,28 +667,84 @@ class _ListaVivaState extends State<ListaViva> {
     l = juntos ?? widget.children;
   }
 
+  void _mover(int de, int a) {
+    if (de == a) return;
+    HapticFeedback.selectionClick();
+    // Se ve en su lugar desde ya, sin esperar a que se guarde.
+    final movido = l[de];
+    setState(() => l = [...l]..removeAt(de)..insert(a, movido));
+    final siguen = {for (final w in widget.children) w.key};
+    widget.alOrdenar!([for (final w in l) if (siguen.contains(w.key)) w.key]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final siguen = {for (final w in widget.children) w.key};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final w in l)
-          Pliegue(
-            key: w.key,
-            entra: entran.contains(w.key),
-            sale: !siguen.contains(w.key),
-            alSalir: () => setState(
-              () => l = [
-                for (final x in l)
-                  if (x.key != w.key) x,
-              ],
-            ),
-            child: w,
+    final renglones = [
+      for (final (i, w) in l.indexed)
+        Pliegue(
+          key: w.key,
+          entra: entran.contains(w.key),
+          sale: !siguen.contains(w.key),
+          alSalir: () => setState(
+            () => l = [
+              for (final x in l)
+                if (x.key != w.key) x,
+            ],
           ),
-      ],
+          child: widget.alOrdenar == null ? w : _Lugar(i, child: ReorderableDelayedDragStartListener(index: i, child: w)),
+        ),
+    ];
+    if (widget.alOrdenar == null) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: renglones);
+    return ReorderableListView(
+      buildDefaultDragHandles: false,
+      header: widget.arriba,
+      padding: widget.margenes,
+      onReorderStart: (_) {
+        HapticFeedback.mediumImpact();
+        // Al levantarlo se vuelve a dibujar, y no debe entrar otra vez.
+        entran.clear();
+      },
+      onReorderItem: _mover,
+      proxyDecorator: (hijo, _, a) => AnimatedBuilder(
+        animation: a,
+        child: hijo,
+        builder: (context, hijo) {
+          final v = quieto(context) ? 1.0 : Curves.easeOutCubic.transform(a.value);
+          return Transform.scale(
+            scale: 1 + .02 * v,
+            child: Material(elevation: 8 * v, color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16 * v), child: hijo),
+          );
+        },
+      ),
+      children: renglones,
     );
   }
+}
+
+/// En qué lugar de su [ListaViva] está un renglón.
+class _Lugar extends InheritedWidget {
+  final int i;
+  const _Lugar(this.i, {required super.child});
+
+  @override
+  bool updateShouldNotify(_Lugar o) => o.i != i;
+}
+
+/// De aquí se jala un renglón para acomodarlo. Con TalkBack se mueve desde su menú de acciones.
+class Agarradera extends StatelessWidget {
+  const Agarradera({super.key});
+
+  @override
+  Widget build(BuildContext context) => ReorderableDragStartListener(
+        index: context.dependOnInheritedWidgetOfExactType<_Lugar>()!.i,
+        child: ExcludeSemantics(
+          child: Container(
+            width: 48, height: 56, color: Colors.transparent, alignment: Alignment.center,
+            child: Icon(Iconos.acomodar, size: 24, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        ),
+      );
 }
 
 // ---------------------------------------------------------------- esqueletos

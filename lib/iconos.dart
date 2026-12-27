@@ -69,6 +69,7 @@ abstract final class Iconos {
   static const saltar = IconData(0xe5a6, fontFamily: _p);
   static const apartar = IconData(0xee82, fontFamily: _p);
   static const sacar = IconData(0xee80, fontFamily: _p);
+  static const acomodar = IconData(0xeae2, fontFamily: _p);
   static const csv = IconData(0xeb1c, fontFamily: _p);
 
   /// Nombres que se guardan en la base para categorías y grupos.

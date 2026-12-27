@@ -166,6 +166,26 @@ void main() {
       expect(pedido('borrarRubro'), {'id': 'gs', 'tipo': 'grupo', 'destino': ''});
     });
 
+    testWidgets('acomodar arrastrando', (t) async {
+      await abrir(t);
+      double y(String s) => t.getCenter(find.text(s)).dy;
+      expect(y('Comida'), lessThan(y('Transporte y viajes')));
+      final g = await t.startGesture(t.getCenter(find.byType(Agarradera).first));
+      await t.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 12; i++) {
+        await g.moveBy(const Offset(0, 10));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await g.up();
+      await t.pump(const Duration(milliseconds: 20));
+      await t.pumpAndSettle();
+      expect(pedido('ordenarRubros'), {'tipo': 'egreso', 'ids': ['v', 'c']});
+      // Con una sola no hay nada que acomodar.
+      await t.tap(find.text('Ingresos'));
+      await t.pumpAndSettle();
+      expect(find.byType(Agarradera), findsNothing);
+    });
+
     testWidgets('desde Anotar se crea y queda elegida', (t) async {
       await t.pumpWidget(const App());
       await t.pumpAndSettle();

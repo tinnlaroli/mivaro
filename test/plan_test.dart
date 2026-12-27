@@ -18,6 +18,8 @@ class _Falsa {
   final metas = <Map<String, dynamic>>[], fijos = <Map<String, dynamic>>[], movimientos = <Map<String, dynamic>>[];
   final llamadas = <(String, Object?)>[];
   String? ruta;
+  Map<String, String> sugeridas = {};
+  List<String> ingresos = ['Sueldo'];
   int saldo = 500000;
 
   Map<String, dynamic> get estado => {
@@ -28,7 +30,8 @@ class _Falsa {
         ],
         'metas': metas, 'fijos': fijos,
         'limites': <String, int>{}, 'conectado': false, 'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',
-        'ingresos': ['Sueldo'], 'egresos': ['Comida', 'Casa'], 'grupos': <String>[], 'grupoDe': <String, String>{},
+        'sugeridas': sugeridas,
+        'ingresos': ingresos, 'egresos': ['Comida', 'Casa'], 'grupos': <String>[], 'grupoDe': <String, String>{},
         'iconos': {'Comida': 'fork-knife', 'Sueldo': 'briefcase', 'Casa': 'house-line'}, 'iconosGrupo': <String, String>{},
       };
 
@@ -259,7 +262,9 @@ void main() {
     await abrir(t, metas: false);
     await t.tap(find.text('Agregar el primero'));
     await t.pumpAndSettle();
+    expect(find.text('Sueldo'), findsOneWidget);
     await t.tap(find.text('Internet'));
+    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('monto fijo')), '450');
     await t.pumpAndSettle();
     expect(find.text('Elige una categoría'), findsOneWidget);
@@ -273,6 +278,40 @@ void main() {
     expect(find.text('Al mes se te van cerca de'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
     await t.pumpAndSettle();
+  });
+
+  testWidgets('un ingreso fijo trae su categoría aunque se haya renombrado, y atrás regresa a elegir', (t) async {
+    f.ruta = 'fijos';
+    f.sugeridas = {'Sueldo': 'Nómina'};
+    f.ingresos = ['Nómina'];
+    await abrir(t, metas: false);
+    await t.tap(find.text('Agregar el primero'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Luz'));
+    await t.pumpAndSettle();
+    expect(find.text('¿En qué categoría va?'), findsOneWidget, reason: 'no hay una que se parezca');
+    await t.enterText(find.byKey(const Key('monto fijo')), '5200');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('¿Qué se repite?'), findsOneWidget);
+    await t.tap(find.text('Sueldo'));
+    await t.pumpAndSettle();
+    expect(find.text('Nuevo ingreso fijo'), findsOneWidget);
+    await t.tap(find.text('Guardar \$5,200'));
+    await t.pumpAndSettle();
+    final x = f.fijos.single;
+    expect([x['concepto'], x['ingreso'], x['categoria'], x['cada'], x['centavos']], ['Sueldo', true, 'Nómina', 'quincena', 520000]);
+    await t.pump(const Duration(seconds: 6));
+    await t.pumpAndSettle();
+  });
+
+  test('cuándo se repite', () {
+    expect(
+      [for (final (c, d) in const [('semana', '2026-12-28'), ('quincena', '2026-12-15'), ('quincena', '2026-12-31'), ('quincena', '2026-12-05'), ('quincena', '2026-12-20'),
+        ('mes', '2026-12-05'), ('mes', '2026-12-31'), ('anio', '2026-12-05')]) cuandoSeRepite(c, d)],
+      ['Cada lunes', 'El 15 y el último de cada mes', 'El 15 y el último de cada mes', 'El 5 y el 20 de cada mes', 'El 5 y el 20 de cada mes',
+        'El 5 de cada mes', 'El 31 de cada mes, o el último', 'Cada 5 de diciembre'],
+    );
   });
 
   testWidgets('cabe con letra grande en un teléfono chico', (t) async {
@@ -302,5 +341,9 @@ void main() {
     await t.tap(find.byTooltip('Agregar pago fijo'));
     await t.pumpAndSettle();
     expect(find.byType(FormaFijo), findsOneWidget);
+    await t.tap(find.text('Luz').hitTestable());
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('monto fijo')), findsOneWidget);
+    expect(t.takeException(), null);
   });
 }

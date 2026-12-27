@@ -142,6 +142,13 @@ DELETE FROM categoria WHERE id = ?;
 borrarGrupo:
 DELETE FROM grupo WHERE id = ?;
 
+-- El orden que eligió la persona. Lo que no se movió no se vuelve a subir.
+acomodarCategoria:
+UPDATE categoria SET orden = :orden, sync = 1, rev = rev + 1 WHERE id = :id AND orden <> :orden;
+
+acomodarGrupo:
+UPDATE grupo SET orden = :orden, sync = 1, rev = rev + 1 WHERE id = :id AND orden <> :orden;
+
 -- La que queda para lo que no tiene a dónde ir: la más general, o la primera.
 otraCategoria:
 SELECT c.id FROM categoria c
@@ -151,6 +158,9 @@ LIMIT 1;
 
 ponerPista:
 INSERT OR REPLACE INTO pista (nombre, categoria_id) VALUES (?, ?);
+
+sugeridas:
+SELECT p.nombre, c.nombre AS categoria FROM pista p JOIN categoria c ON c.id = p.categoria_id;
 
 dePista:
 SELECT p.categoria_id FROM pista p JOIN categoria c ON c.id = p.categoria_id WHERE p.nombre = ? AND c.ingreso = ?;

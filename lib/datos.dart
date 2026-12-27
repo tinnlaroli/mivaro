@@ -74,6 +74,10 @@ class Nativo {
   static Future<void> borrarRubro(Rubro r, String destino) =>
       _canal.invokeMethod('borrarRubro', jsonEncode({'id': r.id, 'tipo': r.tipo, 'destino': destino}));
 
+  /// [ids] son todas las de ese tipo, en el orden nuevo.
+  static Future<void> ordenarRubros(String tipo, List<String> ids) =>
+      _canal.invokeMethod('ordenarRubros', jsonEncode({'tipo': tipo, 'ids': ids}));
+
   /// Con 0 se quita el límite.
   static Future<void> limite(String categoria, int centavos) =>
       _canal.invokeMethod('limite', jsonEncode({'categoria': categoria, 'centavos': centavos}));
@@ -516,6 +520,9 @@ class Estado {
   /// [iconos] y [iconosGrupo]: nombre visible → nombre del icono, ver iconos.dart.
   final Map<String, String> grupoDe, iconos, iconosGrupo;
 
+  /// Categoría de inicio → cómo se llama ahora.
+  final Map<String, String> sugeridas;
+
   Estado(Map<String, dynamic> j)
       : movimientos = _lista(j['movimientos'], Mov.deJson),
         pendientes = _lista(j['pendientes'], Detectado.new),
@@ -557,6 +564,7 @@ class Estado {
         egresos = (j['egresos'] as List).cast<String>(),
         grupos = (j['grupos'] as List).cast<String>(),
         grupoDe = (j['grupoDe'] as Map).cast<String, String>(),
+        sugeridas = (j['sugeridas'] as Map? ?? {}).cast<String, String>(),
         iconos = (j['iconos'] as Map).cast<String, String>(),
         iconosGrupo = (j['iconosGrupo'] as Map).cast<String, String>();
 
@@ -652,6 +660,18 @@ const meses = [
 String mesBonito(DateTime d, {bool anio = true}) {
   final m = meses[d.month - 1];
   return '${m[0].toUpperCase()}${m.substring(1)}${anio ? ' ${d.year}' : ''}';
+}
+
+/// Cuándo se repite, dicho completo. Debe coincidir con `Cada.fechas` en Kotlin.
+String cuandoSeRepite(String cada, String desde) {
+  final d = DateTime.parse(desde), n = d.day;
+  return switch (cada) {
+    'semana' => 'Cada ${_dias[d.weekday - 1]}',
+    'quincena' when n == 15 || n >= 30 => 'El 15 y el último de cada mes',
+    'quincena' => n < 15 ? 'El $n y el ${n + 15} de cada mes' : 'El ${n - 15} y el $n de cada mes',
+    'anio' => 'Cada $n de ${meses[d.month - 1]}',
+    _ => n > 28 ? 'El $n de cada mes, o el último' : 'El $n de cada mes',
+  };
 }
 
 String diaBonito(String fecha, {DateTime? hoy}) {

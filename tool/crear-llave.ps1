@@ -1,4 +1,4 @@
-# Crea la llave con la que se firman los instaladores y la guarda como secreto en GitHub.
+# Crea la llave con la que se firman los instaladores y la guarda como secreto en el entorno "publicar" de GitHub.
 # Se corre una sola vez. La llave queda en tu carpeta de usuario, fuera del repo, y la contraseña nunca se muestra.
 $ErrorActionPreference = 'Stop'
 $repo = 'tinnlaroli/mivaro'
@@ -9,6 +9,10 @@ $proyecto = Split-Path $PSScriptRoot
 
 gh auth status *> $null
 if ($LASTEXITCODE) { throw 'Primero inicia sesión en GitHub: gh auth login' }
+
+# Sin este entorno, la llave quedaría al alcance de cualquier flujo del repo.
+gh api "repos/$repo/environments/publicar" *> $null
+if ($LASTEXITCODE) { throw 'Falta el entorno "publicar" en GitHub, con tu aprobación obligatoria. Los pasos están en docs/publicar.md' }
 
 if (Test-Path $llave) {
     Write-Host "Ya existe $llave. Se usa esa: con otra, las actualizaciones no se podrían instalar encima."
@@ -30,9 +34,9 @@ if (Test-Path $llave) {
     } finally { Remove-Item Env:MIVARO_CLAVE }
 }
 
-[Convert]::ToBase64String([IO.File]::ReadAllBytes($llave)) | gh secret set LLAVE_BASE64 --repo $repo
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($llave)) | gh secret set LLAVE_BASE64 --repo $repo --env publicar
 if ($LASTEXITCODE) { throw 'No se pudo guardar la llave en GitHub' }
-$clave | gh secret set LLAVE_CLAVE --repo $repo
+$clave | gh secret set LLAVE_CLAVE --repo $repo --env publicar
 if ($LASTEXITCODE) { throw 'No se pudo guardar la contraseña en GitHub' }
 
 # Para que lo compilado aquí también se pueda instalar encima de lo publicado. Git ignora este archivo.

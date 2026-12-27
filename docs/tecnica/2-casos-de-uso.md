@@ -380,15 +380,16 @@ Activarlo y quitarlo también pide la huella. Los botones de las notificaciones 
 | Actores | Persona, Android |
 | Requerimientos | RF-22 |
 
-1. Guarda un pago o ingreso: concepto, monto, categoría, tarjeta, cada cuánto y desde qué día.
-2. Inicio muestra lo que viene y cuánto queda libre de verdad.
-3. Por la mañana, Android avisa de lo que toca hoy o mañana.
-4. Lo registra con un toque y pasa a la siguiente fecha. Se puede deshacer.
+1. Toca qué se repite, por ejemplo la luz o su sueldo. La app propone el nombre, la categoría y cada cuánto.
+2. Escribe el monto, corrige lo que haga falta, elige tarjeta y día, y guarda.
+3. Inicio muestra lo que viene y cuánto queda libre de verdad.
+4. Por la mañana, Android avisa de lo que toca hoy o mañana.
+5. Lo registra con un toque y pasa a la siguiente fecha. Se puede deshacer.
 
 **Variantes**
-- **4a. Cambió el monto:** lo corrige antes de guardar; el pago fijo queda igual.
-- **4b. Esta vez no toca:** lo salta y no se anota nada.
-- **4c. Lo toca dos veces:** solo se crea un movimiento.
+- **5a. Cambió el monto:** lo corrige antes de guardar; el pago fijo queda igual.
+- **5b. Esta vez no toca:** lo salta y no se anota nada.
+- **5c. Lo toca dos veces:** solo se crea un movimiento.
 
 ## CU-20 Respaldar y recuperar un archivo
 

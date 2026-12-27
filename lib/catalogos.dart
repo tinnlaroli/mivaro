@@ -83,17 +83,24 @@ class _PantallaCatalogosState extends State<PantallaCatalogos> {
                   child: Desliza(
                     de: tipo,
                     lado: lado,
-                    child: ListView(padding: const EdgeInsets.only(top: 8, bottom: 16), children: [
-                      if (tipo == 'grupo')
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(margen, 8, margen, 8),
-                          child: Text(
-                            'Un grupo junta gastos de varias categorías, por ejemplo un viaje o la casa.',
-                            style: t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant),
-                          ),
+                    child: ListaViva(
+                      margenes: const EdgeInsets.only(top: 8, bottom: 16),
+                      arriba: Padding(
+                        padding: const EdgeInsets.fromLTRB(margen, 8, margen, 8),
+                        child: Text(
+                          [
+                            if (tipo == 'grupo') 'Un grupo junta gastos de varias categorías, por ejemplo un viaje o la casa.',
+                            if (suyos.length > 1) 'Arrastra los puntos para acomodarl${tipo == 'grupo' ? 'os' : 'as'}.',
+                          ].join(' '),
+                          style: t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant),
                         ),
-                      ListaViva(children: [for (final r in suyos) _Fila(this, e, r, key: ValueKey(r.id))]),
-                    ]),
+                      ),
+                      alOrdenar: (l) {
+                        final de = tipo;
+                        app.hacer(() => Nativo.ordenarRubros(de, [for (final k in l) (k! as ValueKey<String>).value]));
+                      },
+                      children: [for (final r in suyos) _Fila(this, e, r, mueve: suyos.length > 1, key: ValueKey(r.id))],
+                    ),
                   ),
                 ),
                 Padding(
@@ -119,7 +126,10 @@ class _Fila extends StatelessWidget {
   final _PantallaCatalogosState lista;
   final Estado e;
   final Rubro r;
-  const _Fila(this.lista, this.e, this.r, {super.key});
+
+  /// Hay con qué cambiarla de lugar.
+  final bool mueve;
+  const _Fila(this.lista, this.e, this.r, {super.key, required this.mueve});
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +149,7 @@ class _Fila extends StatelessWidget {
         ),
         izquierda: Gesto(Iconos.editar, 'Editar', Tonos.de(context).ahorro, hacer: (_) async => lista.abrir(circulo, e, r)),
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+          contentPadding: EdgeInsets.only(left: margen, right: mueve ? 4 : margen),
           minTileHeight: 64,
           leading: Builder(builder: (c) {
             circulo = c;
@@ -151,7 +161,7 @@ class _Fila extends StatelessWidget {
             n == 0 ? 'Sin movimientos' : cuantos(n, 'movimiento'),
             if (r.grupo.isNotEmpty) r.grupo,
           ].join(', ')),
-          trailing: const Icon(Iconos.derecha, size: 20),
+          trailing: mueve ? const Agarradera() : const Icon(Iconos.derecha, size: 20),
           onTap: () => lista.abrir(circulo, e, r),
         ),
       ),

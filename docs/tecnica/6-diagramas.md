@@ -1,6 +1,6 @@
 # 6. Diagramas
 
-Cómo está construida la app en la versión 0.4.1. Lo que falta construir está al final, en [Propuestos](#propuestos).
+Cómo está construida la app en la versión 0.4.2. Lo que falta construir está al final, en [Propuestos](#propuestos).
 
 | Vista | Diagramas |
 |---|---|
@@ -573,7 +573,7 @@ flowchart LR
     AS["Apps Script"] --- SH["Hoja de cálculo"]
   end
   subgraph GH["GitHub"]
-    RP["Repositorio"] -- "etiqueta v*" --> CI["Actions: prueba, compila y firma"] --> RL["Releases"]
+    RP["Repositorio"] -- "etiqueta v*, con aprobación" --> CI["Actions: prueba, compila y firma"] --> RL["Releases"]
   end
   CG["CoinGecko"]
   DBU["DataBursatil"]
@@ -587,7 +587,7 @@ flowchart LR
   KO -- HTTPS --> RL
 ```
 
-La llave de firma vive fuera del repo y como secreto de GitHub Actions.
+La llave de firma vive fuera del repo y como secreto de un entorno de GitHub que pide aprobación.
 
 ## Navegación
 

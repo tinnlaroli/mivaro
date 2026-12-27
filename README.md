@@ -125,7 +125,6 @@ Si te gusta la idea, **una estrella** ayuda a que más gente la encuentre.
 ## Qué sigue
 
 - [ ] Confirmar la detección con avisos reales de cada banco
-- [ ] Ordenar las categorías a tu gusto
 - [ ] Varias monedas
 - [ ] Dividendos
 

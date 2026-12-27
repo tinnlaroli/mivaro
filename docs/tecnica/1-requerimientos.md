@@ -41,7 +41,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: pro
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
 | RF-29 | Crear categorías propias de gasto y de ingreso | A | Hecho | Escribo "Ventas" al anotar un ingreso y queda disponible para la próxima vez |
-| RF-30 | Renombrar, ordenar y eliminar categorías y grupos | A | Falta ordenar | El nombre nuevo aparece en todo el historial; al eliminar una usada, sus movimientos pasan a otra |
+| RF-30 | Renombrar, ordenar y eliminar categorías y grupos | A | Hecho | El nombre nuevo aparece en todo el historial; el orden es el mismo al anotar; al eliminar una usada, sus movimientos pasan a otra |
 | RF-31 | Unir dos categorías | B | Hecho | Los movimientos pasan a la que se queda y el total no cambia |
 | RF-32 | Revisar nombres desconocidos de la hoja | B | Hecho | "Comda" escrito en la hoja llega marcado por revisar y no detiene la sincronización |
 

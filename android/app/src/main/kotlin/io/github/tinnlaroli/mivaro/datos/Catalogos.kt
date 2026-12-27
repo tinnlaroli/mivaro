@@ -30,6 +30,14 @@ class Catalogos(private val base: Base) {
 
     fun grupos(): List<Grupo> = q.gruposActivos { id, nombre, icono, revisar -> Grupo(id, nombre, icono, revisar == 1L) }.executeAsList()
 
+    /** Cómo se llama hoy cada categoría de inicio, para proponerla aunque se haya renombrado. */
+    fun sugeridas(): Map<String, String> = q.sugeridas { nombre, categoria -> nombre to categoria }.executeAsList().toMap()
+
+    /** Pone las categorías de un tipo, o los grupos, en el orden de [ids]. */
+    fun ordenar(ids: List<String>, grupos: Boolean) = base.transaction {
+        ids.forEachIndexed { i, id -> if (grupos) q.acomodarGrupo(i.toLong(), id) else q.acomodarCategoria(i.toLong(), id) }
+    }
+
     /** Crea o cambia. El tipo no cambia: un ingreso no puede volverse egreso con sus movimientos adentro. */
     fun guardarCategoria(c: Categoria): String = base.transactionWithResult {
         val nombre = nombreValido(c.nombre)

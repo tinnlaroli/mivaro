@@ -134,6 +134,11 @@ class Puente(private val actividad: MainActivity) {
             else libro.catalogos.borrarCategoria(r.getString("id"), r.getString("destino"))
             subir()
         }
+        "ordenarRubros" -> {
+            val o = JSONObject(c.arguments as String)
+            libro.catalogos.ordenar(textos(o.getJSONArray("ids")), grupos = o.getString("tipo") == "grupo")
+            subir()
+        }
         "guardarOperacion" -> {
             val j = JSONObject(c.arguments as String)
             libro.inversiones.guardar(activoDe(j.getJSONObject("activo")), operacionDe(j)).also { subir() }
@@ -244,6 +249,7 @@ class Puente(private val actividad: MainActivity) {
             .put("rubros", JSONArray(categorias.map { it.aJson() } + grupos.map { it.aJson() }))
             .put("grupoDe", JSONObject(deEgreso.associate { it.nombre to it.grupo }))
             .put("iconos", JSONObject(deEgreso.associate { it.nombre to it.icono }))
+            .put("sugeridas", JSONObject(libro.catalogos.sugeridas()))
             .put("iconosGrupo", JSONObject(grupos.associate { it.nombre to it.icono }))
     }
 

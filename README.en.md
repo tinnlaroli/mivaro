@@ -81,7 +81,7 @@ Adding your bank is the best way to help, no coding required: [share what its al
 
 If you like the idea, **a star** helps others find it.
 
-**Next:** confirming detection with each bank, sorting categories, multiple currencies and dividends.
+**Next:** confirming detection with each bank, multiple currencies and dividends.
 
 ## Build
 

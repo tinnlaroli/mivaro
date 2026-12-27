@@ -167,6 +167,7 @@ class Inventados {
       'id': 'Sueldo', 'concepto': 'Sueldo', 'ingreso': true, 'categoria': 'Sueldo', 'cuenta': 'nu', 'centavos': 520000, 'cada': 'quincena', 'desde': adelante(6), 'activo': true,
       'fechas': [adelante(6), adelante(20)],
     });
+    datos['sugeridas'] = {for (final n in [...datos['egresos']! as List, ...datos['ingresos']! as List]) n: n};
     datos['rubros'] = [
       for (final (lista, tipo, iconos) in const [('egresos', 'egreso', 'iconos'), ('ingresos', 'ingreso', 'iconos'), ('grupos', 'grupo', 'iconosGrupo')])
         for (final n in datos[lista]! as List)

@@ -931,6 +931,36 @@ class LibroTest {
         assertEquals(0L, libro.movimientos.cuantosPorSubir())
     }
 
+    @Test fun ordenarSoloSubeLoQueSeMovioYLlegaAOtroTelefono() {
+        val l = otroTelefono()
+        val h = HojaFalsa()
+        l.catalogos.guardarCategoria(cat("Comida", l).copy(id = "", nombre = "Mascotas"))
+        l.sincronizar(h)
+        fun egresos(x: Libro) = x.catalogos.categorias().filter { !it.ingreso }
+        val antes = egresos(l).map { it.id }
+        l.catalogos.ordenar(antes, grupos = false)
+        l.sincronizar(h)
+        l.catalogos.ordenar(listOf(antes[1], antes[0]) + antes.drop(2), grupos = false)
+        assertEquals("solo las dos que cambiaron", 2L, l.cuantosPorSubir())
+        val grupos = l.catalogos.grupos().map { it.id }.reversed()
+        l.catalogos.ordenar(grupos, grupos = true)
+        l.sincronizar(h)
+        assertEquals(0L, l.cuantosPorSubir())
+        val b = otroTelefono().also { it.sincronizar(h) }
+        assertEquals(egresos(l).map { it.nombre }, egresos(b).map { it.nombre })
+        assertEquals(l.catalogos.grupos().map { it.nombre }, b.catalogos.grupos().map { it.nombre })
+        assertEquals(grupos, l.catalogos.grupos().map { it.id })
+        // La que se crea después va al final.
+        l.catalogos.guardarCategoria(cat("Mascotas", l).copy(id = "", nombre = "Antojos"))
+        assertEquals("Antojos", egresos(l).last().nombre)
+    }
+
+    @Test fun laSugeridaSigueAUnaRenombrada() {
+        libro.catalogos.guardarCategoria(cat("Comida").copy(nombre = "Alimentos"))
+        assertEquals("Alimentos", libro.catalogos.sugeridas()["Comida"])
+        assertEquals("Sueldo", libro.catalogos.sugeridas()["Sueldo"])
+    }
+
     @Test fun borrarUnaCategoriaPasaSusMovimientos() {
         val c = libro.catalogos
         val m = libro.movimientos.guardar(gasto())
