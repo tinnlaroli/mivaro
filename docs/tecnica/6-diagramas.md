@@ -1,6 +1,6 @@
 # 6. Diagramas
 
-Cómo está construida la app en la versión 0.3.7. Lo que falta construir está al final, en [Propuestos](#propuestos).
+Cómo está construida la app en la versión 0.3.8. Lo que falta construir está al final, en [Propuestos](#propuestos).
 
 | Vista | Diagramas |
 |---|---|
@@ -460,6 +460,22 @@ flowchart TD
   P --> F2
 ```
 
+## Actividad: cuadrar una cuenta
+
+```mermaid
+flowchart TD
+  I((" ")) --> C["Escribir cuánto hay de verdad"]
+  C --> Q{"¿Coincide?"}
+  Q -- Sí --> G["Guardar el corte<br>y borrar lo que estaba por aclarar"] --> F1((("Cuadra")))
+  Q -- No --> L["Mostrar la diferencia, lo que podría explicarla<br>y lo que pasó desde el último corte"]
+  L --> D{"¿Qué pasó?"}
+  D -- "Faltó anotar" --> A["Anotar movimiento o pase"] --> Q
+  D -- "Está mal, repetido o en otra tarjeta" --> E["Corregir o eliminar"] --> Q
+  D -- "No sé" --> P["Dejar la diferencia por aclarar"] --> F2((("Pendiente")))
+```
+
+La app nunca crea un ajuste por su cuenta: solo si la persona dice que no sabe qué fue, y queda señalado.
+
 ## Despliegue
 
 ```mermaid
@@ -587,20 +603,3 @@ sequenceDiagram
 ```
 
 Anotar desde el panel rápido también pide huella. Un gasto detectado se guarda aunque la app esté bloqueada.
-
-### Actividad: cuadrar una cuenta
-
-```mermaid
-flowchart TD
-  I((" ")) --> C["Escribir cuánto hay de verdad"]
-  C --> G["Guardar corte: contado y esperado"]
-  G --> Q{"¿Coincide?"}
-  Q -- Sí --> F1((("Cuadra")))
-  Q -- No --> L["Mostrar la diferencia y los movimientos<br>desde el último corte que cuadró"]
-  L --> D{"¿Qué pasó?"}
-  D -- "Faltó anotar" --> A["Anotar movimiento"] --> Q
-  D -- "Está mal o repetido" --> E["Corregir"] --> Q
-  D -- "No sé" --> P["Dejar la diferencia a la vista"] --> F2((("Pendiente")))
-```
-
-La app nunca crea un ajuste por su cuenta.

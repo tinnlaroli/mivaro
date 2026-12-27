@@ -82,6 +82,21 @@ void main() {
       await guardar(t, 'tarjeta-diseno$sufijo');
     });
 
+    testWidgets('cuadrar$sufijo', (t) async {
+      await abrir(t, b);
+      await t.tap(find.text('Cartera'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Cuadrar'), 80, scrollable: find.byType(Scrollable).hitTestable().first);
+      await Scrollable.ensureVisible(t.element(find.text('Cuadrar')), alignment: .4);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Cuadrar'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('contado')), '6280');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      await guardar(t, 'cuadrar$sufijo');
+    });
+
     testWidgets('categorias$sufijo', (t) async {
       await abrir(t, b);
       await t.tap(find.byTooltip('Ajustes'));

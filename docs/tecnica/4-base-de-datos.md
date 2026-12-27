@@ -217,7 +217,7 @@ Dos tablas no se dibujan porque no tienen llaves foráneas: `antes` y `quitado`.
 | `cuenta` | Tarjetas, efectivo, ahorro, inversión y deudas | Sí |
 | `mov` | Gastos e ingresos | Sí, en la pestaña de su mes |
 | `pase` | Dinero que cambia de lugar o de moneda | Sí |
-| `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Todavía no se usa |
+| `corte` | El día y el monto en que una cuenta coincidió con el banco | Sí |
 | `limite` | Tope mensual por categoría | Sí |
 | `quitado` | Lo que se quitó aquí y falta avisar a la hoja | Va como marca de quitado |
 | `antes` | El nombre anterior de una categoría o un grupo, mientras la hoja todavía lo use | No |
@@ -283,6 +283,8 @@ Van en `SharedPreferences`, en el espacio privado de la app y sin copia en la nu
 
 La lista de la bolsa es un archivo aparte que se vuelve a descargar.
 
+La diferencia que se deja por aclarar no tiene tabla: es un `pase` hacia o desde "sin asignar" con la nota `diferencia`. Así la cuenta dice lo mismo que el banco, el total no cambia y se copia a la hoja como cualquier pase. Se borra al aclararla.
+
 ## Migraciones
 
 `Esquema.kt` trae cualquier base hasta la versión actual dentro de una sola transacción: si algo falla, queda como estaba.
@@ -294,6 +296,7 @@ La lista de la bolsa es un archivo aparte que se vuelve a descargar.
 | 3 a 4 | Las tarjetas y los límites se copian a la hoja | `migracion-3-a-4.sql` |
 | 4 a 5 | Se copian categorías y grupos; llegan `pista` y `antes` | `migracion-4-a-5.sql` |
 | 5 a 6 | Se copian las inversiones; una operación puede no tener tarjeta | `migracion-5-a-6.sql` |
+| 6 a 7 | Se copian los cortes | `migracion-6-a-7.sql` |
 
 Para cambiar el esquema:
 1. Edita `Esquema.sq` y sube `version` en `Esquema.kt`.

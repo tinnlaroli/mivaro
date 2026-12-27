@@ -44,6 +44,7 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `quitarCuenta` | Id | La elimina y deja su dinero sin asignar |
 | `ordenarCuentas` | Lista de ids | Guarda el orden de la cartera |
 | `pasar` | `de`, `a`, `centavos` | Mueve dinero entre dos |
+| `cuadrar` | `cuenta`, `contado`, `dejar` | Compara y devuelve la diferencia. Con cero guarda el corte; con `dejar`, la señala por aclarar |
 | `guardarRubro` | Categoría o grupo | Crea o cambia |
 | `borrarRubro` | `id`, `tipo`, `destino` | Elimina y pasa sus movimientos a otra |
 | `limite` | `categoria`, `centavos` | Pone el límite; con 0 lo quita |
@@ -128,7 +129,7 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
 ```
 
 - El `id` va en la columna I, oculta, y la cuenta en la J. Repetir un envío actualiza la fila.
-- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, límites, categorías, grupos, activos y operaciones; después irán cortes, fijos y metas.
+- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, cortes, límites, categorías, grupos, activos y operaciones; después irán fijos y metas.
 - Lo que se quita se marca con `quitado` en lugar de borrarse. Si la pestaña App se pierde, el teléfono la vuelve a llenar; no entiende que todo se quitó.
 - Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)". Dos categorías o grupos con el mismo nombre se juntan en uno.
 - Solo hay un envío a la vez. Lo que se pida mientras tanto no lo corta: al terminar, el mismo envío da otra vuelta (`Turno.kt`).

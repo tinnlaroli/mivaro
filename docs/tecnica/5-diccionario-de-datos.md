@@ -15,7 +15,7 @@ Se genera con `python docs/tecnica/generar.py` a partir de [Esquema.sq](../../an
 | [cuenta](#cuenta) | Tarjetas, ahorro y efectivo. |
 | [mov](#mov) | Ingresos y egresos aprobados. |
 | [pase](#pase) | Dinero que cambia de cuenta sin entrar ni salir. |
-| [corte](#corte) | Conteo real de una cuenta. **Todavía no se usa** (RF-34). |
+| [corte](#corte) | El día y el monto en que una cuenta coincidió con el banco (RF-34). |
 | [limite](#limite) | Tope mensual de una categoría. |
 | [fijo](#fijo) | Pagos e ingresos que se repiten. **Todavía no se usa** (RF-22). |
 | [fijo_vez](#fijo_vez) | Fechas de un fijo ya atendidas. **Todavía no se usa** (RF-22). |
@@ -168,7 +168,7 @@ Dinero que cambia de cuenta sin entrar ni salir.
 
 ## corte
 
-Conteo real de una cuenta. **Todavía no se usa** (RF-34).
+El día y el monto en que una cuenta coincidió con el banco (RF-34).
 
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
@@ -447,7 +447,7 @@ Lo eliminado que falta avisar a la hoja.
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
 | `id` | TEXT | PK | No |  | Identificador de lo eliminado |
-| `tipo` | TEXT |  | No |  | Qué era: `cuenta`, `pase`, `limite`, `categoria`, `grupo`, `activo`, `operacion` |
+| `tipo` | TEXT |  | No |  | Qué era: `cuenta`, `pase`, `corte`, `limite`, `categoria`, `grupo`, `activo`, `operacion` |
 
 ## Vistas
 

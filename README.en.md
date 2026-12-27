@@ -31,6 +31,7 @@ Personal finance for Android. No accounts, no server, no ads.
 - **Learns** when you correct a merchant.
 - **Shows where money goes:** balance chart, spending mosaic, month comparison and category limits.
 - **A wallet for your money:** debit, credit, savings and cash as cards you swipe through, each with its own color and pattern.
+- **Reconcile with your bank:** type the balance your bank shows and see the difference and the transactions that may explain it.
 - **Follow stocks, indices and crypto, even if you haven't bought any:** search by name and see the price and up to a year of history. Log what you buy to see your gain or loss. Crypto prices come from CoinGecko with no setup; stocks and indices come from [DataBursatil](https://databursatil.com/) with your own free key. You can turn it off.
 - **Your own categories:** create, rename or delete categories and groups without losing transactions.
 - **Updates from inside the app,** only when you say so.

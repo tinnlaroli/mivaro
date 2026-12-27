@@ -54,7 +54,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: pro
 | RF-08 | Agregar, editar y archivar cuentas | A | Parcial | Solo se archiva una cuenta en cero; su historial se conserva |
 | RF-09 | Repartir el dinero sin asignar | A | Hecho | Escribo cuánto hay en cada cuenta y la app hace los pases |
 | RF-33 | Llevar tarjetas de crédito y préstamos | B | Parcial: crédito sí, préstamos no | Comprar a crédito es gasto y aumenta la deuda; pagar la tarjeta no es otro gasto |
-| RF-34 | Cuadrar una cuenta | A | Falta | Escribo lo que hay; si no coincide, muestra la diferencia y los movimientos desde la última vez que cuadró |
+| RF-34 | Cuadrar una cuenta | A | Hecho | Escribo lo que hay; si no coincide, muestra la diferencia y los movimientos desde la última vez que cuadró |
 
 ### Monedas
 

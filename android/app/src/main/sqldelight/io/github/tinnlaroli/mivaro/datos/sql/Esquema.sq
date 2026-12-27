@@ -110,7 +110,7 @@ CREATE TABLE pase (
   CHECK (moneda_sale <> moneda_llega OR sale = llega)   -- en la misma moneda no se pierde nada
 );
 
--- Conteo real de una cuenta. Sirve para ubicar desde cuándo no cuadra.
+-- Conteo real de una cuenta. Se guarda cuando coincide, para buscar la siguiente diferencia desde ahí.
 CREATE TABLE corte (
   id        TEXT PRIMARY KEY NOT NULL,
   cuenta_id TEXT NOT NULL REFERENCES cuenta(id),
@@ -303,7 +303,7 @@ CREATE TABLE antes (
 -- Lo que se quitó aquí y falta avisarlo a la hoja.
 CREATE TABLE quitado (
   id   TEXT PRIMARY KEY NOT NULL,
-  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo', 'activo', 'operacion'))
+  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'corte', 'limite', 'categoria', 'grupo', 'activo', 'operacion'))
 );
 
 -- ---------- Índices ----------

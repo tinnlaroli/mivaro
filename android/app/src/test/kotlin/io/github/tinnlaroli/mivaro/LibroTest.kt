@@ -127,6 +127,87 @@ class LibroTest {
         assertEquals(mapOf("Nu" to 100000L), saldos())
     }
 
+    private fun cuadre(id: String, l: Libro = libro) = l.cuentas.cuadres().getValue(id)
+
+    @Test fun cuadrarDiceLaDiferenciaSinCambiarNada() {
+        val nu = tarjeta("Nu", 125000)
+        assertEquals(-15000L, libro.cuentas.cuadrar(nu, 110000, false))
+        assertEquals(mapOf("Nu" to 125000L), saldos())
+        assertNull(cuadre(nu).cuando)
+        libro.movimientos.guardar(gasto(15000).copy(cuenta = nu))
+        assertEquals(0L, libro.cuentas.cuadrar(nu, 110000, false))
+        assertEquals(LocalDate.now(), cuadre(nu).cuando)
+        assertThrows(IllegalArgumentException::class.java) { libro.cuentas.cuadrar("no", 1, false) }
+    }
+
+    @Test fun loQueQuedaPorAclararNoTocaElTotalYSeVaAlAclararlo() {
+        val nu = tarjeta("Nu", 125000)
+        val total = libro.movimientos.saldo()
+        assertEquals(-15000L, libro.cuentas.cuadrar(nu, 110000, true))
+        assertEquals(listOf(mapOf("Nu" to 110000L), total, -15000L), listOf(saldos(), libro.movimientos.saldo(), cuadre(nu).diferencia))
+        assertNull("no cuadró", cuadre(nu).cuando)
+        assertEquals("no se muestra como un pase", 1, cuadre(nu).pases.size)
+        val pases = { texto("SELECT COUNT(*) FROM pase") }
+        val eran = pases()
+        libro.cuentas.cuadrar(nu, 110000, true)
+        assertEquals("repetir no la acumula", listOf(eran, "110000"), listOf(pases(), saldos()["Nu"].toString()))
+        // Aparece una parte.
+        libro.movimientos.guardar(gasto(10000).copy(cuenta = nu))
+        assertEquals(-5000L, libro.cuentas.cuadrar(nu, 110000, true))
+        assertEquals(listOf(110000L, -5000L), listOf(saldos()["Nu"], cuadre(nu).diferencia))
+        libro.movimientos.guardar(gasto(5000).copy(cuenta = nu))
+        assertEquals(0L, libro.cuentas.cuadrar(nu, 110000, false))
+        assertEquals(listOf(110000L, 0L, LocalDate.now()), listOf(saldos()["Nu"], cuadre(nu).diferencia, cuadre(nu).cuando))
+    }
+
+    @Test fun cuadrarUnaDeudaConDineroDeMas() {
+        val oro = tarjeta("Oro", -80000, TipoCuenta.CREDITO)
+        assertEquals(30000L, libro.cuentas.cuadrar(oro, -50000, true))
+        assertEquals(listOf(-50000L, 30000L), listOf(saldos()["Oro"], cuadre(oro).diferencia))
+        libro.cuentas.quitar(oro)
+        assertEquals("0", texto("SELECT COUNT(*) FROM pase"))
+    }
+
+    @Test fun losCuadresPasanDeUnTelefonoAOtro() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 125000)
+        val oro = tarjeta("Oro", 9000)
+        libro.cuentas.cuadrar(nu, 125000, false)
+        libro.cuentas.cuadrar(oro, 8000, true)
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(0L, libro.cuantosPorSubir())
+        val b = otroTelefono()
+        assertEquals("", b.sincronizar(h))
+        assertEquals(libro.foto(), b.foto())
+        assertEquals(LocalDate.now(), cuadre(nu, b).cuando)
+        // Allá se aclara una y se quita la otra.
+        b.movimientos.guardar(gasto(1000).copy(cuenta = oro))
+        assertEquals(0L, b.cuentas.cuadrar(oro, 8000, false))
+        b.cuentas.quitar(nu)
+        assertEquals("", b.sincronizar(h))
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(b.foto(), libro.foto())
+        assertEquals(listOf(mapOf("Oro" to 8000L), 0L), listOf(saldos(), cuadre(oro).diferencia))
+        assertEquals("1", texto("SELECT COUNT(*) FROM corte"))
+        // Si la pestaña se pierde, se vuelve a llenar.
+        h.extras.clear()
+        libro.sincronizar(h)
+        libro.sincronizar(h)
+        assertEquals(1, h.extras.values.count { it.getString("tipo") == "corte" })
+    }
+
+    @Test fun laVersion7ConservaLoQuitadoYAceptaCortes() {
+        val nu = tarjeta("Nu", 5000)
+        db.execute(null, "DROP TABLE quitado", 0)
+        db.execute(null, "CREATE TABLE quitado (id TEXT PRIMARY KEY NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo', 'activo', 'operacion')))", 0)
+        db.execute(null, "INSERT INTO quitado VALUES ('p', 'pase')", 0)
+        Esquema.migrate(db, 6, Esquema.version)
+        assertEquals(mapOf("Nu" to 5000L), saldos())
+        libro.cuentas.cuadrar(nu, 5000, false)
+        libro.cuentas.quitar(nu)
+        assertEquals("corte,cuenta,pase", texto("SELECT group_concat(tipo) FROM (SELECT DISTINCT tipo FROM quitado ORDER BY tipo)"))
+    }
+
     @Test fun quitarUnaTarjetaConservaLoDemas() {
         val nu = tarjeta("Nu", 100000)
         val otra = tarjeta("Otra", 5000)
@@ -471,6 +552,7 @@ class LibroTest {
         sincronizar({ m, e -> h.recibir(HojaAppsScript.escribir("k", m, e)) })!!
 
     private fun Libro.foto() = listOf(
+        cuentas.cuadres().mapValues { (_, q) -> listOf(q.cuando, q.diferencia, q.pases.map { listOf(it.fecha, it.centavos, it.otra) }.toSet()) },
         cuentas.todas().map { listOf(it.id, it.nombre, it.tipo, it.color, it.digitos, it.centavos, it.diseno) }.toSet(),
         catalogos.categorias().map { it.copy(revisar = false) }.toSet(), catalogos.grupos().map { it.copy(revisar = false) }.toSet(),
         catalogos.limites(), movimientos.saldo(), movimientos.todos().map { listOf(it.id, it.cuenta, it.categoria, it.grupo) }.toSet(),

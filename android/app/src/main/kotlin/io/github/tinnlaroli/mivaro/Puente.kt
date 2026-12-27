@@ -8,6 +8,7 @@ import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
 import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
 import io.github.tinnlaroli.mivaro.datos.Categoria
 import io.github.tinnlaroli.mivaro.datos.Contenido
+import io.github.tinnlaroli.mivaro.datos.Cuadre
 import io.github.tinnlaroli.mivaro.datos.Grupo
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.datos.precios.Hallazgo
@@ -63,6 +64,10 @@ class Puente(private val actividad: MainActivity) {
             val p = JSONObject(c.arguments as String)
             libro.cuentas.pasar(p.getString("de"), p.getString("a"), p.getLong("centavos"))
             subir()
+        }
+        "cuadrar" -> {
+            val p = JSONObject(c.arguments as String)
+            libro.cuentas.cuadrar(p.getString("cuenta"), p.getLong("contado"), p.getBoolean("dejar")).also { subir() }
         }
         "limite" -> {
             val a = JSONObject(c.arguments as String)
@@ -142,7 +147,7 @@ class Puente(private val actividad: MainActivity) {
         return JSONObject()
             .put("movimientos", JSONArray(libro.movimientos.todos().map { it.aJson() }))
             .put("saldo", libro.movimientos.saldo().centavos)
-            .put("cuentas", JSONArray(libro.cuentas.todas().map { it.aJson() }))
+            .put("cuentas", libro.cuentas.cuadres().let { q -> JSONArray(libro.cuentas.todas().map { it.aJson().con(q.getValue(it.id)) }) })
             .put("inversiones", inversiones()).put("verInversiones", ajustes.verInversiones)
             .put("preciosSolos", ajustes.preciosSolos).put("conBolsa", ajustes.claveBolsa.isNotEmpty()).put("ultimosPrecios", ajustes.ultimosPrecios)
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
@@ -231,6 +236,10 @@ internal fun cuentaDe(j: JSONObject) = Cuenta(
 internal fun Cuenta.aJson(): JSONObject = JSONObject()
     .put("id", id).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("color", color).put("digitos", digitos)
     .put("centavos", centavos).put("diseno", diseno)
+
+/** Le agrega a una tarjeta cuándo cuadró, lo que falta aclarar y sus pases. */
+internal fun JSONObject.con(q: Cuadre): JSONObject = put("cuadro", q.cuando?.toString().orEmpty()).put("diferencia", q.diferencia)
+    .put("pases", JSONArray(q.pases.map { JSONObject().put("fecha", it.fecha).put("centavos", it.centavos).put("otra", it.otra) }))
 
 internal fun activoDe(j: JSONObject) = Activo(
     j.optString("id"), TipoActivo.valueOf(j.getString("tipo").uppercase()), j.getString("simbolo"), j.getString("nombre"), j.optString("fuenteId"),

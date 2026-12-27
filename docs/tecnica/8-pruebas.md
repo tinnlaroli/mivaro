@@ -49,6 +49,7 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 | RF-31 | `Catalogos.kt` | `borrarUnaCategoriaPasaSusMovimientos`, `eliminar una con movimientos pregunta a dónde pasan` |
 | RF-32 | `Catalogos.kt`, `Respaldo.kt` | `filasDanadasOEscritasAManoNoRompenNada` |
 | RF-33 | `Cuentas.kt`, `tarjetas.dart` | `crear una de crédito guarda la deuda en negativo` |
+| RF-34 | `cuadrar.dart`, `Cuentas.kt` | `cuadrarDiceLaDiferenciaSinCambiarNada`, `loQueQuedaPorAclararNoTocaElTotalYSeVaAlAclararlo`, `losCuadresPasanDeUnTelefonoAOtro`, `anotar la compra que faltaba hace que cuadre solo` |
 | RF-43 | `Inversiones.kt` | `una acción lleva precio a mano y su compra se borra y se deshace`, `laEscritaAManoSeConecta` |
 | RF-44 | `Inversiones.kt`, `inversiones.dart` | `comprarSacaDineroPeroNoEsGasto`, `comprar cripto con una tarjeta`, `datosInvalidosNoEntran` |
 | RF-45 | `Inversiones.kt` | `loQueYaTeniasNoMueveDinero` |

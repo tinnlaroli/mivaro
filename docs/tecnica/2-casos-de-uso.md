@@ -35,6 +35,7 @@ flowchart LR
     C12(["CU-12 Buscar y seguir una inversión"])
     C13(["CU-13 Registrar compra o venta"])
     C14(["CU-14 Actualizar la app"])
+    C16(["CU-16 Cuadrar una tarjeta"])
   end
   U --- C1
   U --- C2
@@ -49,6 +50,7 @@ flowchart LR
   U --- C12
   U --- C13
   U --- C14
+  U --- C16
   C2 --- B
   C9 --- G
   C12 --- F
@@ -58,6 +60,7 @@ flowchart LR
   C10 -. "incluye" .-> C9
   C4 -. "extiende" .-> C1
   C13 -. "extiende" .-> C12
+  C16 -. "extiende" .-> C5
 ```
 
 Guardar una tarjeta, un pase, un límite, una categoría o una inversión también pide sincronizar.
@@ -303,6 +306,24 @@ Guardar una tarjeta, un pase, un límite, una categoría o una inversión tambi�
 - **3a. Falta el permiso de instalar:** se abre el ajuste de Android.
 - **3b. La huella no coincide:** se borra el archivo y se dice.
 
+## CU-16 Cuadrar una tarjeta con el banco
+
+| | |
+|---|---|
+| Actor | Persona |
+| Requerimientos | RF-34 |
+| Antes | Hay al menos una tarjeta |
+
+1. Con la tarjeta al frente, toca Cuadrar.
+2. Escribe cuánto dice su banco, cuánto debe o cuánto efectivo cuenta.
+3. Si coincide, se guarda el día. La próxima vez solo se revisa desde ahí.
+
+**Variantes**
+- **3a. No coincide:** se muestra la diferencia, los movimientos que podrían explicarla y lo que pasó desde la última vez que cuadró.
+- **3b. Faltó anotar algo o pasar dinero:** se abre el formulario con el monto puesto. Si con eso coincide, se guarda solo.
+- **3c. Está mal, repetido o en otra tarjeta:** se corrige o se elimina ahí mismo.
+- **3d. No sabe qué fue:** la tarjeta queda con lo que dice el banco y la diferencia, señalada en Cartera. El total de Inicio no cambia hasta aclararla.
+
 ## Casos propuestos
 
 Todavía no se construyen.
@@ -310,7 +331,6 @@ Todavía no se construyen.
 | Id | Caso | Requerimientos |
 |---|---|---|
 | CU-15 | Desbloquear con huella | RF-24 |
-| CU-16 | Cuadrar una tarjeta con el banco | RF-34 |
 | CU-17 | Ahorrar para una meta | RF-40, RF-41, RF-42 |
 | CU-18 | Usar varias monedas y ver el patrimonio | RF-35, RF-36, RF-37, RF-39, RF-49 |
 | CU-19 | Registrar pagos fijos | RF-22 |

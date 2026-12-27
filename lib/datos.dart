@@ -23,6 +23,11 @@ class Nativo {
   static Future<void> pasar(String de, String a, int centavos) =>
       _canal.invokeMethod('pasar', jsonEncode({'de': de, 'a': a, 'centavos': centavos}));
 
+  /// Compara lo que hay de verdad con lo anotado y devuelve la diferencia. Si es cero, recuerda que hoy cuadró.
+  /// Con [dejar], la tarjeta queda con lo contado y lo que falte, por aclarar.
+  static Future<int> cuadrar(String cuenta, int contado, {bool dejar = false}) async =>
+      await _canal.invokeMethod<int>('cuadrar', jsonEncode({'cuenta': cuenta, 'contado': contado, 'dejar': dejar})) ?? 0;
+
   static Future<void> guardarRubro(Rubro r) => _canal.invokeMethod('guardarRubro', jsonEncode(r.aJson()));
 
   /// [destino] es el id de a dónde pasan sus movimientos; vacío si no tiene, o para dejarlos sin grupo.
@@ -132,12 +137,23 @@ class Mov {
       };
 }
 
+/// Dinero que se pasó de una tarjeta a otra, visto desde una de ellas. [otra] vacía: se editó el saldo.
+typedef Pase = ({String fecha, int centavos, String otra});
+
 /// Una tarjeta, el ahorro o el efectivo. [centavos] es negativo si se debe.
 class Cuenta {
   /// [diseno] es uno de `disenosTarjeta`.
   final String id, nombre, tipo, color, digitos, diseno;
   final int centavos;
-  const Cuenta({this.id = '', required this.nombre, required this.tipo, this.color = 'azul', this.digitos = '', this.diseno = 'monedas', this.centavos = 0});
+
+  /// Último día que coincidió con el banco; vacío si nunca.
+  final String cuadro;
+
+  /// Lo que se dejó por aclarar, ya contado en [centavos]. Negativo si falta dinero.
+  final int diferencia;
+  final List<Pase> pases;
+  const Cuenta({this.id = '', required this.nombre, required this.tipo, this.color = 'azul', this.digitos = '', this.diseno = 'monedas', this.centavos = 0})
+      : cuadro = '', diferencia = 0, pases = const [];
 
   Cuenta.deJson(Map<String, dynamic> j)
       : id = j['id'] as String,
@@ -146,6 +162,12 @@ class Cuenta {
         color = j['color'] as String,
         digitos = j['digitos'] as String,
         diseno = j['diseno'] as String? ?? 'monedas',
+        cuadro = j['cuadro'] as String? ?? '',
+        diferencia = j['diferencia'] as int? ?? 0,
+        pases = [
+          for (final p in j['pases'] as List? ?? const [])
+            (fecha: (p as Map)['fecha'] as String, centavos: p['centavos'] as int, otra: p['otra'] as String),
+        ],
         centavos = j['centavos'] as int;
 
   bool get debe => centavos < 0;

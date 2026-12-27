@@ -44,6 +44,7 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
 - **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
+- **Cuadra con tu banco.** Escribe lo que dice tu banco y MiVaro te muestra la diferencia y los movimientos donde puede estar.
 - **Sigue acciones, índices y cripto, aunque no hayas comprado.** Búscalos por nombre y mira su precio y su gráfica de hasta un año. Si compraste, anota cuánto y ve lo que ganas o pierdes. Si no inviertes, se apaga.
 - **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
 - **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
@@ -82,13 +83,13 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Instalador firmado y actualizaciones desde la app
 - [x] Categorías y grupos propios
 - [x] Respaldo de tarjetas, límites y categorías en tu hoja
-- [ ] Cuadrar el saldo de una tarjeta con el del banco
+- [x] Cuadrar el saldo de una tarjeta con el del banco
 - [ ] Ordenar las categorías a tu gusto
 - [ ] Huella y respaldo cifrado en un archivo
 - [ ] Metas de ahorro y varias monedas
 - [x] Seguimiento de cripto, acciones y fondos
 - [x] Buscador, lista de seguimiento e historial de precios
-- [ ] Probar los precios de acciones con una clave real
+- [x] Probar los precios de acciones con una clave real
 - [ ] Dividendos
 
 El plan completo está en [etapas](docs/etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.

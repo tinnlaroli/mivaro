@@ -8,10 +8,11 @@ ORDER BY c.orden, c.rowid;
 saldoDe:
 SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM saldo_cuenta WHERE cuenta_id = ?;
 
--- Movimientos, pases, compras y apps de banco que la mencionan.
+-- Movimientos, pases, compras, cortes y apps de banco que la mencionan.
 usos:
 SELECT (SELECT COUNT(*) FROM mov WHERE cuenta_id = :id) + (SELECT COUNT(*) FROM pase WHERE de = :id OR a = :id)
-  + (SELECT COUNT(*) FROM operacion WHERE cuenta_id = :id) + (SELECT COUNT(*) FROM app WHERE cuenta_id = :id);
+  + (SELECT COUNT(*) FROM operacion WHERE cuenta_id = :id) + (SELECT COUNT(*) FROM app WHERE cuenta_id = :id)
+  + (SELECT COUNT(*) FROM corte WHERE cuenta_id = :id);
 
 existe:
 SELECT COUNT(*) FROM cuenta WHERE id = ?;
@@ -42,6 +43,41 @@ UPDATE cuenta SET orden = :orden WHERE id = :id;
 pasar:
 INSERT INTO pase (id, fecha, de, a, moneda_sale, sale, moneda_llega, llega, motivo)
 VALUES (:id, :fecha, :de, :a, :moneda, :centavos, :moneda, :centavos, :motivo);
+
+-- ---------- Cuadrar ----------
+
+-- Lo que se dejó por aclarar es un pase sin otra punta con esta nota. Negativo si falta dinero.
+diferencias:
+SELECT cuenta_id, CAST(SUM(centavos) AS INTEGER) AS centavos FROM (
+  SELECT a AS cuenta_id, llega AS centavos FROM pase WHERE nota = 'diferencia' AND de IS NULL AND sync <> 2
+  UNION ALL SELECT de, -sale FROM pase WHERE nota = 'diferencia' AND a IS NULL AND sync <> 2
+) GROUP BY cuenta_id;
+
+dejarDiferencia:
+UPDATE pase SET nota = 'diferencia' WHERE id = ?;
+
+anotarSinDiferencia:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'pase' FROM pase WHERE nota = 'diferencia' AND (de = :id OR a = :id);
+
+borrarDiferencia:
+DELETE FROM pase WHERE nota = 'diferencia' AND (de = :id OR a = :id);
+
+-- La última vez que lo contado y lo esperado coincidieron.
+cortes:
+SELECT cuenta_id, CAST(MAX(momento) AS INTEGER) AS momento FROM corte WHERE contado = esperado AND sync <> 2 GROUP BY cuenta_id;
+
+cortar:
+INSERT INTO corte (id, cuenta_id, momento, contado, esperado) VALUES (:id, :cuenta, :momento, :contado, :contado);
+
+ultimosPases:
+SELECT fecha, de, a, sale, llega FROM pase WHERE (de = :id OR a = :id) AND nota <> 'diferencia' AND sync <> 2
+ORDER BY fecha DESC, rowid DESC LIMIT 30;
+
+anotarCortes:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'corte' FROM corte WHERE cuenta_id = ?;
+
+borrarCortes:
+DELETE FROM corte WHERE cuenta_id = ?;
 
 -- Quitar una cuenta: su dinero vuelve a quedar sin asignar y el total no cambia.
 soltarMovimientos:

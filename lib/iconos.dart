@@ -51,6 +51,8 @@ abstract final class Iconos {
   static const tarjeta = IconData(0xe1d2, fontFamily: _p);
   static const ahorro = IconData(0xea04, fontFamily: _p);
   static const efectivo = IconData(0xe588, fontFamily: _p);
+  static const cuadrar = IconData(0xe750, fontFamily: _p);
+  static const pregunta = IconData(0xe3e8, fontFamily: _p);
   static const pasar = IconData(0xe0a0, fontFamily: _p);
   static const actualizar = IconData(0xe094, fontFamily: _p);
   static const cripto = IconData(0xe618, fontFamily: _p);

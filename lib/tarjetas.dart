@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'animar.dart';
 import 'avisos.dart';
+import 'cuadrar.dart';
 import 'datos.dart';
 import 'disenos.dart';
 import 'iconos.dart';
@@ -53,7 +54,7 @@ class _SeccionCarteraState extends State<SeccionCartera> {
     final h = await showModalBottomSheet<Hecho>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _Pasar(de: de, otras: [for (final c in e.cuentas) if (c.id != de.id) c]),
+      builder: (_) => PasarDinero(de: de, otras: [for (final c in e.cuentas) if (c.id != de.id) c]),
     );
     if (h == null) return;
     await app.cargar();
@@ -181,14 +182,22 @@ class _SeccionCarteraState extends State<SeccionCartera> {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (final (i, n, f) in [
             if (e.cuentas.length > 1) (Iconos.pasar, 'Pasar dinero', (BuildContext _) => pasar(c)),
+            (Iconos.cuadrar, 'Cuadrar', (BuildContext x) => cuadrar(x, c)),
             (Iconos.editar, 'Editar saldo', (BuildContext x) => abrir(x, c)),
           ])
-            SizedBox(width: 104, child: Opcion(i, n, alTocar: f)),
+            Flexible(child: SizedBox(width: 104, child: Opcion(i, n, alTocar: f))),
         ]),
       ),
       Funde(
         de: c.id,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (c.diferencia != 0)
+            _porAclarar(c)
+          else if (c.cuadro.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(margen, 4, margen, 0),
+              child: Text('Cuadró ${elDia(c.cuadro)}.', textAlign: TextAlign.center, style: t.textTheme.bodySmall),
+            ),
           Seccion('Con ${c.nombre}'),
           if (suyos.isEmpty)
             Padding(
@@ -203,6 +212,25 @@ class _SeccionCarteraState extends State<SeccionCartera> {
       ),
     ]);
   }
+
+  void cuadrar(BuildContext desde, Cuenta c) =>
+      abrirEnCirculo<void>(context, desde, PantallaCuadrar(app, c), color: colorTarjeta(c.color), icono: Iconos.cuadrar);
+
+  Widget _porAclarar(Cuenta c) => Padding(
+        padding: const EdgeInsets.fromLTRB(margen, 8, margen, 0),
+        child: Card(
+          child: Builder(
+            builder: (x) => ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+              leading: Icon(Iconos.pregunta, color: Tonos.de(context).ahorroTexto),
+              title: Text('${c.diferencia < 0 ? 'Faltan' : 'Sobran'} ${dinero(c.diferencia.abs())} por aclarar'),
+              subtitle: const Text('Toca para buscar qué fue.'),
+              trailing: const Icon(Iconos.derecha),
+              onTap: () => cuadrar(x, c),
+            ),
+          ),
+        ),
+      );
 
   /// Hay más dinero en las tarjetas que en lo anotado: falta un ingreso, y solo la persona sabe cuál.
   Widget _deMas(int cuanto) => Padding(
@@ -774,17 +802,21 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
 }
 
 /// Mover dinero de una tarjeta a otra: un retiro, un ahorro o el pago de la de crédito.
-class _Pasar extends StatefulWidget {
+class PasarDinero extends StatefulWidget {
   final Cuenta de;
   final List<Cuenta> otras;
-  const _Pasar({required this.de, required this.otras});
+
+  /// Al revés: el dinero llega a [de] desde la que se elija.
+  final bool alReves;
+  final int? centavos;
+  const PasarDinero({super.key, required this.de, required this.otras, this.alReves = false, this.centavos});
 
   @override
-  State<_Pasar> createState() => _PasarState();
+  State<PasarDinero> createState() => _PasarState();
 }
 
-class _PasarState extends State<_Pasar> {
-  final monto = TextEditingController();
+class _PasarState extends State<PasarDinero> {
+  late final monto = TextEditingController(text: widget.centavos == null ? '' : escrito(widget.centavos!));
   late String a = widget.otras.first.id;
   String? falla;
 
@@ -795,10 +827,11 @@ class _PasarState extends State<_Pasar> {
   }
 
   Future<void> pasar(int n) async {
-    final destino = widget.otras.firstWhere((c) => c.id == a);
+    final otra = widget.otras.firstWhere((c) => c.id == a);
+    final (sale, llega) = widget.alReves ? (otra, widget.de) : (widget.de, otra);
     try {
-      await Nativo.pasar(widget.de.id, a, n);
-      if (mounted) Navigator.pop(context, Hecho('Pasaste ${pesos(n)} a ${destino.nombre}', () => Nativo.pasar(destino.id, widget.de.id, n)));
+      await Nativo.pasar(sale.id, llega.id, n);
+      if (mounted) Navigator.pop(context, Hecho('Pasaste ${pesos(n)} a ${llega.nombre}', () => Nativo.pasar(llega.id, sale.id, n)));
     } on PlatformException catch (x) {
       if (mounted) setState(() => falla = x.message ?? 'No se pudo pasar');
     }
@@ -807,18 +840,18 @@ class _PasarState extends State<_Pasar> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context), n = centavosDe(monto.text);
-    final destino = widget.otras.firstWhere((c) => c.id == a);
+    final destino = widget.alReves ? widget.de : widget.otras.firstWhere((c) => c.id == a);
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.only(bottom: 12 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(margen, 0, margen, 4),
-            child: Text('Pasar dinero de ${widget.de.nombre}', style: t.textTheme.titleLarge),
+            child: Text('Pasar dinero ${widget.alReves ? 'a' : 'de'} ${widget.de.nombre}', style: t.textTheme.titleLarge),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(margen, 0, margen, 14),
-            child: Text('No cuenta como ingreso ni egreso. ¿A cuál?', style: t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant)),
+            child: Text('No cuenta como ingreso ni egreso. ${widget.alReves ? '¿De cuál salió?' : '¿A cuál?'}', style: t.textTheme.bodyMedium!.copyWith(color: t.colorScheme.onSurfaceVariant)),
           ),
           EligeTarjeta(cuentas: widget.otras, elegida: a, opcional: false, alElegir: (x) => setState(() => a = x)),
           Padding(
@@ -827,7 +860,7 @@ class _PasarState extends State<_Pasar> {
               TextField(
                 key: const Key('pasar'),
                 controller: monto,
-                autofocus: true,
+                autofocus: widget.centavos == null,
                 onChanged: (_) => setState(() => falla = null),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))],

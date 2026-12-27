@@ -1,30 +1,30 @@
 # Estado actual
 
-Versión 0.3.7. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
+Versión 0.3.8. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
 
 ## Qué está programado
 
 | Parte | Qué hace | Dónde |
 |---|---|---|
 | Pantallas (Flutter) | Inicio con gráfica del saldo, movimientos con búsqueda, mes con mosaico y límites, formulario y ajustes; deslizar para eliminar, editar o registrar; claro u oscuro | `lib/` |
-| Tarjetas | Cartera con débito, crédito, ahorro y efectivo; una instalación nueva empieza con Efectivo; repartir el dinero, pasarlo de una a otra y recordar la de cada banco; siete colores y ocho diseños | `tarjetas.dart`, `disenos.dart`, `Cuentas.kt` |
+| Tarjetas | Cartera con débito, crédito, ahorro y efectivo; una instalación nueva empieza con Efectivo; repartir el dinero, pasarlo de una a otra y recordar la de cada banco; siete colores y ocho diseños. Cuadrar cada una con lo que dice el banco, buscar la diferencia o dejarla por aclarar | `tarjetas.dart`, `cuadrar.dart`, `disenos.dart`, `Cuentas.kt` |
 | Inversiones | Dentro de Cartera: buscar mientras se escribe, seguir sin comprar, precio e historial de hasta un año, compras y ventas, costo promedio y valor aproximado. Cripto con CoinGecko; acciones, fondos e índices con DataBursatil y la clave de cada persona; lo demás, a mano | `inversiones.dart`, `bolsa.dart`, `Inversiones.kt`, `dominio/inversion/`, `datos/precios/` |
 | Categorías y grupos | Crear, renombrar, elegir entre 99 iconos y eliminar. Lo que se elimina con movimientos los pasa a otra | `catalogos.dart`, `Catalogos.kt` |
 | Versiones | GitHub compila y firma el instalador; la app avisa, lo baja, comprueba su huella y lo instala. Ya se probó en un teléfono | `publicar.yml`, `Actualizar.kt` |
 | Detector (Kotlin) | Lee avisos de las apps elegidas y saca monto, tipo y lugar | `Escucha.kt`, `dominio/aviso/lectores/` |
 | Aprobación | Notificación con Registrar, Editar e Ignorar | `Avisar.kt` |
-| Datos | Base SQLite versión 6 en el teléfono; recuerda correcciones por comercio y migra las versiones anteriores | `datos/`, `sqldelight/` |
+| Datos | Base SQLite versión 7 en el teléfono; recuerda correcciones por comercio y migra las versiones anteriores | `datos/`, `sqldelight/` |
 | Importar | Lee un .xlsx con el formato de la plantilla, muestra lo que trae y no repite. Al conectar esa misma hoja, reconoce lo importado | `ArchivoExcel.kt`, `Movimientos.kt` |
-| Sincronización | Sube cambios y baja la hoja cuando hay internet. También tarjetas, saldos, pases, límites, categorías, grupos e inversiones: un teléfono nuevo los recupera al conectar la hoja | `Sincronizar.kt`, `Respaldo.kt`, `apps-script/Codigo.gs` |
+| Sincronización | Sube cambios y baja la hoja cuando hay internet. También tarjetas, saldos, pases, cuadres, límites, categorías, grupos e inversiones: un teléfono nuevo los recupera al conectar la hoja | `Sincronizar.kt`, `Respaldo.kt`, `apps-script/Codigo.gs` |
 | Acceso rápido | Botón en el panel rápido y al dejar presionado el icono | `Mosaico.kt` |
 
 ## Qué está probado
 
 | Prueba | Resultado | Qué no cubre |
 |---|---|---|
-| 54 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
+| 61 de Flutter: cálculos, flujos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
 | 12 del detector | Pasan | Los textos imitan **correos** de los bancos, no notificaciones reales |
-| 81 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
+| 86 de la base, las tarjetas, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
 | Script de la hoja | Pasa | Usa una hoja simulada, no Google |
 
 No hay pruebas automáticas de la conexión con la hoja desde Android ni de los botones de la notificación.
@@ -40,4 +40,4 @@ No hay pruebas automáticas de la conexión con la hoja desde Android ni de los 
 7. **Una categoría creada en la app no se agrega sola a las listas de una hoja propia:** sus movimientos llegan, pero hay que ponerla en el Resumen para que se sume. Renombrarla sí cambia las listas. Falta también cambiar su orden.
 8. **La tarjeta que se propone para cada banco y lo aprendido de los avisos viven solo en el teléfono.** El orden de la cartera tampoco pasa de un teléfono a otro.
 9. **Solo maneja pesos.** Las tablas de metas existen, sin pantallas.
-10. **DataBursatil no se ha probado con una clave real:** se programó con su documentación y respuestas simuladas. No da historial de índices, así que su gráfica se arma con los días que se siguen. Faltan dividendos y divisiones. El precio de CoinGecko se comprobó desde la computadora, no desde un teléfono.
+10. **DataBursatil ya funciona con una clave real en un teléfono;** falta medir cuántos créditos gasta. No da historial de índices, así que su gráfica se arma con los días que se siguen. Faltan dividendos y divisiones. El precio de CoinGecko se comprobó desde la computadora, no desde un teléfono.

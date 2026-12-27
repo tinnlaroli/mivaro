@@ -54,7 +54,7 @@ class _AnotarState extends State<Anotar> {
       concepto.text = m.concepto;
       notas.text = m.notas;
       ingreso = m.ingreso;
-      categoria = m.categoria;
+      categoria = m.categoria.isEmpty && !editando ? null : m.categoria;
       grupo = m.grupo;
       _grupoElegido = true;
       mas = m.notas.isNotEmpty || m.grupo.isNotEmpty;

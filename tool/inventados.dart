@@ -82,7 +82,7 @@ class Inventados {
           ('nu', 'Nómina', 'debito', 'azul', '4821', 643000, 'olas'), ('cr', 'Crédito', 'credito', 'vino', '1096', -98000, 'greca'),
           ('ah', 'Ahorro', 'ahorro', 'verde', '7730', 350000, 'cerros'), ('ef', 'Efectivo', 'efectivo', 'mostaza', '', 62000, 'monedas'),
         ])
-          {'id': id, 'nombre': n, 'tipo': t, 'color': c, 'digitos': d, 'centavos': x, 'diseno': dis},
+          {'id': id, 'nombre': n, 'tipo': t, 'color': c, 'digitos': d, 'centavos': x, 'diseno': dis, if (id == 'nu') 'cuadro': dia(9)},
       ],
       'sinLeer': <Object>[], 'saldo': saldo, 'limites': {'Comida': 250000, 'Personal y salidas': 40000}, 'version': '0.2.0', 'porSubir': 0, 'numApps': 2, 'ultimaSync': DateTime.now().millisecondsSinceEpoch - 120000, 'conectado': true,
       'permisoLeer': true, 'permisoAvisar': true, 'error': '', 'nombre': '',

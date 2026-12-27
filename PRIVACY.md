@@ -10,7 +10,7 @@ MiVaro no tiene servidor, cuentas de usuario, anuncios ni analítica.
 | Texto de avisos con monto | Se guarda en el teléfono para que decidas. Se borra 90 días después de tu decisión, cuando llega un aviso nuevo; la decisión se conserva |
 | Lista de apps instaladas | Se usa en el teléfono para que elijas las de dinero |
 | Archivo de Excel | Se lee en el teléfono solo cuando lo eliges o lo compartes con MiVaro. No se guarda una copia del archivo |
-| Hoja de Google | Solo si la conectas: los movimientos aprobados, las tarjetas, los pases entre ellas, los límites, las categorías y las inversiones van a tu propia hoja. Los avisos no se envían |
+| Hoja de Google | Solo si la conectas: los movimientos aprobados, las tarjetas, los pases entre ellas, cuándo cuadraron con tu banco, los límites, las categorías y las inversiones van a tu propia hoja. Los avisos no se envían |
 | Tarjetas | Solo el nombre, el saldo y, si quieres, los últimos 4 números. Si conectas tu hoja se copian ahí, en una pestaña oculta llamada App |
 | Inversiones | Se guardan en el teléfono, y en tu hoja si la conectas. Los precios se consultan al abrir la app, a lo mucho cada media hora, y se apagan en Ajustes. Lo que escribes a mano no se consulta |
 | CoinGecko | Da el precio de las cripto. Recibe lo que escribes en el buscador de inversiones, qué cripto ves o sigues y tu dirección de internet; nunca cuánto tienes ni cuánto pagaste |

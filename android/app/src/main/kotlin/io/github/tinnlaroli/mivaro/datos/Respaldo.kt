@@ -16,7 +16,7 @@ class Extra(val id: String, val tipo: String, val datos: JSONObject?, val rev: L
 class Recuperado(val error: String, val falta: Boolean, val porQuitar: List<Extra> = emptyList())
 
 /**
- * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases, límites, categorías, grupos e
+ * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases, cortes, límites, categorías, grupos e
  * inversiones. Lo quitado se marca en vez de borrarse allá; así, si la pestaña se pierde, el teléfono la vuelve a llenar
  * en lugar de creer que todo se quitó.
  */
@@ -41,6 +41,9 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             Extra(it.id, "pase", JSONObject().put("fecha", it.fecha).put("de", it.de.orEmpty()).put("a", it.a.orEmpty())
                 .put("monedaSale", it.moneda_sale).put("sale", it.sale).put("monedaLlega", it.moneda_llega).put("llega", it.llega)
                 .put("motivo", it.motivo).put("nota", it.nota), it.rev)
+        } + q.cortesPorSubir().executeAsList().map {
+            Extra(it.id, "corte", JSONObject().put("cuenta", it.cuenta_id).put("momento", it.momento).put("contado", it.contado)
+                .put("esperado", it.esperado), it.rev)
         } + q.limitesPorSubir().executeAsList().map {
             Extra(it.id, "limite", JSONObject().put("categoria", it.categoria).put("moneda", it.moneda).put("centavos", it.centavos), it.rev)
         } + q.activosPorSubir().executeAsList().map {
@@ -62,6 +65,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             e.datos == null -> q.olvidarQuitado(e.id)
             e.tipo == "cuenta" -> q.cuentaSubida(e.id, e.rev)
             e.tipo == "pase" -> q.paseSubido(e.id, e.rev)
+            e.tipo == "corte" -> q.corteSubido(e.id, e.rev)
             e.tipo == "categoria" -> q.categoriaSubida(e.id, e.rev)
             e.tipo == "grupo" -> q.grupoSubido(e.id, e.rev)
             e.tipo == "limite" -> q.limiteSubido(e.id, e.rev)
@@ -91,6 +95,10 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             else if (p.id in aqui) q.bajarPase(p.fecha, p.de, p.a, p.moneda, p.centavos, p.motivo, p.nota, p.id)
             else q.bajarPaseNuevo(p.id, p.fecha, p.de, p.a, p.moneda, p.centavos, p.moneda, p.centavos, p.motivo, p.nota)
         }
+        for (c in leer("corte", ::Corte)) {
+            if (base.cuentasQueries.existe(c.cuenta).executeAsOne() == 0L) malos++
+            else q.bajarCorte(c.id, c.cuenta, c.momento, c.contado, c.esperado)
+        }
         for (l in leer("limite", ::Tope)) catalogos.bajarLimite(l.categoria, l.centavos, l.moneda)
 
         for (a in leer("activo", ::Inversion)) {
@@ -108,6 +116,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         val seQuitan = hoja.filter { it.datos == null && aqui[it.id] == 0L }
         for (e in seQuitan) when (e.tipo) {
             "pase" -> q.borrarPase(e.id)
+            "corte" -> q.borrarCorte(e.id)
             "limite" -> q.borrarLimite(e.id)
             "operacion" -> base.inversionesQueries.borrarOperacion(e.id)
         }
@@ -123,6 +132,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             q.soltarSalidas(e.id)
             q.soltarLlegadas(e.id)
             q.soltarOperaciones(e.id)
+            base.cuentasQueries.borrarCortes(e.id)
             base.cuentasQueries.borrar(e.id)
         }
 
@@ -131,6 +141,7 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         for (id in perdidos) {
             q.resubirCuenta(id)
             q.resubirPase(id)
+            q.resubirCorte(id)
             q.resubirLimite(id)
             q.resubirCategoria(id)
             q.resubirGrupo(id)
@@ -189,6 +200,14 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         val motivo: String = d.getString("motivo").also { require(it in MOTIVOS) }
         val nota: String = d.optString("nota")
         init { require(de != a && centavos > 0 && moneda == PESOS && d.getString("monedaLlega") == PESOS && d.getLong("llega") == centavos) }
+    }
+
+    private class Corte(e: Extra, d: JSONObject) {
+        val id = e.id
+        val cuenta: String = d.getString("cuenta")
+        val momento = d.getLong("momento")
+        val contado = d.getLong("contado")
+        val esperado = d.getLong("esperado")
     }
 
     private class Tope(@Suppress("UNUSED_PARAMETER") e: Extra, d: JSONObject) {

@@ -29,7 +29,11 @@ class Seccion extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(margen, accion == null ? 26 : 14, accion == null ? margen : 6, accion == null ? 8 : 0),
         child: Row(children: [
           Expanded(child: Semantics(header: true, child: Text(titulo, style: Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 19)))),
-          if (accion != null) TextButton(onPressed: alTocar, child: Text(accion!)),
+          if (accion != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .6),
+              child: TextButton(onPressed: alTocar, child: Text(accion!)),
+            ),
         ]),
       );
 }

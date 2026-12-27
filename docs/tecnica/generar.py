@@ -30,7 +30,7 @@ TABLAS = {
     "cuenta": "Tarjetas, ahorro y efectivo.",
     "mov": "Ingresos y egresos aprobados.",
     "pase": "Dinero que cambia de cuenta sin entrar ni salir.",
-    "corte": "Conteo real de una cuenta. **Todavía no se usa** (RF-34).",
+    "corte": "El día y el monto en que una cuenta coincidió con el banco (RF-34).",
     "limite": "Tope mensual de una categoría.",
     "fijo": "Pagos e ingresos que se repiten. **Todavía no se usa** (RF-22).",
     "fijo_vez": "Fechas de un fijo ya atendidas. **Todavía no se usa** (RF-22).",
