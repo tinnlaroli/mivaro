@@ -1,0 +1,82 @@
+-- Las que siguen en curso primero; las cumplidas al final.
+todas:
+SELECT id, nombre, icono, color, objetivo, limite, activa FROM meta WHERE sync <> 2 ORDER BY activa DESC, rowid DESC;
+
+aportes:
+SELECT id, meta_id, cuenta_id, fecha, centavos FROM aporte WHERE sync <> 2 ORDER BY fecha DESC, rowid DESC;
+
+existe:
+SELECT COUNT(*) FROM meta WHERE id = ?;
+
+estaActiva:
+SELECT activa FROM meta WHERE id = ?;
+
+insertar:
+INSERT INTO meta (id, nombre, icono, color, moneda, objetivo, limite) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+cambiar:
+UPDATE meta SET nombre = :nombre, icono = :icono, color = :color, objetivo = :objetivo, limite = :limite, sync = 1, rev = rev + 1 WHERE id = :id;
+
+activar:
+UPDATE meta SET activa = :activa, sync = 1, rev = rev + 1 WHERE id = :id;
+
+-- Lo que una cuenta tiene apartado en metas en curso.
+apartadoEn:
+SELECT CAST(COALESCE(SUM(p.centavos), 0) AS INTEGER) FROM apartado p JOIN meta m ON m.id = p.meta_id
+WHERE p.cuenta_id = ? AND m.activa = 1;
+
+apartadoDe:
+SELECT CAST(COALESCE(SUM(centavos), 0) AS INTEGER) FROM apartado WHERE meta_id = ? AND cuenta_id = ?;
+
+aportar:
+INSERT INTO aporte (id, meta_id, cuenta_id, moneda, fecha, centavos) VALUES (?, ?, ?, ?, ?, ?);
+
+anotarAporte:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'aporte' FROM aporte WHERE id = ?;
+
+anotarAportesDe:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'aporte' FROM aporte WHERE meta_id = ?;
+
+anotarAportesDeCuenta:
+INSERT OR REPLACE INTO quitado (id, tipo) SELECT id, 'aporte' FROM aporte WHERE cuenta_id = ?;
+
+borrarAporte:
+DELETE FROM aporte WHERE id = ?;
+
+borrarAportesDe:
+DELETE FROM aporte WHERE meta_id = ?;
+
+borrarAportesDeCuenta:
+DELETE FROM aporte WHERE cuenta_id = ?;
+
+borrar:
+DELETE FROM meta WHERE id = ?;
+
+-- ---------- Copia en la hoja ----------
+
+metasPorSubir:
+SELECT id, nombre, icono, color, moneda, objetivo, limite, activa, rev FROM meta WHERE sync <> 0;
+
+aportesPorSubir:
+SELECT id, meta_id, cuenta_id, moneda, fecha, centavos, rev FROM aporte WHERE sync <> 0;
+
+metaSubida:
+UPDATE meta SET sync = 0 WHERE id = ? AND rev = ?;
+
+aporteSubido:
+UPDATE aporte SET sync = 0 WHERE id = ? AND rev = ?;
+
+resubirMeta:
+UPDATE meta SET sync = 1 WHERE id = ?;
+
+resubirAporte:
+UPDATE aporte SET sync = 1 WHERE id = ?;
+
+bajarNueva:
+INSERT INTO meta (id, nombre, moneda, sync) VALUES (?, '', ?, 0);
+
+bajar:
+UPDATE meta SET nombre = :nombre, icono = :icono, color = :color, objetivo = :objetivo, limite = :limite, activa = :activa WHERE id = :id;
+
+bajarAporte:
+INSERT OR REPLACE INTO aporte (id, meta_id, cuenta_id, moneda, fecha, centavos, sync) VALUES (?, ?, ?, ?, ?, ?, 0);

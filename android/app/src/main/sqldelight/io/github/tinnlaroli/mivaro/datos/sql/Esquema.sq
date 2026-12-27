@@ -1,4 +1,4 @@
--- Base local, versión 6. Una base por libro (ver docs/tecnica/4-base-de-datos.md).
+-- Base local, versión 8. Una base por libro (ver docs/tecnica/4-base-de-datos.md).
 -- Compatible con el SQLite de Android 8 (3.18): sin UPSERT, STRICT ni funciones de ventana.
 -- Requiere PRAGMA foreign_keys = ON en cada conexión.
 --
@@ -168,10 +168,11 @@ CREATE TABLE meta (
   moneda   TEXT NOT NULL REFERENCES moneda(codigo),
   objetivo INTEGER CHECK (objetivo > 0),      -- NULL = ahorrar sin tope
   limite   TEXT,                              -- fecha deseada
-  activa   INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  activa   INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),   -- 0 = ya se cumplió: su dinero quedó libre
   sync     INTEGER NOT NULL DEFAULT 1 CHECK (sync IN (0, 1, 2)),
   rev      INTEGER NOT NULL DEFAULT 0,
   error    TEXT NOT NULL DEFAULT '',
+  color    TEXT NOT NULL DEFAULT 'mostaza',
   UNIQUE (id, moneda)
 );
 
@@ -303,7 +304,8 @@ CREATE TABLE antes (
 -- Lo que se quitó aquí y falta avisarlo a la hoja.
 CREATE TABLE quitado (
   id   TEXT PRIMARY KEY NOT NULL,
-  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'corte', 'limite', 'categoria', 'grupo', 'activo', 'operacion'))
+  tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'corte', 'limite', 'categoria', 'grupo', 'activo', 'operacion',
+    'meta', 'aporte', 'fijo'))
 );
 
 -- ---------- Índices ----------
@@ -315,6 +317,7 @@ CREATE INDEX mov_por_subir  ON mov(sync) WHERE sync <> 0;
 CREATE INDEX pase_de        ON pase(de);
 CREATE INDEX pase_a         ON pase(a);
 CREATE INDEX aporte_meta    ON aporte(meta_id);
+CREATE INDEX aporte_cuenta  ON aporte(cuenta_id);
 CREATE INDEX corte_cuenta   ON corte(cuenta_id, momento);
 CREATE INDEX operacion_por  ON operacion(cuenta_id, activo_id, fecha);
 CREATE INDEX aviso_estado   ON aviso(estado, momento);

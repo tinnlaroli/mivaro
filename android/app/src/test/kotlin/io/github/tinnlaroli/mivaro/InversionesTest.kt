@@ -389,6 +389,7 @@ class InversionesTest {
             "INSERT INTO activo (id, tipo, simbolo, nombre, moneda) VALUES ('x', 'otro', 'X', 'X', 'MXN')",
             "INSERT INTO operacion (id, fecha, cuenta_id, activo_id, tipo, cantidad, moneda, centavos) VALUES ('o', '2027-01-01', '$nu', 'x', 'compra', 100, 'MXN', 500)",
         ).forEach { db.execute(null, it, 0) }
+        sinVersion8(db)
         Esquema.migrate(db, 5, Esquema.version)
         assertEquals(antes.centavos - 500, libro.movimientos.saldo().centavos)
         assertEquals("o", inv.todas().single().operaciones.single().id)

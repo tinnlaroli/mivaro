@@ -80,7 +80,7 @@ class Catalogos(private val base: Base) {
             destino
         }
         q.moverMovimientos(a, id)
-        q.juntarFijos(a, id)
+        base.fijosQueries.moverCategoria(a, id)
         q.juntarAvisos(a, id)
         if (destino.isNotEmpty()) {
             q.juntarReglas(a, id)

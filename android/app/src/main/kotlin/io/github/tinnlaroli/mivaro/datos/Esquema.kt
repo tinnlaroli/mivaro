@@ -11,7 +11,7 @@ import io.github.tinnlaroli.mivaro.dominio.dinero.PESOS
 
 /** Crea la base o la trae desde una versión anterior. Android lo corre dentro de una sola transacción. */
 object Esquema : SqlSchema<QueryResult.Value<Unit>> {
-    override val version = 7L
+    override val version = 8L
 
     /** La tarjeta con la que empieza una instalación nueva. */
     const val EFECTIVO = "efectivo"
@@ -46,6 +46,7 @@ object Esquema : SqlSchema<QueryResult.Value<Unit>> {
         }
         if (oldVersion in 2..5) correr(driver, leer("/migracion-5-a-6.sql"))
         if (oldVersion in 2..6) correr(driver, leer("/migracion-6-a-7.sql"))
+        if (oldVersion in 2..7) correr(driver, leer("/migracion-7-a-8.sql"))
         return QueryResult.Unit
     }
 

@@ -49,6 +49,21 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `borrarRubro` | `id`, `tipo`, `destino` | Elimina y pasa sus movimientos a otra |
 | `limite` | `categoria`, `centavos` | Pone el límite; con 0 lo quita |
 
+### Metas y pagos fijos
+
+| Acción | Recibe | Qué hace |
+|---|---|---|
+| `guardarMeta` | Meta | Crea o cambia lo que la describe. Devuelve su id |
+| `apartar` | `meta`, `cuenta`, `centavos` | Aparta; en negativo, saca. Devuelve el id del aporte |
+| `quitarAporte` | Id | Deshace un aporte |
+| `terminarMeta` | `meta`, `cumplida` | La da por cumplida y suelta su dinero, o la reabre |
+| `quitarMeta` | Id | La elimina; el dinero sigue en su cuenta |
+| `guardarFijo` | Pago fijo | Crea o cambia. Devuelve su id |
+| `registrarFijo` | `fijo`, `fecha`, `mov` opcional | Anota esa vez. Devuelve el id del movimiento, o nada si ya estaba |
+| `saltarFijo` | `fijo`, `fecha` | Da por atendida esa fecha sin anotar |
+| `deshacerFijo` | `fijo`, `fecha`, `mov` | Vuelve a dejarla pendiente |
+| `quitarFijo` | Id | Lo elimina; lo registrado se conserva |
+
 ### Inversiones
 
 | Acción | Recibe | Qué hace | Red |
@@ -76,6 +91,11 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `elegirArchivo` | | Abre el explorador. Devuelve si se eligió uno | |
 | `leerArchivo` | | Dice qué traería, sin guardar | |
 | `importar` | | Guarda lo leído. Devuelve cuántos | |
+| `crearArchivo` | Nombre | Pregunta dónde guardar. Devuelve si se eligió | |
+| `respaldar` | Contraseña | Escribe ahí todo, cifrado, y lo relee para comprobarlo | |
+| `exportar` | | Escribe ahí los movimientos en CSV | |
+| `abrirRespaldo` | Contraseña | Abre el archivo elegido. Devuelve fecha y cuánto trae, sin cambiar nada | |
+| `restaurar` | | Cambia todo por lo que se abrió. Devuelve el tema | |
 | `buscarVersion` | `true` para forzar | Pregunta a GitHub | Sí |
 | `actualizar` | | Descarga, comprueba e inicia la instalación | Sí |
 
@@ -88,7 +108,12 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `probar` | Simula el aviso de un banco |
 | `elegirApps` | Guarda de qué apps se leen avisos |
 | `nombre` | Guarda el nombre propio, para reconocer pases entre cuentas |
-| `ponerTema`, `ocultar`, `verInversiones`, `preciosSolos`, `buscarVersiones` | Guardan una preferencia |
+| `candado` | Dice si se pide la huella al abrir |
+| `ponerCandado` | Lo activa o lo quita, después de pedir la huella |
+| `desbloquear` | Pide huella, rostro o PIN. Devuelve si fue correcta |
+| `fuera` | Milisegundos desde que la app dejó de verse |
+| `bienvenida` | Los primeros pasos ya se vieron o se saltaron |
+| `ponerTema`, `ocultar`, `verInversiones`, `verMetas`, `verFijos`, `recordarFijos`, `preciosSolos`, `buscarVersiones` | Guardan una preferencia |
 | `abrir` | Abre un enlace en el navegador |
 
 ### De Kotlin a Flutter
@@ -98,6 +123,12 @@ Todo lo que cruza un límite: entre Flutter y Kotlin, y entre el teléfono e int
 | `cambio` | Cambió algo fuera de la pantalla: un aviso, un envío o la lectura | |
 | `avance` | Durante la descarga de una versión | 0 a 100 |
 | `instalacion` | Android terminó o rechazó la instalación | Texto para mostrar |
+
+## Archivo de respaldo
+
+Extensión `.mivaro`. Empieza con la marca `MIVARO1`, seguida de los datos para derivar la llave, que no son secretos, y del contenido cifrado con AES-256-GCM. El encabezado también queda protegido: si se cambia un solo byte, no abre.
+
+Adentro hay un JSON comprimido con la versión del esquema, la fecha, los ajustes y cada tabla. Se acepta desde la versión 8; uno más nuevo que la app se rechaza. Al recuperarlo se cambia todo en una sola transacción y se vuelve a subir a la hoja que esté conectada.
 
 ## Hoja de Google
 
@@ -129,7 +160,7 @@ Una sola operación, `POST`, que sube cambios y devuelve todo.
 ```
 
 - El `id` va en la columna I, oculta, y la cuenta en la J. Repetir un envío actualiza la fila.
-- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, cortes, límites, categorías, grupos, activos y operaciones; después irán fijos y metas.
+- `extras` viven en la pestaña oculta App. Hoy son cuentas, pases, cortes, límites, categorías, grupos, activos, operaciones, metas, aportes y fijos.
 - Lo que se quita se marca con `quitado` en lugar de borrarse. Si la pestaña App se pierde, el teléfono la vuelve a llenar; no entiende que todo se quitó.
 - Una fila dañada de App se salta y se avisa. Dos tarjetas con el mismo nombre se conservan: la que llegó después queda como "Nu (2)". Dos categorías o grupos con el mismo nombre se juntan en uno.
 - Solo hay un envío a la vez. Lo que se pida mientras tanto no lo corta: al terminar, el mismo envío da otra vuelta (`Turno.kt`).

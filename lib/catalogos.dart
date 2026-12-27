@@ -388,43 +388,7 @@ class _FormaRubroState extends State<FormaRubro> {
                     if (g != null && mounted) setState(() => grupo = g);
                   },
                 ),
-              for (final MapEntry(key: tema, value: suyos) in Iconos.temas.entries) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-                  child: Semantics(header: true, child: Text(tema, style: t.textTheme.titleMedium)),
-                ),
-                LayoutBuilder(builder: (context, c) {
-                  final n = (c.maxWidth / 58).floor();
-                  return Wrap(children: [
-                    for (final MapEntry(key: k, value: etiqueta) in suyos.entries)
-                      SizedBox(
-                        width: c.maxWidth / n,
-                        height: 56,
-                        child: Center(
-                          child: Semantics(
-                            button: true,
-                            selected: k == icono,
-                            label: etiqueta,
-                            child: InkResponse(
-                              radius: 28,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() => icono = k);
-                              },
-                              child: AnimatedContainer(
-                                duration: dura(context, corta),
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(color: k == icono ? color : color.withValues(alpha: .1), shape: BoxShape.circle),
-                                child: Icon(Iconos.de(k), size: 24, color: k == icono ? sobreDe(color) : color),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ]);
-                }),
-              ],
+              EligeIcono(elegido: icono, color: color, alElegir: (k) => setState(() => icono = k)),
             ]),
           ),
           Padding(
@@ -439,5 +403,57 @@ class _FormaRubroState extends State<FormaRubro> {
         ]),
       ),
     );
+  }
+}
+
+/// Todos los iconos, por tema.
+class EligeIcono extends StatelessWidget {
+  final String elegido;
+  final Color color;
+  final ValueChanged<String> alElegir;
+  const EligeIcono({super.key, required this.elegido, required this.color, required this.alElegir});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final MapEntry(key: tema, value: suyos) in Iconos.temas.entries) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+          child: Semantics(header: true, child: Text(tema, style: t.textTheme.titleMedium)),
+        ),
+        LayoutBuilder(builder: (context, c) {
+          final n = (c.maxWidth / 58).floor();
+          return Wrap(children: [
+            for (final MapEntry(key: k, value: etiqueta) in suyos.entries)
+              SizedBox(
+                width: c.maxWidth / n,
+                height: 56,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    selected: k == elegido,
+                    label: etiqueta,
+                    child: InkResponse(
+                      radius: 28,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        alElegir(k);
+                      },
+                      child: AnimatedContainer(
+                        duration: dura(context, corta),
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(color: k == elegido ? color : color.withValues(alpha: .1), shape: BoxShape.circle),
+                        child: Icon(Iconos.de(k), size: 24, color: k == elegido ? sobreDe(color) : color),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]);
+        }),
+      ],
+    ]);
   }
 }

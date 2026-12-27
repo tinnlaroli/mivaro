@@ -16,7 +16,10 @@ class Anotar extends StatefulWidget {
   final Estado estado;
   final Mov? mov;
   final Detectado? aviso;
-  const Anotar({super.key, required this.estado, this.mov, this.aviso});
+
+  /// Pago fijo y la fecha que se está registrando.
+  final (Fijo, String)? fijo;
+  const Anotar({super.key, required this.estado, this.mov, this.aviso, this.fijo});
 
   @override
   State<Anotar> createState() => _AnotarState();
@@ -33,7 +36,7 @@ class _AnotarState extends State<Anotar> {
   String grupo = '';
 
   /// Id de la tarjeta; al anotar algo nuevo se propone la del frente de la cartera.
-  late String cuenta = widget.mov?.cuenta ?? widget.aviso?.cuenta ?? e.cuentas.firstOrNull?.id ?? '';
+  late String cuenta = widget.mov?.cuenta ?? widget.aviso?.cuenta ?? widget.fijo?.$1.cuenta ?? e.cuentas.firstOrNull?.id ?? '';
   DateTime fecha = DateTime.now();
 
   late Estado e = widget.estado;
@@ -48,7 +51,7 @@ class _AnotarState extends State<Anotar> {
     for (final f in [enConcepto, enNotas]) {
       f.addListener(() => setState(() {}));
     }
-    final m = widget.mov, d = widget.aviso;
+    final m = widget.mov, d = widget.aviso, f = widget.fijo;
     if (m != null) {
       monto = escrito(m.centavos);
       concepto.text = m.concepto;
@@ -67,6 +70,14 @@ class _AnotarState extends State<Anotar> {
       categoria = d.categoria.isEmpty ? null : d.categoria;
       grupo = d.grupo;
       fecha = d.momento;
+    } else if (f != null) {
+      monto = escrito(f.$1.centavos);
+      concepto.text = f.$1.concepto;
+      ingreso = f.$1.ingreso;
+      elegir(f.$1.categoria);
+      // Lo que se paga antes de tiempo se anota hoy.
+      final toca = DateTime.parse(f.$2);
+      if (toca.isBefore(fecha)) fecha = toca;
     }
   }
 
@@ -87,7 +98,7 @@ class _AnotarState extends State<Anotar> {
 
   void elegir(String c) => setState(() {
         categoria = c;
-        if (!_grupoElegido || ingreso) grupo = e.grupoDe[c] ?? '';
+        if (!_grupoElegido || ingreso) grupo = ingreso ? '' : e.grupoDe[c] ?? '';
       });
 
   void cambiarTipo(bool v) {
@@ -121,6 +132,15 @@ class _AnotarState extends State<Anotar> {
           if (mounted) Navigator.pop(context, const Hecho('Ese movimiento ya estaba registrado', null, Tono.nota));
           return;
         }
+      } else if (widget.fijo case (final f, final dia)?) {
+        final id = await Nativo.registrarFijo(f.id, dia, m);
+        if (mounted) {
+          Navigator.pop(
+            context,
+            id == null ? const Hecho('Ese pago ya estaba registrado', null, Tono.nota) : Hecho('Registrado: ${pesos(centavos)}', () => Nativo.deshacerFijo(f.id, dia, id)),
+          );
+        }
+        return;
       } else {
         await Nativo.guardar(m);
       }
@@ -190,10 +210,10 @@ class _AnotarState extends State<Anotar> {
         ? 'Escribe el monto'
         : c == null
             ? 'Elige una categoría'
-            : '${widget.aviso != null ? 'Registrar' : 'Guardar'} $que de ${pesos(centavos)}';
+            : '${widget.aviso != null || widget.fijo != null ? 'Registrar' : 'Guardar'} $que de ${pesos(centavos)}';
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.aviso != null ? 'Revisar aviso' : editando ? 'Editar' : 'Anotar'),
+        title: Text(widget.aviso != null ? 'Revisar aviso' : widget.fijo != null ? 'Registrar pago' : editando ? 'Editar' : 'Anotar'),
         actions: [
           if (editando) IconButton(onPressed: borrar, icon: const Icon(Iconos.borrar), tooltip: 'Eliminar'),
           const SizedBox(width: 6),

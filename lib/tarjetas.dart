@@ -11,6 +11,7 @@ import 'disenos.dart';
 import 'iconos.dart';
 import 'inversiones.dart';
 import 'main.dart';
+import 'metas.dart';
 import 'piezas.dart';
 import 'tema.dart';
 import 'vista.dart';
@@ -65,35 +66,38 @@ class _SeccionCarteraState extends State<SeccionCartera> {
   Widget build(BuildContext context) => ValueListenableBuilder(
         valueListenable: app.cartera,
         builder: (context, lado, _) {
-          final t = Theme.of(context), invierte = e.verInversiones && lado == 1;
+          final t = Theme.of(context);
+          // Tarjetas, metas e inversiones: solo lo que se usa.
+          final lados = [0, if (e.verMetas) 2, if (e.verInversiones) 1];
+          final cual = lados.contains(lado) ? lado : 0;
           return Column(children: [
             AppBar(
               titleSpacing: margen,
               automaticallyImplyLeading: false,
               title: const Text('Cartera'),
               actions: [
-                if (invierte ? e.inversiones.isNotEmpty : e.cuentas.isNotEmpty)
+                if ([e.cuentas, e.inversiones, e.metas][cual].isNotEmpty)
                   Builder(
                     builder: (c) => IconButton(
-                      onPressed: () => invierte ? VistaInversiones.agregar(app, e, c) : abrir(c),
-                      icon: Icon(invierte ? Iconos.buscar : Iconos.agregar),
-                      tooltip: invierte ? 'Buscar inversión' : 'Agregar tarjeta',
+                      onPressed: () => switch (cual) { 1 => VistaInversiones.agregar(app, e, c), 2 => VistaMetas.nueva(app, c), _ => abrir(c) },
+                      icon: Icon(cual == 1 ? Iconos.buscar : Iconos.agregar),
+                      tooltip: const ['Agregar tarjeta', 'Buscar inversión', 'Nueva meta'][cual],
                     ),
                   ),
                 const SizedBox(width: 6),
               ],
             ),
-            if (e.verInversiones)
+            if (lados.length > 1)
               Padding(
                 padding: const EdgeInsets.fromLTRB(margen, 0, margen, 14),
                 child: Segmentos(
-                  opciones: const [('Tarjetas', Iconos.tarjetas), ('Inversiones', Iconos.accion)],
-                  elegido: lado,
+                  opciones: [for (final l in lados) const [('Tarjetas', Iconos.tarjetas), ('Inversiones', Iconos.accion), ('Metas', Iconos.meta)][l]],
+                  elegido: lados.indexOf(cual),
                   color: t.colorScheme.primary,
                   sobre: t.colorScheme.onPrimary,
                   alElegir: (i) {
                     HapticFeedback.selectionClick();
-                    app.cartera.value = i;
+                    app.cartera.value = lados[i];
                   },
                 ),
               ),
@@ -103,11 +107,13 @@ class _SeccionCarteraState extends State<SeccionCartera> {
                 switchInCurve: entrada,
                 transitionBuilder: (w, a) => FadeTransition(
                   opacity: a,
-                  child: SlideTransition(position: Tween(begin: Offset(w.key == const ValueKey(true) ? .12 : -.12, 0), end: Offset.zero).animate(a), child: w),
+                  child: SlideTransition(
+                    position: Tween(begin: Offset(.12 * ((w.key! as ValueKey<int>).value == cual ? 1 : -1), 0), end: Offset.zero).animate(a), child: w,
+                  ),
                 ),
                 child: KeyedSubtree(
-                  key: ValueKey(invierte),
-                  child: invierte ? VistaInversiones(app, e) : e.cuentas.isEmpty ? _vacia() : _cartera(),
+                  key: ValueKey(cual),
+                  child: switch (cual) { 1 => VistaInversiones(app, e), 2 => VistaMetas(app, e), _ => e.cuentas.isEmpty ? _vacia() : _cartera() },
                 ),
               ),
             ),
@@ -619,7 +625,7 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
     final si = await confirmar(
       context,
       titulo: '¿Quitar ${antes!.nombre}?',
-      detalle: 'Sus movimientos se conservan y tu total no cambia. Su dinero queda sin repartir.',
+      detalle: 'Sus movimientos se conservan y tu total no cambia. Su dinero queda sin repartir, y lo que tenía apartado en metas se suelta.',
       accion: 'Quitar tarjeta',
     );
     if (!si) return;
@@ -707,34 +713,10 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
               ],
               const SizedBox(height: 16),
               Text('Color', style: t.textTheme.titleMedium),
-              Wrap(children: [
-                for (final MapEntry(key: k, value: c) in coloresTarjeta.entries)
-                  Semantics(
-                    button: true,
-                    selected: k == color,
-                    label: k,
-                    child: InkResponse(
-                      radius: 26,
-                      onTap: () => setState(() {
-                        color = k;
-                        _colorElegido = true;
-                      }),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .3))),
-                          child: AnimatedScale(
-                            scale: k == color ? 1 : 0,
-                            duration: dura(context, corta),
-                            child: const Icon(Iconos.listo, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
+              EligeColor(elegido: color, alElegir: (k) => setState(() {
+                color = k;
+                _colorElegido = true;
+              })),
               const SizedBox(height: 14),
               Text('Diseño', style: t.textTheme.titleMedium),
               const SizedBox(height: 6),
@@ -799,6 +781,39 @@ class _FormaTarjetaState extends State<FormaTarjeta> {
       ),
     );
   }
+}
+
+class EligeColor extends StatelessWidget {
+  final String elegido;
+  final ValueChanged<String> alElegir;
+  const EligeColor({super.key, required this.elegido, required this.alElegir});
+
+  @override
+  Widget build(BuildContext context) => Wrap(children: [
+        for (final MapEntry(key: k, value: c) in coloresTarjeta.entries)
+          Semantics(
+            button: true,
+            selected: k == elegido,
+            label: k,
+            child: InkResponse(
+              radius: 26,
+              onTap: () => alElegir(k),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .3))),
+                  child: AnimatedScale(
+                    scale: k == elegido ? 1 : 0,
+                    duration: dura(context, corta),
+                    child: const Icon(Iconos.listo, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]);
 }
 
 /// Mover dinero de una tarjeta a otra: un retiro, un ahorro o el pago de la de crédito.

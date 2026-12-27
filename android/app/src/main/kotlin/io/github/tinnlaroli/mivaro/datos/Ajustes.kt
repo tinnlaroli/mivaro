@@ -1,6 +1,8 @@
 package io.github.tinnlaroli.mivaro.datos
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Ajustes en el almacenamiento privado de la app (sin copia de seguridad en la nube). */
 class Ajustes(ctx: Context) {
@@ -46,6 +48,34 @@ class Ajustes(ctx: Context) {
         get() = p.getBoolean("ocultar", false)
         set(v) = p.edit().putBoolean("ocultar", v).apply()
 
+    /** Pide la huella o el PIN del teléfono al abrir. */
+    var candado: Boolean
+        get() = p.getBoolean("candado", false)
+        set(v) = p.edit().putBoolean("candado", v).apply()
+
+    /** Ya pasó por los primeros pasos, o los saltó. */
+    var bienvenida: Boolean
+        get() = p.getBoolean("bienvenida", false)
+        set(v) = p.edit().putBoolean("bienvenida", v).apply()
+
+    /** Lo que se lleva un respaldo en archivo. Ni las claves de la hoja y de los precios, ni la huella, que es de este teléfono. */
+    fun paraRespaldo(): JSONObject = JSONObject()
+        .put("nombre", nombre).put("apps", JSONArray(apps.toList())).put("tema", tema).put("ocultar", ocultar)
+        .put("verInversiones", verInversiones).put("verMetas", verMetas).put("verFijos", verFijos)
+        .put("recordarFijos", recordarFijos).put("preciosSolos", preciosSolos)
+
+    fun deRespaldo(j: JSONObject) {
+        nombre = j.optString("nombre", nombre)
+        j.optJSONArray("apps")?.let { a -> if (a.length() > 0) apps = (0 until a.length()).map(a::getString).toSet() }
+        j.optString("tema").takeIf { it in setOf("sistema", "claro", "oscuro") }?.let { tema = it }
+        ocultar = j.optBoolean("ocultar", ocultar)
+        verInversiones = j.optBoolean("verInversiones", verInversiones)
+        verMetas = j.optBoolean("verMetas", verMetas)
+        verFijos = j.optBoolean("verFijos", verFijos)
+        recordarFijos = j.optBoolean("recordarFijos", recordarFijos)
+        preciosSolos = j.optBoolean("preciosSolos", preciosSolos)
+    }
+
     /** Última versión publicada que se vio en GitHub, en JSON; vacío si ninguna. */
     var version: String
         get() = p.getString("version", "")!!
@@ -61,6 +91,24 @@ class Ajustes(ctx: Context) {
     var verInversiones: Boolean
         get() = p.getBoolean("verInversiones", true)
         set(v) = p.edit().putBoolean("verInversiones", v).apply()
+
+    var verMetas: Boolean
+        get() = p.getBoolean("verMetas", true)
+        set(v) = p.edit().putBoolean("verMetas", v).apply()
+
+    var verFijos: Boolean
+        get() = p.getBoolean("verFijos", true)
+        set(v) = p.edit().putBoolean("verFijos", v).apply()
+
+    /** Avisar un día antes y el mismo día de un pago fijo. */
+    var recordarFijos: Boolean
+        get() = p.getBoolean("recordarFijos", true)
+        set(v) = p.edit().putBoolean("recordarFijos", v).apply()
+
+    /** Día en que se recordó por última vez, para no repetirlo si la tarea corre dos veces. */
+    var ultimoRecordatorio: String
+        get() = p.getString("ultimoRecordatorio", "")!!
+        set(v) = p.edit().putString("ultimoRecordatorio", v).apply()
 
     /** Solo se consulta lo que se eligió de la búsqueda; sin eso no sale nada a internet. */
     var preciosSolos: Boolean

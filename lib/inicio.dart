@@ -6,6 +6,7 @@ import 'animar.dart';
 import 'avisos.dart';
 import 'carga.dart';
 import 'datos.dart';
+import 'fijos.dart';
 import 'graficas.dart';
 import 'iconos.dart';
 import 'inversiones.dart';
@@ -94,6 +95,7 @@ class _SeccionInicioState extends State<SeccionInicio> {
                   ),
               ]),
               if (e.sinLeer.isNotEmpty) _sinLeer(),
+              ..._fijos(),
               if (sinNada)
                 Vacio(
                   icono: Iconos.movimientos,
@@ -162,6 +164,7 @@ class _SeccionInicioState extends State<SeccionInicio> {
             FittedBox(
               child: Cifra(e.saldo, style: t.displayMedium!.copyWith(color: c.enPanel, height: 1.15)),
             ),
+            if (e.libre != e.saldo) _libre(c),
             const SizedBox(height: 2),
             Desliza(
               de: texto,
@@ -184,6 +187,95 @@ class _SeccionInicioState extends State<SeccionInicio> {
         ],
       ]),
     );
+  }
+
+  /// Lo que se puede gastar sin tocar las metas ni quedarse sin para los pagos. Al tocarlo dice de dónde sale.
+  Widget _libre(Tonos c) {
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: _desglose,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(
+              child: Text(
+                e.libre < 0 ? 'Te faltan ${dinero(-e.libre)} para lo que viene' : 'Libres de verdad: ${dinero(e.libre)}',
+                style: t.titleMedium!.copyWith(color: c.enPanel),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(Iconos.derecha, size: 18, color: c.enPanelSuave),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _desglose() {
+    final t = Theme.of(context), i = e.proximoIngreso;
+    Widget renglon(IconData icono, String nombre, String detalle, int monto, [VoidCallback? f]) => ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+          leading: IconoCirculo(icono),
+          title: Text(nombre),
+          subtitle: detalle.isEmpty ? null : Text(detalle),
+          trailing: Text(dinero(monto), style: t.textTheme.titleMedium!.monto),
+          onTap: f == null ? null : () { Navigator.pop(context); f(); },
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            renglon(Iconos.efectivo, 'Quedan', 'Todo lo que tienes', e.saldo),
+            if (e.apartado > 0) renglon(Iconos.meta, 'Apartado en metas', 'Sigue en tus tarjetas', -e.apartado, () { app.cartera.value = 2; app.ir(2); }),
+            if (e.porPagar > 0)
+              renglon(
+                Iconos.repetir, 'Pagos que vienen',
+                i == null ? 'De los próximos 30 días' : 'Antes de tu ingreso, ${diaBonito(i).toLowerCase()}', -e.porPagar, app.abrirFijos,
+              ),
+            const Divider(indent: margen, endIndent: margen),
+            renglon(Iconos.listo, 'Libres de verdad', '', e.libre),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// Los vencidos y los de esta semana. Sin ninguno, una invitación que se puede cerrar.
+  List<Widget> _fijos() {
+    if (!e.verFijos) return const [];
+    if (e.fijos.isEmpty) {
+      if (e.movimientos.length < 10) return const [];
+      return [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(margen, 18, margen, 0),
+          child: Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+              leading: Icon(Iconos.repetir, color: Theme.of(context).colorScheme.primary),
+              title: const Text('¿Pagas renta, luz o internet?'),
+              subtitle: const Text('Agrégalos: te aviso antes y ves cuánto te queda de verdad.'),
+              trailing: IconButton(
+                icon: const Icon(Iconos.cerrar), tooltip: 'No mostrar',
+                onPressed: () => app.hacer(() => Nativo.verFijos(false), Hecho('Puedes activarlos en Ajustes', () => Nativo.verFijos(true), Tono.nota)),
+              ),
+              onTap: app.abrirFijos,
+            ),
+          ),
+        ),
+      ];
+    }
+    final h = DateTime.now(), hasta = iso(DateTime(h.year, h.month, h.day + 7));
+    final pronto = [for (final x in e.vienen) if (x.$2.compareTo(hasta) <= 0) x].take(4);
+    return [
+      if (pronto.isNotEmpty) Seccion('Lo que viene', accion: 'Pagos fijos', alTocar: app.abrirFijos),
+      ListaViva(children: [for (final (f, d) in pronto) FilaFijo(app, e, f, d, key: ValueKey('${f.id} $d'))]),
+    ];
   }
 
   Widget _version(VersionNueva v) => Padding(

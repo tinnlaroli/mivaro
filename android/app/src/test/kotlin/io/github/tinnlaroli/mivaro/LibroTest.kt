@@ -5,6 +5,8 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import io.github.tinnlaroli.mivaro.dominio.aviso.Textos
 import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
 import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
+import io.github.tinnlaroli.mivaro.datos.Cifrado
+import io.github.tinnlaroli.mivaro.datos.Copia
 import io.github.tinnlaroli.mivaro.datos.Esquema
 import io.github.tinnlaroli.mivaro.datos.Extra
 import io.github.tinnlaroli.mivaro.datos.HojaAppsScript
@@ -22,6 +24,14 @@ import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.diario.sinEmoji
 import io.github.tinnlaroli.mivaro.dominio.dinero.DOLARES
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.datos.Categoria
+import io.github.tinnlaroli.mivaro.dominio.plan.Aporte
+import io.github.tinnlaroli.mivaro.dominio.plan.Cada
+import io.github.tinnlaroli.mivaro.dominio.plan.Fijo
+import io.github.tinnlaroli.mivaro.dominio.plan.Meta
+import io.github.tinnlaroli.mivaro.dominio.plan.cuando
+import io.github.tinnlaroli.mivaro.dominio.plan.fechas
+import io.github.tinnlaroli.mivaro.dominio.plan.pendientes
 import io.github.tinnlaroli.mivaro.sistema.Version
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -196,11 +206,168 @@ class LibroTest {
         assertEquals(1, h.extras.values.count { it.getString("tipo") == "corte" })
     }
 
+    // ---------- metas ----------
+
+    private fun meta(id: String, l: Libro = libro) = l.metas.todas().first { it.id == id }
+
+    @Test fun apartarNoMueveElDinero() {
+        val nu = tarjeta("Nu", 100000)
+        val saldo = libro.movimientos.saldo()
+        val viaje = libro.metas.guardar(Meta(nombre = " Viaje ", objetivo = 80000, limite = fecha.plusMonths(4)))
+        libro.metas.apartar(viaje, nu, 30000)
+        val otro = libro.metas.apartar(viaje, nu, 20000)
+        assertEquals(listOf("Viaje", 50000L, 80000L), meta(viaje).let { listOf(it.nombre, it.lleva, it.objetivo) })
+        assertEquals("el saldo no cambia", listOf(100000L, saldo), listOf(saldos()["Nu"], libro.movimientos.saldo()))
+        assertEquals(50000L, libro.metas.libre(nu))
+        assertThrows("no se aparta dos veces lo mismo", IllegalArgumentException::class.java) { libro.metas.apartar(viaje, nu, 50001) }
+        libro.metas.apartar(viaje, nu, -10000)
+        assertThrows(IllegalArgumentException::class.java) { libro.metas.apartar(viaje, nu, -40001) }
+        libro.metas.quitarAporte(otro)
+        assertEquals(20000L, meta(viaje).lleva)
+        // Se gastó dinero apartado: se nota porque lo libre queda negativo.
+        libro.movimientos.guardar(gasto(95000).copy(cuenta = nu))
+        assertEquals(-15000L, libro.metas.libre(nu))
+    }
+
+    @Test fun cumplirUnaMetaSueltaSuDinero() {
+        val nu = tarjeta("Nu", 100000)
+        val bici = libro.metas.guardar(Meta(nombre = "Bici", objetivo = 60000))
+        libro.metas.apartar(bici, nu, 60000)
+        libro.metas.terminar(bici, true)
+        assertEquals(listOf(false, 60000L), meta(bici).let { listOf(it.activa, it.lleva) })
+        assertEquals(100000L, libro.metas.libre(nu))
+        assertThrows(IllegalArgumentException::class.java) { libro.metas.apartar(bici, nu, 1) }
+        libro.metas.terminar(bici, false)
+        assertEquals(40000L, libro.metas.libre(nu))
+        libro.metas.quitar(bici)
+        assertEquals(listOf(100000L, 0L), listOf(libro.metas.libre(nu), libro.metas.todas().size.toLong()))
+    }
+
+    @Test fun unaMetaNecesitaNombreYPuedeNoTenerTope() {
+        assertThrows(IllegalArgumentException::class.java) { libro.metas.guardar(Meta(nombre = " ")) }
+        assertThrows(IllegalArgumentException::class.java) { libro.metas.guardar(Meta(nombre = "x", objetivo = -1)) }
+        val id = libro.metas.guardar(Meta(nombre = "Colchón"))
+        assertEquals(listOf(0L, null), meta(id).let { listOf(it.objetivo, it.limite) })
+        assertThrows(IllegalArgumentException::class.java) { libro.metas.guardar(Meta("no", "x")) }
+    }
+
+    // ---------- pagos fijos ----------
+
+    private fun fijo(l: Libro = libro) = l.fijos.todos().single()
+
+    @Test fun lasFechasDeUnFijo() {
+        fun f(cada: Cada, desde: String, n: Int) = cada.fechas(LocalDate.parse(desde)).take(n).joinToString(" ") { it.toString().substring(5) }
+        assertEquals("01-31 02-28 03-31", f(Cada.MES, "2027-01-31", 3))
+        assertEquals("01-04 01-11", f(Cada.SEMANA, "2027-01-04", 2))
+        assertEquals("01-15 01-31 02-15 02-28", f(Cada.QUINCENA, "2027-01-15", 4))
+        assertEquals("01-20 02-05 02-20", f(Cada.QUINCENA, "2027-01-20", 3))
+        assertEquals("02-29 02-28", f(Cada.ANIO, "2028-02-29", 2))
+        val hoy = LocalDate.parse("2027-03-10")
+        fun p(cada: Cada, desde: String, vararg hechas: String) = cada.pendientes(LocalDate.parse(desde), hechas.map(LocalDate::parse).toSet(), hoy).map { it.toString() }
+        assertEquals(listOf("2027-03-05", "2027-04-05"), p(Cada.MES, "2026-01-05", "2027-02-05"))
+        assertEquals("aunque falte mucho, se sabe cuál sigue", listOf("2028-01-05"), p(Cada.ANIO, "2027-01-05"))
+        assertEquals(listOf("hoy", "mañana", "ayer", "en 3 días", "hace 2 días"), listOf(0L, 1, -1, 3, -2).map { cuando(hoy.plusDays(it), hoy) })
+    }
+
+    @Test fun registrarSaltarYDeshacerUnFijo() {
+        val nu = tarjeta("Nu", 500000)
+        val id = libro.fijos.guardar(Fijo(concepto = "Renta", categoria = CatalogoInicial.COMIDA, cuenta = nu, centavos = 280000, desde = fecha))
+        assertEquals(fecha, fijo().fechas.first())
+        val mov = libro.fijos.registrar(id, fecha)!!
+        assertNull("dos toques no lo anotan dos veces", libro.fijos.registrar(id, fecha))
+        assertEquals(listOf("Renta", 280000L, nu), libro.movimientos.todos().single().let { listOf(it.concepto, it.monto.centavos, it.cuenta) })
+        assertFalse(fecha in fijo().fechas)
+        libro.fijos.deshacer(id, fecha, mov)
+        assertEquals(listOf(0, fecha), listOf(libro.movimientos.todos().size, fijo().fechas.first()))
+        // Llegó más caro y se paga por adelantado.
+        val sigue = fijo().fechas.first { it > fecha }
+        libro.fijos.registrar(id, sigue, gasto(300000).copy(concepto = "Renta y agua"))
+        libro.fijos.saltar(id, fecha)
+        assertEquals(300000L, libro.movimientos.todos().single().monto.centavos)
+        assertTrue(fijo().fechas.all { it > sigue })
+        libro.fijos.registrar(id, fijo().fechas.first())
+        assertEquals("lo adelantado se anota hoy", fecha, libro.movimientos.todos().first().fecha)
+        libro.fijos.quitar(id)
+        assertEquals(listOf(0, 2), listOf(libro.fijos.todos().size, libro.movimientos.todos().size))
+    }
+
+    @Test fun quitarUnaTarjetaOUnaCategoriaNoRompeElPlan() {
+        val nu = tarjeta("Nu", 50000)
+        val viaje = libro.metas.guardar(Meta(nombre = "Viaje"))
+        libro.metas.apartar(viaje, nu, 20000)
+        val gatos = libro.catalogos.guardarCategoria(Categoria(nombre = "Gatos", ingreso = false))
+        libro.fijos.guardar(Fijo(concepto = "Croquetas", categoria = "Gatos", cuenta = nu, centavos = 100, desde = fecha))
+        libro.catalogos.borrarCategoria(gatos)
+        libro.cuentas.quitar(nu)
+        assertEquals(0L, meta(viaje).lleva)
+        assertEquals("", fijo().cuenta)
+        assertFalse(fijo().categoria == "Gatos")
+        assertNotNull(libro.fijos.registrar(fijo().id, fecha))
+    }
+
+    @Test fun metasYFijosPasanDeUnTelefonoAOtro() {
+        val h = HojaFalsa()
+        val nu = tarjeta("Nu", 50000)
+        val viaje = libro.metas.guardar(Meta(nombre = "Viaje", icono = "airplane", color = "azul", objetivo = 90000, limite = fecha.plusMonths(3)))
+        val bici = libro.metas.guardar(Meta(nombre = "Bici"))
+        val aporte = libro.metas.apartar(viaje, nu, 20000)
+        libro.metas.apartar(bici, nu, 5000)
+        libro.catalogos.guardarCategoria(Categoria(nombre = "Gatos", ingreso = false))
+        val pago = libro.fijos.guardar(Fijo(concepto = "Croquetas", categoria = "Gatos", cuenta = nu, centavos = 100, cada = Cada.SEMANA, desde = fecha))
+        libro.fijos.saltar(pago, fecha)
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(0L, libro.cuantosPorSubir())
+        val b = otroTelefono()
+        assertEquals("", b.sincronizar(h))
+        fun plan(l: Libro) = listOf(l.metas.todas().map { it.copy(aportes = it.aportes.sortedBy(Aporte::id)) }.toSet(), l.fijos.todos().toSet())
+        assertEquals(plan(libro), plan(b))
+        assertFalse(fecha in fijo(b).fechas)
+        // Allá se saca dinero, se cumple una y se quita la otra.
+        b.metas.quitarAporte(aporte)
+        b.metas.terminar(viaje, true)
+        b.metas.quitar(bici)
+        b.fijos.deshacer(pago, fecha, "")
+        assertEquals("", b.sincronizar(h))
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(plan(b), plan(libro))
+        assertEquals(listOf(fecha, 0L), listOf(fijo().fechas.first(), meta(viaje).lleva))
+        // Si la pestaña se pierde, se vuelve a llenar.
+        h.extras.clear()
+        repeat(2) { libro.sincronizar(h) }
+        assertEquals(setOf("meta", "fijo"), h.extras.values.map { it.getString("tipo") }.filter { it in setOf("meta", "fijo", "aporte") }.toSet())
+        // Y si allá se quita la tarjeta, aquí no queda nada apartado en ella.
+        libro.metas.terminar(viaje, false)
+        libro.metas.apartar(viaje, nu, 700)
+        libro.sincronizar(h)
+        b.sincronizar(h)
+        b.cuentas.quitar(nu)
+        b.fijos.quitar(pago)
+        b.sincronizar(h)
+        assertEquals("", libro.sincronizar(h))
+        assertEquals(listOf(0L, 0L), listOf(meta(viaje).lleva, libro.fijos.todos().size.toLong()))
+    }
+
+    @Test fun laVersion8AceptaMetasYFijos() {
+        val nu = tarjeta("Nu", 5000)
+        sinVersion8(db)
+        db.execute(null, "DROP TABLE quitado", 0)
+        db.execute(null, "CREATE TABLE quitado (id TEXT PRIMARY KEY NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'corte', 'limite', 'categoria', 'grupo', 'activo', 'operacion')))", 0)
+        db.execute(null, "INSERT INTO quitado VALUES ('p', 'pase')", 0)
+        Esquema.migrate(db, 7, Esquema.version)
+        val m = libro.metas.guardar(Meta(nombre = "Viaje", color = "azul"))
+        libro.metas.apartar(m, nu, 100)
+        libro.metas.quitar(m)
+        libro.fijos.quitar(libro.fijos.guardar(Fijo(concepto = "Luz", categoria = CatalogoInicial.COMIDA, centavos = 1, desde = fecha)))
+        assertEquals("aporte,fijo,meta,pase", texto("SELECT group_concat(tipo) FROM (SELECT DISTINCT tipo FROM quitado ORDER BY tipo)"))
+        assertEquals(mapOf("Nu" to 5000L), saldos())
+    }
+
     @Test fun laVersion7ConservaLoQuitadoYAceptaCortes() {
         val nu = tarjeta("Nu", 5000)
         db.execute(null, "DROP TABLE quitado", 0)
         db.execute(null, "CREATE TABLE quitado (id TEXT PRIMARY KEY NOT NULL, tipo TEXT NOT NULL CHECK (tipo IN ('cuenta', 'pase', 'limite', 'categoria', 'grupo', 'activo', 'operacion')))", 0)
         db.execute(null, "INSERT INTO quitado VALUES ('p', 'pase')", 0)
+        sinVersion8(db)
         Esquema.migrate(db, 6, Esquema.version)
         assertEquals(mapOf("Nu" to 5000L), saldos())
         libro.cuentas.cuadrar(nu, 5000, false)
@@ -448,6 +615,7 @@ class LibroTest {
             "INSERT INTO limite (id, categoria_id, moneda, centavos) SELECT 'l' || id, id, 'MXN', 100 FROM categoria WHERE nombre LIKE '%Mascotas'",
         ).forEach { db.execute(null, it, 0) }
         db.execute(null, "UPDATE mov SET categoria_id = 'doble' WHERE id = '$perro'", 0)
+        sinVersion8(db)
         Esquema.migrate(db, 2, Esquema.version)
         val porId = libro.movimientos.todos().associate { it.id to it.categoria }
         assertEquals(mapOf(tacos to "Comida", perro to "Mascotas"), porId)
@@ -691,6 +859,7 @@ class LibroTest {
         libro.catalogos.ponerLimite("Comida", 100)
         val antes = libro.foto()
         listOf("DROP TABLE antes", "DROP TABLE quitado", "DROP TABLE pista", "ALTER TABLE cuenta DROP COLUMN diseno", "UPDATE mov SET sync = 0", "UPDATE limite SET id = 'uno'").forEach { db.execute(null, it, 0) }
+        sinVersion8(db)
         Esquema.migrate(db, 3, Esquema.version)
         assertEquals(antes, libro.foto())
         assertEquals(listOf(con), libro.movimientos.porSubir().map { it.id })
@@ -984,4 +1153,91 @@ class LibroTest {
         l.aplicar(emptyList(), emptyList(), deLaHoja)
         assertEquals(mapOf("Efectivo" to 0L, "Efectivo (2)" to 5000L), l.cuentas.todas().associate { it.nombre to it.centavos })
     }
+
+    private fun todo(b: JdbcSqliteDriver, conSync: Boolean = false) = Copia.TABLAS.associateWith { t ->
+        b.executeQuery(null, "SELECT * FROM $t ORDER BY 1, 2", { c ->
+            val n = b.executeQuery(null, "SELECT group_concat(name) FROM pragma_table_info('$t')", { x -> x.next(); QueryResult.Value(x.getString(0)!!.split(',')) }, 0).value
+            QueryResult.Value(buildList { while (c.next().value) add(n.indices.filter { conSync || n[it] != "sync" && n[it] != "rev" }.map { c.getString(it) }) })
+        }, 0).value
+    }
+
+    @Test
+    fun elRespaldoLlevaCadaTabla() {
+        libro
+        val hay = db.executeQuery(null, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", { c ->
+            QueryResult.Value(buildSet { while (c.next().value) add(c.getString(0)!!) })
+        }, 0).value
+        assertEquals(hay, Copia.TABLAS.toSet())
+    }
+
+    @Test
+    fun respaldarYRecuperarEnOtroTelefono() {
+        val nu = libro.cuentas.guardar(Cuenta("", "Nu", TipoCuenta.DEBITO, "azul", "1234", 500000))
+        val meta = libro.metas.guardar(Meta("", "Viaje", "airplane", "azul", 900000, null))
+        libro.metas.apartar(meta, nu, 100000)
+        libro.fijos.guardar(Fijo("", "Luz", false, CatalogoInicial.CASA, nu, 40000, Cada.MES, fecha))
+        libro.movimientos.guardar(gasto().copy(cuenta = nu, notas = "con \"comillas\" y ñ"))
+        libro.movimientos.guardar(gasto(id = "imp-1"))
+        db.execute(null, "UPDATE mov SET sync = 0", 0)
+        avisar("Compraste con tarjeta $85.00")
+        val archivo = libro.copia.crear("caballo azul", JSONObject().put("nombre", "Ana"))
+        assertFalse(archivo.decodeToString().contains("Viaje"))
+
+        val b = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") })
+        val otro = nuevo(b)
+        otro.movimientos.guardar(gasto(99900))
+        assertThrows(ArchivoInvalido::class.java) { otro.copia.abrir(archivo, "caballo rojo") }
+        val c = otro.copia.abrir(archivo, "caballo azul")
+        assertEquals(listOf(fecha.toString(), "Ana", 2, 1), listOf(c.fecha, c.ajustes.getString("nombre"), c.cuantos("mov"), c.cuantos("meta")))
+        otro.copia.restaurar(c)
+        assertEquals(todo(db), todo(b))
+        assertEquals(libro.movimientos.saldo(), otro.movimientos.saldo())
+        // Se vuelve a subir, salvo lo importado, que primero se busca en la hoja.
+        assertEquals(listOf("1", "0"), b.executeQuery(null, "SELECT sync FROM mov ORDER BY id LIKE 'imp-%'", { x ->
+            QueryResult.Value(buildList { while (x.next().value) add(x.getString(0)) })
+        }, 0).value)
+    }
+
+    @Test
+    fun unRespaldoMaloNoCambiaNada() {
+        libro.movimientos.guardar(gasto())
+        val antes = todo(db, conSync = true)
+        val bueno = libro.copia.crear("caballo azul", JSONObject())
+        val tocado = bueno.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
+        val cabeza = bueno.copyOf().also { it[12] = (it[12] + 1).toByte() }
+        for (x in listOf(tocado, cabeza, "hola".toByteArray(), ByteArray(500))) assertThrows(ArchivoInvalido::class.java) { libro.copia.abrir(x, "caballo azul") }
+        // Trae un movimiento de una categoría que no existe: se deshace completo.
+        val c = libro.copia.abrir(bueno, "caballo azul")
+        c.datos.getJSONObject("tablas").getJSONObject("categoria").put("filas", org.json.JSONArray())
+        assertThrows(Exception::class.java) { libro.copia.restaurar(c) }
+        assertEquals(antes, todo(db, conSync = true))
+    }
+
+    @Test
+    fun deUnaVersionMasNuevaNoSeAbre() {
+        val j = JSONObject().put("version", Esquema.version + 1).put("tablas", JSONObject())
+        val zip = java.io.ByteArrayOutputStream().also { s -> java.util.zip.GZIPOutputStream(s).use { it.write(j.toString().toByteArray()) } }
+        val e = assertThrows(ArchivoInvalido::class.java) { libro.copia.abrir(Cifrado.cerrar(zip.toByteArray(), "caballo azul", 1000), "caballo azul") }
+        assertTrue(e.message!!.contains("Actualiza"))
+    }
+
+    @Test
+    fun laContrasenaVaCompletaYConAcentos() {
+        assertThrows(IllegalArgumentException::class.java) { Cifrado.cerrar(ByteArray(3), "corta") }
+        val x = Cifrado.cerrar("hola".toByteArray(), "canci\u00f3n larga", 1000)
+        assertEquals("hola", Cifrado.abrir(x, "cancio\u0301n larga").decodeToString())
+        assertFalse(x.contentEquals(Cifrado.cerrar("hola".toByteArray(), "canci\u00f3n larga", 1000)))
+    }
+
+    @Test
+    fun csvParaExcel() {
+        val s = Copia.csv(listOf(gasto(8550).copy(concepto = "=1+1", notas = "a, \"b\"", cuenta = "x")), mapOf("x" to "Nu"))
+        assertEquals("\uFEFFFecha,Tipo,Monto,Concepto,Categoría,Grupo,Tarjeta,Notas\r\n$fecha,Egreso,85.50,'=1+1,Comida,,Nu,\"a, \"\"b\"\"\"\r\n", s)
+    }
+}
+
+/** Una base de prueba nace como es hoy: esto le quita lo que trajo la versión 8. */
+internal fun sinVersion8(db: JdbcSqliteDriver) {
+    db.execute(null, "DROP INDEX aporte_cuenta", 0)
+    db.execute(null, "ALTER TABLE meta DROP COLUMN color", 0)
 }

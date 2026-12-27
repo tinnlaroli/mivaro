@@ -111,6 +111,8 @@ erDiagram
     text moneda FK
     int objetivo "opcional"
     text limite "opcional"
+    int activa "0 = cumplida"
+    text color
   }
   APORTE {
     text id PK
@@ -221,8 +223,8 @@ Dos tablas no se dibujan porque no tienen llaves foráneas: `antes` y `quitado`.
 | `limite` | Tope mensual por categoría | Sí |
 | `quitado` | Lo que se quitó aquí y falta avisar a la hoja | Va como marca de quitado |
 | `antes` | El nombre anterior de una categoría o un grupo, mientras la hoja todavía lo use | No |
-| `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Todavía no se usan |
-| `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Todavía no se usan |
+| `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Sí; las fechas van con su `fijo` |
+| `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Sí |
 | `activo`, `operacion` | Qué se tiene invertido y cómo se llegó ahí | Sí |
 | `precio`, `tipo_cambio` | Últimos valores de referencia. `tipo_cambio` todavía no se usa | No; se vuelven a descargar. El último escrito a mano va con su `activo` |
 | `aviso`, `app`, `regla`, `pista` | Detección y lo aprendido | No |
@@ -297,6 +299,7 @@ La diferencia que se deja por aclarar no tiene tabla: es un `pase` hacia o desde
 | 4 a 5 | Se copian categorías y grupos; llegan `pista` y `antes` | `migracion-4-a-5.sql` |
 | 5 a 6 | Se copian las inversiones; una operación puede no tener tarjeta | `migracion-5-a-6.sql` |
 | 6 a 7 | Se copian los cortes | `migracion-6-a-7.sql` |
+| 7 a 8 | Se usan y se copian metas, aportes y fijos; la meta lleva color | `migracion-7-a-8.sql` |
 
 Para cambiar el esquema:
 1. Edita `Esquema.sq` y sube `version` en `Esquema.kt`.

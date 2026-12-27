@@ -20,6 +20,13 @@ Dibujadas por la app con datos inventados: `flutter test --update-goldens tool/c
 | Precio e historial | <img src="capturas/accion.png" width="200"> | <img src="capturas/accion-oscuro.png" width="200"> |
 | Diseño de tarjeta | <img src="capturas/tarjeta-diseno.png" width="200"> | <img src="capturas/tarjeta-diseno-oscuro.png" width="200"> |
 | Anotar | <img src="capturas/anotar.png" width="200"> | <img src="capturas/anotar-oscuro.png" width="200"> |
+| Primeros pasos | <img src="capturas/bienvenida.png" width="200"> | <img src="capturas/bienvenida-oscuro.png" width="200"> |
+| ¿Cuánto tienes hoy? | <img src="capturas/bienvenida-saldo.png" width="200"> | <img src="capturas/bienvenida-saldo-oscuro.png" width="200"> |
+| Metas | <img src="capturas/metas.png" width="200"> | <img src="capturas/metas-oscuro.png" width="200"> |
+| Una meta | <img src="capturas/meta.png" width="200"> | <img src="capturas/meta-oscuro.png" width="200"> |
+| Apartar | <img src="capturas/apartar.png" width="200"> | <img src="capturas/apartar-oscuro.png" width="200"> |
+| Pagos fijos | <img src="capturas/fijos.png" width="200"> | <img src="capturas/fijos-oscuro.png" width="200"> |
+| Respaldo en un archivo | <img src="capturas/respaldo.png" width="200"> | <img src="capturas/respaldo-oscuro.png" width="200"> |
 | Ajustes | <img src="capturas/ajustes.png" width="200"> | <img src="capturas/ajustes-oscuro.png" width="200"> |
 
 ### Recorrido
@@ -76,4 +83,4 @@ El [plano de la cartera](mockups/plano-cuentas.html) tiene las medidas de las ta
 
 Las inversiones quedaron dentro de **Cartera**, y no en una pestaña Patrimonio como en la propuesta: el menú ya tiene dos secciones a cada lado del botón Anotar. Quien no invierte las apaga y solo ve sus tarjetas.
 
-Faltan por dibujar: cambio de divisas, tarjeta de crédito, funciones activas, restaurar respaldo, detalle de una cuenta, editar un movimiento, conectar la hoja y elegir apps.
+Faltan por dibujar: cambio de divisas, tarjeta de crédito, funciones activas, detalle de una cuenta, editar un movimiento, conectar la hoja y elegir apps.

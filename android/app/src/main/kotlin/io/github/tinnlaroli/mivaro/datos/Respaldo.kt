@@ -5,6 +5,9 @@ import io.github.tinnlaroli.mivaro.dominio.diario.TipoCuenta
 import io.github.tinnlaroli.mivaro.dominio.dinero.PESOS
 import io.github.tinnlaroli.mivaro.dominio.inversion.TipoActivo
 import io.github.tinnlaroli.mivaro.dominio.inversion.TipoOperacion
+import io.github.tinnlaroli.mivaro.dominio.plan.Cada
+import io.github.tinnlaroli.mivaro.dominio.plan.DIAS_ATRAS
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -16,8 +19,8 @@ class Extra(val id: String, val tipo: String, val datos: JSONObject?, val rev: L
 class Recuperado(val error: String, val falta: Boolean, val porQuitar: List<Extra> = emptyList())
 
 /**
- * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases, cortes, límites, categorías, grupos e
- * inversiones. Lo quitado se marca en vez de borrarse allá; así, si la pestaña se pierde, el teléfono la vuelve a llenar
+ * Copia en la hoja de lo que no cabe en las pestañas de cada mes: tarjetas, pases, cortes, límites, categorías, grupos,
+ * inversiones, metas y pagos fijos. Lo quitado se marca en vez de borrarse allá; así, si la pestaña se pierde, el teléfono la vuelve a llenar
  * en lugar de creer que todo se quitó.
  */
 class Respaldo(private val base: Base, private val catalogos: Catalogos) {
@@ -53,7 +56,24 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         } + q.operacionesPorSubir().executeAsList().map {
             Extra(it.id, "operacion", JSONObject().put("fecha", it.fecha).put("cuenta", it.cuenta_id.orEmpty()).put("activo", it.activo_id)
                 .put("tipo", it.tipo).put("cantidad", it.cantidad).put("moneda", it.moneda).put("centavos", it.centavos).put("nota", it.nota), it.rev)
-        } + q.quitados().executeAsList().filter { catalogo || !esCatalogo(it.tipo) }.map { Extra(it.id, it.tipo, null, rev = -1) }
+        } + base.metasQueries.metasPorSubir().executeAsList().map {
+            Extra(it.id, "meta", JSONObject().put("nombre", it.nombre).put("icono", it.icono).put("color", it.color).put("moneda", it.moneda)
+                .put("objetivo", it.objetivo ?: 0).put("limite", it.limite.orEmpty()).put("activa", it.activa == 1L), it.rev)
+        } + base.metasQueries.aportesPorSubir().executeAsList().map {
+            Extra(it.id, "aporte", JSONObject().put("meta", it.meta_id).put("cuenta", it.cuenta_id).put("moneda", it.moneda)
+                .put("fecha", it.fecha).put("centavos", it.centavos), it.rev)
+        } + fijosPorSubir() + q.quitados().executeAsList().filter { catalogo || !esCatalogo(it.tipo) }.map { Extra(it.id, it.tipo, null, rev = -1) }
+    }
+
+    private fun fijosPorSubir(): List<Extra> {
+        // Las de antes ya no se piden, y la celda de la hoja no debe crecer para siempre.
+        val desde = LocalDate.now().minusDays(2 * DIAS_ATRAS).toString()
+        return base.fijosQueries.porSubir().executeAsList().map {
+            Extra(it.id, "fijo", JSONObject().put("concepto", it.concepto).put("ingreso", it.ingreso == 1L).put("categoria", it.categoria_id)
+                .put("nombreCategoria", it.categoria).put("cuenta", it.cuenta_id.orEmpty()).put("moneda", it.moneda).put("centavos", it.centavos)
+                .put("cada", it.cada).put("desde", it.desde).put("activo", it.activo == 1L)
+                .put("hechas", JSONArray(base.fijosQueries.vecesDe(it.id, desde).executeAsList())), it.rev)
+        }
     }
 
     fun cuantosPorSubir(): Long = q.cuantos().executeAsOne()
@@ -71,6 +91,9 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             e.tipo == "limite" -> q.limiteSubido(e.id, e.rev)
             e.tipo == "activo" -> q.activoSubido(e.id, e.rev)
             e.tipo == "operacion" -> q.operacionSubida(e.id, e.rev)
+            e.tipo == "meta" -> base.metasQueries.metaSubida(e.id, e.rev)
+            e.tipo == "aporte" -> base.metasQueries.aporteSubido(e.id, e.rev)
+            e.tipo == "fijo" -> base.fijosQueries.subido(e.id, e.rev)
         }
         val aqui = q.estados().executeAsList().associate { it.id to it.sync }
         val quitados = q.quitados().executeAsList().mapTo(HashSet()) { it.id }
@@ -113,12 +136,34 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             else q.bajarOperacion(o.id, o.fecha, o.cuenta, o.activo, o.tipo, o.cantidad, PESOS, o.centavos, o.nota)
         }
 
+        for (m in leer("meta", ::Ahorro)) {
+            if (m.id !in aqui) base.metasQueries.bajarNueva(m.id, PESOS)
+            base.metasQueries.bajar(m.nombre, m.icono, m.color, m.objetivo, m.limite, m.activa, m.id)
+        }
+        for (a in leer("aporte", ::Apartado)) {
+            if (base.metasQueries.existe(a.meta).executeAsOne() == 0L || base.cuentasQueries.existe(a.cuenta).executeAsOne() == 0L) malos++
+            else base.metasQueries.bajarAporte(a.id, a.meta, a.cuenta, PESOS, a.fecha, a.centavos)
+        }
+        for (f in leer("fijo", ::Repetido)) {
+            // Su categoría pudo juntarse con otra; el nombre dice cuál es ahora.
+            val categoria = f.categoria.takeIf { base.catalogosQueries.unaCategoria(it).executeAsOneOrNull()?.ingreso == f.ingreso }
+                ?: catalogos.categoria(f.nombreCategoria, f.ingreso == 1L, revisar = true)
+            val cuenta = f.cuenta?.takeIf { base.cuentasQueries.existe(it).executeAsOne() > 0 }
+            if (f.id in aqui) base.fijosQueries.bajar(f.concepto, f.ingreso, categoria, cuenta, f.centavos, f.cada, f.desde, f.activo, f.id)
+            else base.fijosQueries.bajarNuevo(f.id, f.concepto, f.ingreso, categoria, cuenta, PESOS, f.centavos, f.cada, f.desde, f.activo)
+            base.fijosQueries.olvidarVeces(f.id)
+            for (v in f.hechas) base.fijosQueries.marcar(f.id, v)
+        }
+
         val seQuitan = hoja.filter { it.datos == null && aqui[it.id] == 0L }
         for (e in seQuitan) when (e.tipo) {
             "pase" -> q.borrarPase(e.id)
             "corte" -> q.borrarCorte(e.id)
             "limite" -> q.borrarLimite(e.id)
             "operacion" -> base.inversionesQueries.borrarOperacion(e.id)
+            "aporte" -> base.metasQueries.borrarAporte(e.id)
+            "meta" -> { base.metasQueries.borrarAportesDe(e.id); base.metasQueries.borrar(e.id) }
+            "fijo" -> { base.fijosQueries.olvidarVeces(e.id); base.fijosQueries.borrar(e.id) }
         }
         var usadas = false
         for (e in seQuitan) if (e.tipo == "activo") {
@@ -132,6 +177,8 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             q.soltarSalidas(e.id)
             q.soltarLlegadas(e.id)
             q.soltarOperaciones(e.id)
+            q.soltarFijos(e.id)
+            base.metasQueries.borrarAportesDeCuenta(e.id)
             base.cuentasQueries.borrarCortes(e.id)
             base.cuentasQueries.borrar(e.id)
         }
@@ -147,6 +194,9 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
             q.resubirGrupo(id)
             q.resubirActivo(id)
             q.resubirOperacion(id)
+            base.metasQueries.resubirMeta(id)
+            base.metasQueries.resubirAporte(id)
+            base.fijosQueries.resubir(id)
         }
         return Recuperado(
             if (malos > 0) "La pestaña App de tu hoja tiene $malos datos que no se entienden" else "",
@@ -239,6 +289,41 @@ class Respaldo(private val base: Base, private val catalogos: Catalogos) {
         val centavos = d.getLong("centavos")
         val nota: String = d.optString("nota")
         init { require(d.getString("moneda") == PESOS && centavos > 0 && cantidad >= 0 && (cantidad == 0L) == (clase == TipoOperacion.DIVIDENDO)) }
+    }
+
+    private class Ahorro(e: Extra, d: JSONObject) {
+        val id = e.id
+        val nombre = d.getString("nombre").trim().also { require(it.isNotEmpty()) }
+        val icono: String = d.optString("icono")
+        val color: String = d.optString("color").ifEmpty { "mostaza" }
+        val objetivo = d.optLong("objetivo").also { require(it >= 0) }.takeIf { it > 0 }
+        val limite = d.optString("limite").ifEmpty { null }?.let { LocalDate.parse(it).toString() }
+        val activa = d.optBoolean("activa", true).aLong()
+        init { require(d.getString("moneda") == PESOS) }
+    }
+
+    private class Apartado(e: Extra, d: JSONObject) {
+        val id = e.id
+        val meta: String = d.getString("meta")
+        val cuenta: String = d.getString("cuenta")
+        val fecha = LocalDate.parse(d.getString("fecha")).toString()
+        val centavos = d.getLong("centavos").also { require(it != 0L) }
+        init { require(d.getString("moneda") == PESOS) }
+    }
+
+    private class Repetido(e: Extra, d: JSONObject) {
+        val id = e.id
+        val concepto = d.getString("concepto").trim().also { require(it.isNotEmpty()) }
+        val ingreso = d.getBoolean("ingreso").aLong()
+        val categoria: String = d.getString("categoria")
+        val nombreCategoria = d.getString("nombreCategoria").also { require(it.isNotBlank()) }
+        val cuenta = d.optString("cuenta").ifEmpty { null }
+        val centavos = d.getLong("centavos").also { require(it > 0) }
+        val cada = Cada.valueOf(d.getString("cada").uppercase()).name.lowercase()
+        val desde = LocalDate.parse(d.getString("desde")).toString()
+        val activo = d.optBoolean("activo", true).aLong()
+        val hechas = d.optJSONArray("hechas").let { l -> (0 until (l?.length() ?: 0)).map { LocalDate.parse(l!!.getString(it)).toString() } }
+        init { require(d.getString("moneda") == PESOS) }
     }
 
     private companion object {

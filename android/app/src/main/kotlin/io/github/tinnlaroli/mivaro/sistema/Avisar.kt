@@ -17,11 +17,16 @@ import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.Tipo
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
+import io.github.tinnlaroli.mivaro.dominio.plan.Fijo
+import io.github.tinnlaroli.mivaro.dominio.plan.cuando
+import java.time.LocalDate
 import java.util.Locale
 
 /** Notificación propia que pide aprobar cada movimiento detectado. */
 object Avisar {
     private const val CANAL = "aprobar"
+    private const val FIJOS = "fijos"
+    private const val FIJO = 1
     const val REGISTRAR = "io.github.tinnlaroli.mivaro.REGISTRAR"
     const val IGNORAR = "io.github.tinnlaroli.mivaro.IGNORAR"
 
@@ -59,11 +64,29 @@ object Avisar {
 
     fun quitar(ctx: Context, id: Long) = NotificationManagerCompat.from(ctx).cancel(numero(id))
 
-    private fun base(ctx: Context): NotificationCompat.Builder {
-        ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CANAL, "Gastos por aprobar", NotificationManager.IMPORTANCE_HIGH)
+    /** Pago fijo de hoy o de mañana. Al tocarlo se abre la lista, donde se registra o se salta. */
+    fun recordar(ctx: Context, f: Fijo, fecha: LocalDate, hoy: LocalDate) {
+        val toque = PendingIntent.getActivity(
+            ctx, 1,
+            Intent(ctx, MainActivity::class.java).setAction("fijos").putExtra("ruta", "fijos")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(ctx, CANAL)
+        if (!puede(ctx)) return
+        val b = base(ctx, FIJOS, "Pagos que vienen", NotificationManager.IMPORTANCE_DEFAULT)
+            .setContentTitle("${f.concepto}: toca pagar ${cuando(fecha, hoy)}")
+            .setContentText("${pesos(Dinero(f.centavos))}. Toca para registrarlo.")
+            .setContentIntent(toque)
+        NotificationManagerCompat.from(ctx).notify(f.id, FIJO, b.build())
+    }
+
+    fun quitarRecordatorio(ctx: Context, fijo: String) = NotificationManagerCompat.from(ctx).cancel(fijo, FIJO)
+
+    private fun base(
+        ctx: Context, canal: String = CANAL, nombre: String = "Gastos por aprobar", importancia: Int = NotificationManager.IMPORTANCE_HIGH,
+    ): NotificationCompat.Builder {
+        ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(canal, nombre, importancia))
+        return NotificationCompat.Builder(ctx, canal)
             .setSmallIcon(R.drawable.ic_aviso)
             .setColor(0xFF2D6B4A.toInt())
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -71,11 +94,11 @@ object Avisar {
     }
 
     private fun mostrar(ctx: Context, id: Long, b: NotificationCompat.Builder) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
-        NotificationManagerCompat.from(ctx).notify(numero(id), b.build())
+        if (puede(ctx)) NotificationManagerCompat.from(ctx).notify(numero(id), b.build())
     }
+
+    private fun puede(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
+        ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun numero(id: Long) = 1000 + id.toInt()
 

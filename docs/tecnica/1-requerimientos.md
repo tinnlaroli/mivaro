@@ -70,9 +70,9 @@ Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: pro
 
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
-| RF-40 | Crear una meta con monto y fecha opcionales | A | Falta | Muestra cuánto lleva, cuánto falta y cuánto apartar por mes |
-| RF-41 | Apartar y sacar dinero de una meta | A | Falta | El saldo de la cuenta no cambia; baja lo que queda libre |
-| RF-42 | Avisar si se gastó dinero apartado | B | Falta | Si lo apartado supera el saldo de la cuenta, lo dice y permite ajustar |
+| RF-40 | Crear una meta con monto y fecha opcionales | A | Hecho | Muestra cuánto lleva, cuánto falta y cuánto apartar por mes |
+| RF-41 | Apartar y sacar dinero de una meta | A | Hecho | El saldo de la cuenta no cambia; baja lo que queda libre |
+| RF-42 | Avisar si se gastó dinero apartado | B | Hecho | Si lo apartado supera el saldo de la cuenta, lo dice y permite ajustar |
 
 ### Invertir
 
@@ -108,21 +108,21 @@ Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: pro
 | RF-19 | Ver gastos del mes por categoría, grupo o cuenta | A | Parcial | Cada forma de verlos suma el mismo total |
 | RF-20 | Buscar y filtrar movimientos | B | Hecho | Encuentra por concepto, monto, categoría o cuenta |
 | RF-21 | Poner un límite mensual por categoría | B | Parcial | Avisa al llegar a 80% y al pasarse |
-| RF-22 | Recordar pagos e ingresos fijos | B | Falta | Semanal, quincenal, mensual o anual; se registra con un toque o se salta esa vez |
-| RF-23 | Exportar una copia | A | Falta | CSV para abrir en Excel y respaldo completo, cifrado con contraseña |
+| RF-22 | Recordar pagos e ingresos fijos | B | Hecho | Semanal, quincenal, mensual o anual; se registra con un toque o se salta esa vez |
+| RF-23 | Exportar una copia | A | Hecho | CSV para abrir en Excel y respaldo completo, cifrado con contraseña |
 
 ### Proteger y sincronizar
 
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
-| RF-24 | Pedir huella al abrir | A | Falta | Se pide al abrir y tras 1 minuto fuera; si falla, sirve el PIN o patrón del teléfono |
+| RF-24 | Pedir huella al abrir | A | Hecho | Se pide al abrir y tras 1 minuto fuera; si falla, sirve el PIN o patrón del teléfono |
 | RF-25 | Ocultar montos | B | Hecho | Un toque los tapa y se recuerda |
 | RF-26 | Subir y bajar cambios de la hoja | A | Hecho | Es opcional; sin internet nada se pierde y reenviar no duplica |
 | RF-27 | Crear el mes nuevo en la hoja | A | Parcial | La pestaña existe **y** Resumen y Grupos ya la suman |
 | RF-28 | Decir si algo no se subió y qué hacer | A | Hecho | El movimiento afectado muestra la causa |
-| RF-50 | Restaurar un respaldo | A | Parcial: con la hoja conectada; falta desde un archivo | En un teléfono nuevo quedan los mismos saldos |
+| RF-50 | Restaurar un respaldo | A | Hecho: con la hoja o con un archivo | En un teléfono nuevo quedan los mismos saldos |
 | RF-51 | Llevar libros separados | C | Falta | "Mi dinero" y "El de la casa" no comparten cuentas, categorías ni hoja |
-| RF-52 | Mostrar solo lo que se usa | A | Parcial: solo inversiones se apagan | Metas, inversiones, monedas y detección se activan por separado; apagadas no aparecen |
+| RF-52 | Mostrar solo lo que se usa | A | Parcial: inversiones, metas, pagos fijos y detección se apagan; faltan monedas | Metas, inversiones, monedas y detección se activan por separado; apagadas no aparecen |
 
 ### Instalar, importar y mantener
 

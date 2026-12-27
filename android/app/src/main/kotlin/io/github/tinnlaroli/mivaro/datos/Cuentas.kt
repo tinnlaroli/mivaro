@@ -99,6 +99,10 @@ class Cuentas(private val base: Base) {
         q.soltarSalidas(id)
         q.soltarLlegadas(id)
         base.inversionesQueries.soltarCuenta(id)
+        // Lo apartado era dinero de esta cuenta.
+        base.metasQueries.anotarAportesDeCuenta(id)
+        base.metasQueries.borrarAportesDeCuenta(id)
+        base.fijosQueries.soltarCuenta(id)
         q.borrar(id)
         base.respaldoQueries.anotarQuitado(id, "cuenta")
     }

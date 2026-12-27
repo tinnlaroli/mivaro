@@ -15,6 +15,9 @@ class Libro(driver: SqlDriver) {
     val movimientos = Movimientos(base, catalogos, cuentas)
     val respaldo = Respaldo(base, catalogos)
     val inversiones = Inversiones(base, cuentas)
+    val metas = Metas(base)
+    val fijos = Fijos(base, catalogos, cuentas, movimientos)
+    val copia = Copia(driver)
     val avisos = Avisos(base, movimientos, catalogos, cuentas)
 
     fun cuantosPorSubir(): Long = movimientos.cuantosPorSubir() + respaldo.cuantosPorSubir()

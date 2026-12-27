@@ -36,6 +36,11 @@ flowchart LR
     C13(["CU-13 Registrar compra o venta"])
     C14(["CU-14 Actualizar la app"])
     C16(["CU-16 Cuadrar una tarjeta"])
+    C15(["CU-15 Desbloquear con huella"])
+    C17(["CU-17 Ahorrar para una meta"])
+    C19(["CU-19 Atender pagos fijos"])
+    C20(["CU-20 Respaldar y recuperar un archivo"])
+    C22(["CU-22 Dar los primeros pasos"])
   end
   U --- C1
   U --- C2
@@ -51,6 +56,11 @@ flowchart LR
   U --- C13
   U --- C14
   U --- C16
+  U --- C15
+  U --- C17
+  U --- C19
+  U --- C20
+  U --- C22
   C2 --- B
   C9 --- G
   C12 --- F
@@ -61,9 +71,10 @@ flowchart LR
   C4 -. "extiende" .-> C1
   C13 -. "extiende" .-> C12
   C16 -. "extiende" .-> C5
+  C22 -. "extiende" .-> C5
 ```
 
-Guardar una tarjeta, un pase, un límite, una categoría o una inversión también pide sincronizar.
+Guardar una tarjeta, un pase, una meta, un pago fijo, un límite, una categoría o una inversión también pide sincronizar.
 
 ## CU-01 Anotar un movimiento
 
@@ -236,7 +247,7 @@ Guardar una tarjeta, un pase, un límite, una categoría o una inversión tambi�
 | Antes | La hoja ya se había sincronizado con el teléfono anterior |
 
 1. Instala MiVaro y conecta la misma hoja.
-2. Regresan movimientos, tarjetas, saldos, pases, límites, categorías, grupos, inversiones y lo que se sigue.
+2. Regresan movimientos, tarjetas, saldos, pases, metas, pagos fijos, límites, categorías, grupos, inversiones y lo que se sigue.
 
 **No regresan:** las apps de banco elegidas, lo aprendido de los avisos, los avisos pendientes, el último orden de las tarjetas ni la clave de DataBursatil.
 
@@ -324,15 +335,102 @@ Guardar una tarjeta, un pase, un límite, una categoría o una inversión tambi�
 - **3c. Está mal, repetido o en otra tarjeta:** se corrige o se elimina ahí mismo.
 - **3d. No sabe qué fue:** la tarjeta queda con lo que dice el banco y la diferencia, señalada en Cartera. El total de Inicio no cambia hasta aclararla.
 
+## CU-15 Desbloquear con huella
+
+| | |
+|---|---|
+| Actores | Persona, Android |
+| Requerimientos | RF-24 |
+| Antes | Activó Pedir huella al abrir y su teléfono tiene PIN, patrón o contraseña |
+
+1. Abre la app, o vuelve después de más de un minuto. La pantalla está tapada.
+2. Android pide huella, rostro o PIN.
+3. La app aparece como estaba.
+
+**Variantes**
+- **2a. Cancela o falla:** sigue tapada, con el botón Desbloquear.
+- **2b. Ya no tiene PIN en el teléfono:** abre sin pedir nada, para no dejar a nadie fuera de sus datos.
+
+Activarlo y quitarlo también pide la huella. Los botones de las notificaciones siguen funcionando.
+
+## CU-17 Ahorrar para una meta
+
+| | |
+|---|---|
+| Actor | Persona |
+| Requerimientos | RF-40, RF-41, RF-42 |
+| Antes | Para apartar, hay una tarjeta con dinero libre |
+
+1. En Cartera > Metas crea una con nombre, icono y color. El monto y la fecha son opcionales.
+2. Ve cuánto lleva, cuánto falta y cuánto apartar al mes para llegar a tiempo.
+3. Toca Apartar, elige tarjeta y monto. El saldo no cambia; baja lo que queda libre.
+4. Al completarla, la termina y su dinero queda libre para usarlo.
+
+**Variantes**
+- **3a. La tarjeta no tiene tanto libre:** se dice y no se guarda.
+- **3b. Saca dinero:** solo hasta lo que la meta tiene en esa tarjeta.
+- **3c. Gastó lo apartado:** la meta lo avisa y ofrece ajustarlo.
+- **4a. La elimina antes:** el dinero sigue en su tarjeta.
+- **4b. Elimina la tarjeta:** lo que estaba apartado ahí se suelta.
+
+## CU-19 Atender pagos fijos
+
+| | |
+|---|---|
+| Actores | Persona, Android |
+| Requerimientos | RF-22 |
+
+1. Guarda un pago o ingreso: concepto, monto, categoría, tarjeta, cada cuánto y desde qué día.
+2. Inicio muestra lo que viene y cuánto queda libre de verdad.
+3. Por la mañana, Android avisa de lo que toca hoy o mañana.
+4. Lo registra con un toque y pasa a la siguiente fecha. Se puede deshacer.
+
+**Variantes**
+- **4a. Cambió el monto:** lo corrige antes de guardar; el pago fijo queda igual.
+- **4b. Esta vez no toca:** lo salta y no se anota nada.
+- **4c. Lo toca dos veces:** solo se crea un movimiento.
+
+## CU-20 Respaldar y recuperar un archivo
+
+| | |
+|---|---|
+| Actor | Persona |
+| Requerimientos | RF-23, RF-50 |
+
+1. En Ajustes > Respaldo en un archivo, elige una contraseña y dónde guardarlo.
+2. En el otro teléfono elige el archivo y escribe la contraseña.
+3. La app dice de qué día es y qué trae. Todavía no cambia nada.
+4. Confirma y todo queda como en el respaldo.
+
+**Variantes**
+- **1a. Exporta los movimientos:** es un CSV para Excel, sin contraseña.
+- **2a. La contraseña no es, o el archivo está dañado:** se dice y no cambia nada.
+- **3a. Es de una versión más nueva:** pide actualizar antes.
+
+**No se guardan:** la conexión con la hoja, la clave de DataBursatil ni el candado.
+
+## CU-22 Dar los primeros pasos
+
+| | |
+|---|---|
+| Actor | Persona |
+| Requerimientos | RF-08, RF-10, RF-50 |
+| Antes | La app está recién instalada y vacía |
+
+1. Lee de qué se trata y toca Empezar.
+2. Escribe cuánto tiene en efectivo y en su banco. Se anota con fecha del mes pasado, para no contar como ingreso de este mes.
+3. Decide si activa la detección.
+4. Elige si crea una meta, agrega pagos fijos o trae su hoja de Excel.
+
+**Variantes**
+- **1a. Ya tiene un respaldo:** lo recupera (CU-20) y termina.
+- **1b. Salta:** entra a Inicio y no vuelve a salir.
+
 ## Casos propuestos
 
 Todavía no se construyen.
 
 | Id | Caso | Requerimientos |
 |---|---|---|
-| CU-15 | Desbloquear con huella | RF-24 |
-| CU-17 | Ahorrar para una meta | RF-40, RF-41, RF-42 |
 | CU-18 | Usar varias monedas y ver el patrimonio | RF-35, RF-36, RF-37, RF-39, RF-49 |
-| CU-19 | Registrar pagos fijos | RF-22 |
-| CU-20 | Exportar y restaurar un respaldo cifrado | RF-23, RF-50 |
 | CU-21 | Decir qué fue un aviso: ajeno, repetido o pase | RF-13 |

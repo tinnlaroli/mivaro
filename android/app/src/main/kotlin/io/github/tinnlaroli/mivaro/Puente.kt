@@ -1,13 +1,16 @@
 package io.github.tinnlaroli.mivaro
 
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationManagerCompat
 import io.flutter.plugin.common.MethodCall
 import io.github.tinnlaroli.mivaro.datos.Ajustes
 import io.github.tinnlaroli.mivaro.datos.ArchivoExcel
 import io.github.tinnlaroli.mivaro.datos.ArchivoInvalido
 import io.github.tinnlaroli.mivaro.datos.Categoria
+import io.github.tinnlaroli.mivaro.datos.Cifrado
 import io.github.tinnlaroli.mivaro.datos.Contenido
+import io.github.tinnlaroli.mivaro.datos.Copia
 import io.github.tinnlaroli.mivaro.datos.Cuadre
 import io.github.tinnlaroli.mivaro.datos.Grupo
 import io.github.tinnlaroli.mivaro.datos.Libro
@@ -24,12 +27,17 @@ import io.github.tinnlaroli.mivaro.dominio.inversion.Operacion
 import io.github.tinnlaroli.mivaro.dominio.inversion.TipoActivo
 import io.github.tinnlaroli.mivaro.dominio.inversion.TipoOperacion
 import io.github.tinnlaroli.mivaro.dominio.inversion.valorDe
+import io.github.tinnlaroli.mivaro.dominio.plan.Cada
+import io.github.tinnlaroli.mivaro.dominio.plan.Fijo
+import io.github.tinnlaroli.mivaro.dominio.plan.Meta
 import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
 import io.github.tinnlaroli.mivaro.sistema.Escucha
+import io.github.tinnlaroli.mivaro.sistema.Recordar
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 
 /** Única entrada de las pantallas a la parte nativa. Los datos viajan como JSON. */
@@ -37,6 +45,10 @@ class Puente(private val actividad: MainActivity) {
     private val libro = Libro.de(actividad)
     private val ajustes = Ajustes(actividad)
     private var leido: Contenido? = null
+
+    /** El respaldo elegido, mientras se escribe su contraseña y se confirma. */
+    private var cerrado: ByteArray? = null
+    private var abierto: Copia.Contenida? = null
 
     /** Devuelve [NADA] si Flutter pide algo que no existe. */
     fun atender(c: MethodCall): Any? = when (c.method) {
@@ -69,6 +81,40 @@ class Puente(private val actividad: MainActivity) {
             val p = JSONObject(c.arguments as String)
             libro.cuentas.cuadrar(p.getString("cuenta"), p.getLong("contado"), p.getBoolean("dejar")).also { subir() }
         }
+        "guardarMeta" -> libro.metas.guardar(metaDe(JSONObject(c.arguments as String))).also { subir() }
+        "apartar" -> {
+            val p = JSONObject(c.arguments as String)
+            libro.metas.apartar(p.getString("meta"), p.getString("cuenta"), p.getLong("centavos")).also { subir() }
+        }
+        "quitarAporte" -> { libro.metas.quitarAporte(c.arguments as String); subir() }
+        "terminarMeta" -> {
+            val p = JSONObject(c.arguments as String)
+            libro.metas.terminar(p.getString("meta"), p.getBoolean("cumplida"))
+            subir()
+        }
+        "quitarMeta" -> { libro.metas.quitar(c.arguments as String); subir() }
+        "verMetas" -> { ajustes.verMetas = c.arguments as Boolean; null }
+        "guardarFijo" -> libro.fijos.guardar(fijoDe(JSONObject(c.arguments as String))).also { subir(); Recordar.programar(actividad) }
+        "registrarFijo" -> {
+            val p = JSONObject(c.arguments as String)
+            val fecha = LocalDate.parse(p.getString("fecha"))
+            Recordar.quitar(actividad, p.getString("fijo"))
+            libro.fijos.registrar(p.getString("fijo"), fecha, p.optJSONObject("mov")?.let(::movimientoDe)).also { subir() }
+        }
+        "saltarFijo" -> {
+            val p = JSONObject(c.arguments as String)
+            Recordar.quitar(actividad, p.getString("fijo"))
+            libro.fijos.saltar(p.getString("fijo"), LocalDate.parse(p.getString("fecha")))
+            subir()
+        }
+        "deshacerFijo" -> {
+            val p = JSONObject(c.arguments as String)
+            libro.fijos.deshacer(p.getString("fijo"), LocalDate.parse(p.getString("fecha")), p.optString("mov"))
+            subir()
+        }
+        "quitarFijo" -> { Recordar.quitar(actividad, c.arguments as String); libro.fijos.quitar(c.arguments as String); subir() }
+        "verFijos" -> { ajustes.verFijos = c.arguments as Boolean; null }
+        "recordarFijos" -> { ajustes.recordarFijos = c.arguments as Boolean; Recordar.programar(actividad); null }
         "limite" -> {
             val a = JSONObject(c.arguments as String)
             libro.catalogos.ponerLimite(a.getString("categoria"), a.getLong("centavos"))
@@ -114,6 +160,34 @@ class Puente(private val actividad: MainActivity) {
             leido = null
             libro.movimientos.importar(l.movimientos, ajustes.conectado).also { subir() }
         }
+        "respaldar" -> {
+            actividad.escribirArchivo(libro.copia.crear(c.arguments as String, ajustes.paraRespaldo()))
+            null
+        }
+        "exportar" -> {
+            val tarjetas = libro.cuentas.todas().associate { it.id to it.nombre }
+            actividad.escribirArchivo(Copia.csv(libro.movimientos.todos(), tarjetas).toByteArray())
+            null
+        }
+        "abrirRespaldo" -> {
+            actividad.usarArchivo()?.let { cerrado = leerRespaldo(it) }
+            val r = libro.copia.abrir(cerrado ?: throw ArchivoInvalido("Vuelve a elegir el archivo."), c.arguments as String)
+            abierto = r
+            JSONObject().put("fecha", r.fecha).put("movimientos", r.cuantos("mov")).put("cuentas", r.cuantos("cuenta")).put("metas", r.cuantos("meta")).toString()
+        }
+        "restaurar" -> {
+            val r = abierto ?: throw ArchivoInvalido("Vuelve a elegir el archivo.")
+            libro.copia.restaurar(r)
+            cerrado = null
+            abierto = null
+            ajustes.deRespaldo(r.ajustes)
+            ajustes.bienvenida = true
+            actividad.runOnUiThread { actividad.aplicarTema(ajustes.tema) }
+            Recordar.programar(actividad)
+            subir()
+            ajustes.tema
+        }
+        "bienvenida" -> { ajustes.bienvenida = true; null }
         "apps" -> apps().toString()
         "elegirApps" -> {
             ajustes.apps = textos(JSONArray(c.arguments as String)).toSet()
@@ -144,10 +218,15 @@ class Puente(private val actividad: MainActivity) {
         fun avisos(e: EstadoAviso) = JSONArray(libro.avisos.en(e).map { it.aJson() })
         // Si un ingreso y un egreso se llaman igual, estos mapas se quedan con el egreso.
         val deEgreso = categorias.sortedByDescending { it.ingreso }
+        val movimientos = libro.movimientos.todos()
         return JSONObject()
-            .put("movimientos", JSONArray(libro.movimientos.todos().map { it.aJson() }))
+            .put("movimientos", JSONArray(movimientos.map { it.aJson() }))
+            .put("primeraVez", !ajustes.bienvenida && movimientos.isEmpty() && !ajustes.conectado && !ajustes.appsElegidas)
+            .put("candado", ajustes.candado)
             .put("saldo", libro.movimientos.saldo().centavos)
             .put("cuentas", libro.cuentas.cuadres().let { q -> JSONArray(libro.cuentas.todas().map { it.aJson().con(q.getValue(it.id)) }) })
+            .put("metas", JSONArray(libro.metas.todas().map { it.aJson() })).put("verMetas", ajustes.verMetas)
+            .put("fijos", JSONArray(libro.fijos.todos().map { it.aJson() })).put("recordarFijos", ajustes.recordarFijos).put("verFijos", ajustes.verFijos)
             .put("inversiones", inversiones()).put("verInversiones", ajustes.verInversiones)
             .put("preciosSolos", ajustes.preciosSolos).put("conBolsa", ajustes.claveBolsa.isNotEmpty()).put("ultimosPrecios", ajustes.ultimosPrecios)
             .put("pendientes", avisos(EstadoAviso.PENDIENTE)).put("sinLeer", avisos(EstadoAviso.NO_ENTENDIDO))
@@ -171,6 +250,23 @@ class Puente(private val actividad: MainActivity) {
     private fun inversiones(): JSONArray {
         val hoy = LocalDate.now()
         return JSONArray(libro.inversiones.todas().map { it.aJson(hoy) })
+    }
+
+    private fun leerRespaldo(uri: Uri): ByteArray {
+        val b = (actividad.contentResolver.openInputStream(uri) ?: throw ArchivoInvalido("No pude abrir el archivo.")).use { e ->
+            val s = ByteArrayOutputStream()
+            val parte = ByteArray(65_536)
+            while (true) {
+                val n = e.read(parte)
+                if (n < 0) break
+                s.write(parte, 0, n)
+                // Años de movimientos no llegan a esto: quien elige un video por error no espera a que se lea entero.
+                if (s.size() > 64 shl 20) throw ArchivoInvalido("Ese archivo no es un respaldo de MiVaro")
+            }
+            s.toByteArray()
+        }
+        if (!Cifrado.es(b)) throw ArchivoInvalido("Ese archivo no es un respaldo de MiVaro")
+        return b
     }
 
     /** Lee el archivo elegido y dice qué traería, sin guardar nada todavía. */
@@ -236,6 +332,28 @@ internal fun cuentaDe(j: JSONObject) = Cuenta(
 internal fun Cuenta.aJson(): JSONObject = JSONObject()
     .put("id", id).put("nombre", nombre).put("tipo", tipo.name.lowercase()).put("color", color).put("digitos", digitos)
     .put("centavos", centavos).put("diseno", diseno)
+
+internal fun metaDe(j: JSONObject) = Meta(
+    j.optString("id"), j.getString("nombre"), j.getString("icono"), j.getString("color"), j.getLong("objetivo"),
+    j.optString("limite").ifEmpty { null }?.let(LocalDate::parse),
+)
+
+internal fun Meta.aJson(): JSONObject = JSONObject()
+    .put("id", id).put("nombre", nombre).put("icono", icono).put("color", color).put("objetivo", objetivo)
+    .put("limite", limite?.toString().orEmpty()).put("activa", activa)
+    .put("aportes", JSONArray(aportes.map {
+        JSONObject().put("id", it.id).put("cuenta", it.cuenta).put("fecha", it.fecha.toString()).put("centavos", it.centavos)
+    }))
+
+internal fun fijoDe(j: JSONObject) = Fijo(
+    j.optString("id"), j.getString("concepto"), j.getBoolean("ingreso"), j.getString("categoria"), j.optString("cuenta"),
+    j.getLong("centavos"), Cada.valueOf(j.getString("cada").uppercase()), LocalDate.parse(j.getString("desde")), j.getBoolean("activo"),
+)
+
+internal fun Fijo.aJson(): JSONObject = JSONObject()
+    .put("id", id).put("concepto", concepto).put("ingreso", ingreso).put("categoria", categoria).put("cuenta", cuenta)
+    .put("centavos", centavos).put("cada", cada.name.lowercase()).put("desde", desde.toString()).put("activo", activo)
+    .put("fechas", JSONArray(fechas.map { it.toString() }))
 
 /** Le agrega a una tarjeta cuándo cuadró, lo que falta aclarar y sus pases. */
 internal fun JSONObject.con(q: Cuadre): JSONObject = put("cuadro", q.cuando?.toString().orEmpty()).put("diferencia", q.diferencia)

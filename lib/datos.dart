@@ -17,7 +17,25 @@ class Nativo {
   static Future<void> ignorar(int aviso) => _canal.invokeMethod('ignorar', aviso);
   static Future<void> recuperar(int aviso) => _canal.invokeMethod('recuperar', aviso);
 
-  static Future<void> guardarCuenta(Cuenta c) => _canal.invokeMethod('guardarCuenta', jsonEncode(c.aJson()));
+  /// Pregunta dónde guardar. `false` si se canceló.
+  static Future<bool> crearArchivo(String nombre) async => await _canal.invokeMethod<bool>('crearArchivo', nombre) ?? false;
+  static Future<Respaldo> abrirRespaldo(String clave) async =>
+      Respaldo(jsonDecode((await _canal.invokeMethod<String>('abrirRespaldo', clave))!) as Map<String, dynamic>);
+
+  /// Cambia todo por el respaldo que se abrió. Devuelve el tema que traía.
+  static Future<String?> restaurar() => _canal.invokeMethod<String>('restaurar');
+
+  static Future<bool> candado() async => await _canal.invokeMethod<bool>('candado') ?? false;
+  static Future<bool> desbloquear() async => await _canal.invokeMethod<bool>('desbloquear') ?? false;
+
+  /// Milisegundos desde que la app dejó de verse.
+  static Future<int> fuera() async => await _canal.invokeMethod<int>('fuera') ?? 0;
+
+  /// Android pide la huella antes. `false` si no la dio.
+  static Future<bool> ponerCandado(bool si) async => await _canal.invokeMethod<bool>('ponerCandado', si) ?? false;
+
+  /// Devuelve su id.
+  static Future<String?> guardarCuenta(Cuenta c) => _canal.invokeMethod('guardarCuenta', jsonEncode(c.aJson()));
   static Future<void> quitarCuenta(String id) => _canal.invokeMethod('quitarCuenta', id);
   static Future<void> ordenarCuentas(List<String> ids) => _canal.invokeMethod('ordenarCuentas', jsonEncode(ids));
   static Future<void> pasar(String de, String a, int centavos) =>
@@ -27,6 +45,28 @@ class Nativo {
   /// Con [dejar], la tarjeta queda con lo contado y lo que falte, por aclarar.
   static Future<int> cuadrar(String cuenta, int contado, {bool dejar = false}) async =>
       await _canal.invokeMethod<int>('cuadrar', jsonEncode({'cuenta': cuenta, 'contado': contado, 'dejar': dejar})) ?? 0;
+
+  static Future<void> guardarMeta(Meta m) => _canal.invokeMethod('guardarMeta', jsonEncode(m.aJson()));
+  static Future<void> quitarMeta(String id) => _canal.invokeMethod('quitarMeta', id);
+
+  /// Negativo para sacar. Devuelve el id del registro, para deshacerlo.
+  static Future<String?> apartar(String meta, String cuenta, int centavos) =>
+      _canal.invokeMethod<String>('apartar', jsonEncode({'meta': meta, 'cuenta': cuenta, 'centavos': centavos}));
+  static Future<void> quitarAporte(String id) => _canal.invokeMethod('quitarAporte', id);
+  static Future<void> terminarMeta(String id, bool cumplida) => _canal.invokeMethod('terminarMeta', jsonEncode({'meta': id, 'cumplida': cumplida}));
+  static Future<void> verMetas(bool si) => _canal.invokeMethod('verMetas', si);
+
+  static Future<void> guardarFijo(Fijo f) => _canal.invokeMethod('guardarFijo', jsonEncode(f.aJson()));
+  static Future<void> quitarFijo(String id) => _canal.invokeMethod('quitarFijo', id);
+
+  /// Id del movimiento que se anotó; null si esa fecha ya estaba registrada. [m] si se corrigió algo.
+  static Future<String?> registrarFijo(String id, String fecha, [Mov? m]) =>
+      _canal.invokeMethod<String>('registrarFijo', jsonEncode({'fijo': id, 'fecha': fecha, if (m != null) 'mov': m.aJson()}));
+  static Future<void> saltarFijo(String id, String fecha) => _canal.invokeMethod('saltarFijo', jsonEncode({'fijo': id, 'fecha': fecha}));
+  static Future<void> deshacerFijo(String id, String fecha, String mov) =>
+      _canal.invokeMethod('deshacerFijo', jsonEncode({'fijo': id, 'fecha': fecha, 'mov': mov}));
+  static Future<void> recordarFijos(bool si) => _canal.invokeMethod('recordarFijos', si);
+  static Future<void> verFijos(bool si) => _canal.invokeMethod('verFijos', si);
 
   static Future<void> guardarRubro(Rubro r) => _canal.invokeMethod('guardarRubro', jsonEncode(r.aJson()));
 
@@ -176,6 +216,105 @@ class Cuenta {
       {'id': id, 'nombre': nombre, 'tipo': tipo, 'color': color, 'digitos': digitos, 'diseno': diseno, 'centavos': centavos};
 }
 
+/// Dinero de una tarjeta que se apartó para una meta; negativo si se sacó.
+class Aporte {
+  final String id, cuenta, fecha;
+  final int centavos;
+  const Aporte({this.id = '', required this.cuenta, required this.fecha, required this.centavos});
+  Aporte.deJson(Map<String, dynamic> j) : this(id: j['id'] as String, cuenta: j['cuenta'] as String, fecha: j['fecha'] as String, centavos: j['centavos'] as int);
+}
+
+/// Algo para lo que se ahorra. El dinero sigue en sus tarjetas.
+class Meta {
+  final String id, nombre, icono, color;
+
+  /// 0 = sin tope.
+  final int objetivo;
+
+  /// Fecha deseada; vacía si no hay prisa.
+  final String limite;
+
+  /// Falso cuando ya se cumplió y su dinero quedó libre.
+  final bool activa;
+
+  /// Del más nuevo al más viejo.
+  final List<Aporte> aportes;
+  const Meta({
+    this.id = '', required this.nombre, this.icono = '', this.color = 'mostaza', this.objetivo = 0, this.limite = '', this.activa = true, this.aportes = const [],
+  });
+
+  Meta.deJson(Map<String, dynamic> j)
+      : this(
+          id: j['id'] as String, nombre: j['nombre'] as String, icono: j['icono'] as String, color: j['color'] as String,
+          objetivo: j['objetivo'] as int, limite: j['limite'] as String, activa: j['activa'] as bool, aportes: Estado._lista(j['aportes'], Aporte.deJson),
+        );
+
+  Map<String, dynamic> aJson() => {'id': id, 'nombre': nombre, 'icono': icono, 'color': color, 'objetivo': objetivo, 'limite': limite};
+
+  int get lleva => aportes.fold(0, (a, x) => a + x.centavos);
+  int get falta => objetivo > lleva ? objetivo - lleva : 0;
+  bool get completa => objetivo > 0 && lleva >= objetivo;
+  double get progreso => objetivo == 0 ? 0 : (lleva / objetivo).clamp(0, 1);
+
+  /// Qué tan lleno se dibuja: sin tope, a la mitad en cuanto hay algo.
+  double get nivel => objetivo == 0 ? (lleva > 0 ? .5 : 0) : progreso;
+  int en(String cuenta) => aportes.fold(0, (a, x) => a + (x.cuenta == cuenta ? x.centavos : 0));
+
+  int esteMes(DateTime hoy) => aportes.fold(0, (a, x) => a + (x.fecha.startsWith(iso(hoy).substring(0, 7)) ? x.centavos : 0));
+
+  /// Lo que hay que apartar cada mes, contando este, para llegar a tiempo. Sale de lo que faltaba al empezar el mes: así no
+  /// se mueve con cada aporte. En pesos completos, hacia arriba. 0 si no tiene fecha o ya se juntó.
+  int cuota(DateTime hoy) {
+    final d = DateTime.tryParse(limite), faltaba = objetivo - (lleva - esteMes(hoy));
+    if (objetivo == 0 || d == null || faltaba <= 0) return 0;
+    // Si vence en la primera quincena, ese mes ya no cuenta.
+    final n = (d.year - hoy.year) * 12 + d.month - hoy.month + (d.day >= 15 ? 1 : 0);
+    return (faltaba / (n < 1 ? 1 : n) / 100).ceil() * 100;
+  }
+
+  int tocaEsteMes(DateTime hoy) {
+    final x = cuota(hoy) - esteMes(hoy);
+    return x <= 0 ? 0 : x > falta ? falta : x;
+  }
+
+  /// Cuándo se juntaría al ritmo de los últimos tres meses; null si no hay con qué calcularlo o falta demasiado.
+  DateTime? llegada(DateTime hoy) {
+    final desde = iso(DateTime(hoy.year, hoy.month, hoy.day - 90)), ultimos = [for (final a in aportes) if (a.fecha.compareTo(desde) >= 0) a];
+    if (falta == 0 || ultimos.isEmpty) return null;
+    final suma = ultimos.fold(0, (a, x) => a + x.centavos), dias = hoy.difference(DateTime.parse(ultimos.last.fecha)).inDays.clamp(30, 90);
+    if (suma <= 0) return null;
+    final faltan = (falta / suma * dias).ceil();
+    return faltan > 3650 ? null : DateTime(hoy.year, hoy.month, hoy.day + faltan);
+  }
+}
+
+/// Un pago o ingreso que se repite.
+class Fijo {
+  final String id, concepto, categoria, cuenta, cada, desde;
+  final bool ingreso, activo;
+  final int centavos;
+
+  /// Las que faltan de registrar o saltar, de la más vieja a la más nueva.
+  final List<String> fechas;
+  const Fijo({
+    this.id = '', required this.concepto, required this.ingreso, required this.categoria, this.cuenta = '', required this.centavos, this.cada = 'mes',
+    required this.desde, this.activo = true, this.fechas = const [],
+  });
+
+  Fijo.deJson(Map<String, dynamic> j)
+      : this(
+          id: j['id'] as String, concepto: j['concepto'] as String, ingreso: j['ingreso'] as bool, categoria: j['categoria'] as String,
+          cuenta: j['cuenta'] as String, centavos: j['centavos'] as int, cada: j['cada'] as String, desde: j['desde'] as String,
+          activo: j['activo'] as bool, fechas: (j['fechas'] as List).cast<String>(),
+        );
+
+  Map<String, dynamic> aJson() => {
+        'id': id, 'concepto': concepto, 'ingreso': ingreso, 'categoria': categoria, 'cuenta': cuenta, 'centavos': centavos, 'cada': cada, 'desde': desde, 'activo': activo,
+      };
+
+  int get alMes => switch (cada) { 'semana' => (centavos * 52 / 12).round(), 'quincena' => centavos * 2, 'anio' => (centavos / 12).round(), _ => centavos };
+}
+
 /// Una compra o una venta. [cantidad] va en cienmillonésimas; [centavos] incluye la comisión.
 class Operacion {
   /// [cuenta] vacía: no movió dinero de ninguna tarjeta. [tipo] es compra, venta, entrada, salida o dividendo.
@@ -299,6 +438,17 @@ class Archivo {
         hasta = j['hasta'] as String;
 }
 
+/// Lo que trae un respaldo, antes de usarlo.
+class Respaldo {
+  final String fecha;
+  final int movimientos, cuentas, metas;
+  Respaldo(Map<String, dynamic> j)
+      : fecha = j['fecha'] as String,
+        movimientos = j['movimientos'] as int,
+        cuentas = j['cuentas'] as int,
+        metas = j['metas'] as int;
+}
+
 class Detectado {
   final int id, centavos;
   final DateTime momento;
@@ -340,6 +490,12 @@ class Estado {
   /// La primera es la del frente en la cartera.
   final List<Cuenta> cuentas;
   final List<Rubro> rubros;
+  final List<Meta> metas;
+  final List<Fijo> fijos;
+  final bool verMetas, verFijos, recordarFijos;
+
+  /// [primeraVez]: recién instalada y vacía. [candado]: pide la huella al abrir.
+  final bool primeraVez, candado;
   final List<Inversion> inversiones;
   /// [conBolsa]: ya puso su clave de DataBursatil.
   final bool verInversiones, preciosSolos, conBolsa;
@@ -367,6 +523,13 @@ class Estado {
         cuentas = _lista(j['cuentas'] ?? const [], Cuenta.deJson),
         rubros = _lista(j['rubros'] ?? const [], Rubro.deJson),
         inversiones = _lista(j['inversiones'] ?? const [], Inversion.deJson),
+        metas = _lista(j['metas'] ?? const [], Meta.deJson),
+        fijos = _lista(j['fijos'] ?? const [], Fijo.deJson),
+        verMetas = j['verMetas'] as bool? ?? true,
+        verFijos = j['verFijos'] as bool? ?? true,
+        primeraVez = j['primeraVez'] as bool? ?? false,
+        candado = j['candado'] as bool? ?? false,
+        recordarFijos = j['recordarFijos'] as bool? ?? true,
         verInversiones = j['verInversiones'] as bool? ?? true,
         preciosSolos = j['preciosSolos'] as bool? ?? true,
         conBolsa = j['conBolsa'] as bool? ?? false,
@@ -408,6 +571,28 @@ class Estado {
 
   /// Dinero que entró o salió por invertir: cambia el saldo sin ser ingreso ni egreso.
   late final List<(String, int)> flujos = [for (final i in inversiones) for (final o in i.operaciones) if (o.flujo != 0) (o.fecha, o.flujo)];
+
+  /// Lo que las metas en curso tienen apartado, en total y en una tarjeta. Si se apagaron en Ajustes no cuenta.
+  late final int apartado = !verMetas ? 0 : metas.fold(0, (a, m) => a + (m.activa ? m.lleva : 0));
+  int apartadoEn(String cuenta) => !verMetas ? 0 : metas.fold(0, (a, m) => a + (m.activa ? m.en(cuenta) : 0));
+
+  /// Negativo si ya se gastó dinero apartado.
+  int libreEn(Cuenta c) => c.centavos - apartadoEn(c.id);
+
+  /// Cada fecha pendiente de los fijos, en orden: las vencidas y las de los próximos 30 días.
+  late final List<(Fijo, String)> vienen = _vienen();
+  List<(Fijo, String)> _vienen() {
+    if (!verFijos) return const [];
+    final h = DateTime.now(), hasta = iso(DateTime(h.year, h.month, h.day + 30));
+    return [for (final f in fijos) for (final d in f.fechas) if (d.compareTo(hasta) <= 0) (f, d)]..sort((a, b) => a.$2.compareTo(b.$2));
+  }
+
+  /// Próximo ingreso fijo; hasta ese día tiene que alcanzar lo que hay. Null si no hay ninguno pronto.
+  late final String? proximoIngreso = vienen.where((x) => x.$1.ingreso && x.$2.compareTo(iso(DateTime.now())) > 0).firstOrNull?.$2;
+
+  /// Lo que hay que pagar antes de que vuelva a entrar dinero.
+  late final int porPagar = vienen.where((x) => !x.$1.ingreso && (proximoIngreso == null || x.$2.compareTo(proximoIngreso!) < 0)).fold(0, (a, x) => a + x.$1.centavos);
+  int get libre => saldo - apartado - porPagar;
 
   /// Tiene el permiso, pero Android dejó de pasarle los avisos.
   bool get cortada => permisoLeer && numApps > 0 && !escuchando;

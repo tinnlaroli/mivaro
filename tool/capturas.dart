@@ -2,6 +2,8 @@
 //   flutter test --update-goldens tool/capturas.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/main.dart';
+import 'package:mivaro/respaldo.dart';
 
 import 'inventados.dart';
 
@@ -64,6 +66,59 @@ void main() {
       await t.tap(find.text('Comida').last);
       await t.pumpAndSettle();
       await guardar(t, 'anotar$sufijo');
+    });
+
+    testWidgets('bienvenida$sufijo', (t) async {
+      await abrir(t, b, nueva: true);
+      await guardar(t, 'bienvenida$sufijo');
+      await t.tap(find.text('Empezar'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const Key('efectivo')), '350');
+      await t.enterText(find.byKey(const Key('banco')), '4000');
+      await t.pumpAndSettle();
+      await guardar(t, 'bienvenida-saldo$sufijo');
+      await t.tap(find.byKey(const Key('seguir')));
+      await t.pumpAndSettle();
+      await guardar(t, 'bienvenida-avisos$sufijo');
+      await t.tap(find.text('Ahora no'));
+      await t.pumpAndSettle();
+      await guardar(t, 'bienvenida-listo$sufijo');
+      await t.tap(find.byKey(const Key('seguir')));
+      await t.pumpAndSettle();
+      final yo = t.state<PrincipalState>(find.byType(Principal));
+      t.state<NavigatorState>(find.byType(Navigator)).push(MaterialPageRoute<void>(builder: (_) => PantallaRespaldo(yo)));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Guardar un respaldo'));
+      await t.pumpAndSettle();
+      await guardar(t, 'respaldo$sufijo');
+    });
+
+    testWidgets('metas$sufijo', (t) async {
+      await abrir(t, b);
+      await t.tap(find.text('Cartera'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Metas'));
+      await t.pumpAndSettle();
+      await guardar(t, 'metas$sufijo');
+      await t.tap(find.text('Viaje a Oaxaca'));
+      await t.pumpAndSettle();
+      await guardar(t, 'meta$sufijo');
+      await t.tap(find.text('Apartar'));
+      await t.pumpAndSettle();
+      await guardar(t, 'apartar$sufijo');
+      t.state<NavigatorState>(find.byType(Navigator)).popUntil((r) => r.isFirst);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Nueva meta'));
+      await t.pumpAndSettle();
+      await guardar(t, 'meta-nueva$sufijo');
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      t.state<PrincipalState>(find.byType(Principal)).abrirFijos();
+      await t.pumpAndSettle();
+      await guardar(t, 'fijos$sufijo');
+      await t.tap(find.byTooltip('Agregar pago fijo'));
+      await t.pumpAndSettle();
+      await guardar(t, 'fijo-nuevo$sufijo');
     });
 
     testWidgets('tarjeta$sufijo', (t) async {

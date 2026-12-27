@@ -7,9 +7,12 @@ import 'ajustes.dart';
 import 'animar.dart';
 import 'anotar.dart';
 import 'avisos.dart';
+import 'bienvenida.dart';
+import 'candado.dart';
 import 'carga.dart';
 import 'categoria.dart';
 import 'datos.dart';
+import 'fijos.dart';
 import 'iconos.dart';
 import 'importar.dart';
 import 'inicio.dart';
@@ -25,6 +28,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Antes del primer cuadro, para que la pantalla de carga ya salga con el tema elegido.
   temaElegido.value = temas[await Nativo.tema()] ?? ThemeMode.system;
+  candadoPuesto.value = await Nativo.candado();
   runApp(const App());
 }
 
@@ -32,9 +36,11 @@ class App extends StatelessWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
+  Widget build(BuildContext context) => Candado(
+        hijo: (tapa) => ValueListenableBuilder(
         valueListenable: temaElegido,
         builder: (_, modo, _) => MaterialApp(
+          builder: tapa,
           title: 'MiVaro',
           debugShowCheckedModeBanner: false,
           theme: tema(Brightness.light),
@@ -44,6 +50,7 @@ class App extends StatelessWidget {
           supportedLocales: const [Locale('es', 'MX')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: Arranque(hijo: (listo) => Principal(alListo: listo)),
+        ),
         ),
       );
 }
@@ -64,7 +71,10 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   int seccion = 0;
   bool _ocupado = false, _primera = true;
 
-  /// Qué se ve en Cartera: 0 tarjetas, 1 inversiones.
+  /// Se queda hasta terminar los primeros pasos, aunque ya haya datos.
+  bool _bienvenida = false;
+
+  /// Qué se ve en Cartera: 0 tarjetas, 1 inversiones, 2 metas.
   final cartera = ValueNotifier(0);
 
   /// Por dónde va la moneda de Anotar entre el menú y el formulario.
@@ -128,6 +138,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
       if (_primera) {
         _primera = false;
         montosOcultos.value = n.ocultar;
+        _bienvenida = n.primeraVez;
       }
       setState(() {
         estado.value = n;
@@ -143,6 +154,8 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
         anotar();
       } else if (ruta == 'archivo') {
         importar(yaElegido: true);
+      } else if (ruta == 'fijos') {
+        abrirFijos();
       } else if (ruta.startsWith('aviso:')) {
         final id = int.tryParse(ruta.substring(6));
         final d = n.pendientes.where((x) => x.id == id).firstOrNull;
@@ -156,13 +169,13 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   }
 
   /// [desde] es lo que se tocó: el formulario crece desde ahí.
-  Future<void> anotar({Mov? mov, Detectado? aviso, BuildContext? desde, bool moneda = false, bool enCirculo = false}) async {
+  Future<void> anotar({Mov? mov, Detectado? aviso, (Fijo, String)? fijo, BuildContext? desde, bool moneda = false, bool enCirculo = false}) async {
     final e = estado.value;
     if (e == null || _ocupado) return;
     _ocupado = true;
     // Taparía la barra del formulario.
     quitarAviso();
-    final pagina = Anotar(estado: e, mov: mov, aviso: aviso);
+    final pagina = Anotar(estado: e, mov: mov, aviso: aviso, fijo: fijo);
     final hecho = moneda && desde != null
         ? await abrirDesdeMoneda<Hecho>(context, desde, pagina, viaje)
         : enCirculo && desde != null
@@ -213,6 +226,13 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
     setState(() => seccion = i);
   }
 
+  Future<void> terminarBienvenida() async {
+    await hacer(() => Nativo.hacer('bienvenida'));
+    if (mounted) setState(() => _bienvenida = false);
+  }
+
+  void abrirFijos() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaFijos(this)));
+
   void abrirAjustes() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaAjustes(this)));
 
   void abrirCategoria(String nombre, DateTime mes, {bool esGrupo = false, required BuildContext desde, Color? color}) {
@@ -227,7 +247,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: dura(context, media),
-        child: KeyedSubtree(key: ValueKey((falla != null, estado.value == null)), child: _marco(context)),
+        child: KeyedSubtree(key: ValueKey((falla != null, estado.value == null, _bienvenida)), child: _marco(context)),
       );
 
   Widget _marco(BuildContext context) {
@@ -245,6 +265,7 @@ class PrincipalState extends State<Principal> with WidgetsBindingObserver {
       );
     }
     if (e == null) return EsqueletoInicio(conBarra: !ancha);
+    if (_bienvenida) return Bienvenida(this, e);
     final cuerpo = ValueListenableBuilder(
       valueListenable: montosOcultos,
       builder: (_, _, _) =>

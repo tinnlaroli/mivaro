@@ -18,7 +18,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 
 <img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto, eliminar otro deslizándolo y ver en qué se fue el mes" width="24%">
 <img src="docs/capturas/tarjetas.png" alt="Cartera: tus tarjetas con débito, crédito, ahorro y efectivo" width="24%">
-<img src="docs/capturas/anotar.png" alt="Anotar un gasto de $45 en comida" width="24%">
+<img src="docs/capturas/metas.png" alt="Metas de ahorro: bolsillos que se llenan con lo que apartas" width="24%">
 <img src="docs/capturas/mes-oscuro.png" alt="Mes en modo oscuro: ingresos, egresos y un mosaico por categoría" width="24%">
 
 <sub>Pantallas de la versión en desarrollo, con datos inventados.</sub>
@@ -26,7 +26,7 @@ Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
 </div>
 
 > [!WARNING]
-> **Versión 0.3, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero la detección con avisos de bancos sigue a prueba. No la uses como tu único registro.
+> **Versión 0.4, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero la detección con avisos de bancos sigue a prueba. No la uses como tu único registro.
 
 ## Instalar
 
@@ -44,6 +44,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 
 - **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
 - **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
+- **Ahorra para algo.** Crea una meta, aparta dinero sin moverlo de tu tarjeta y mira cómo se llena. Te dice cuánto apartar al mes para llegar a tiempo.
+- **Sabe lo que viene.** Guarda la renta, la luz o tus suscripciones: te avisa un día antes y te dice cuánto te queda libre de verdad.
 - **Cuadra con tu banco.** Escribe lo que dice tu banco y MiVaro te muestra la diferencia y los movimientos donde puede estar.
 - **Sigue acciones, índices y cripto, aunque no hayas comprado.** Búscalos por nombre y mira su precio y su gráfica de hasta un año. Si compraste, anota cuánto y ve lo que ganas o pierdes. Si no inviertes, se apaga.
 - **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
@@ -53,6 +55,8 @@ Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contra
 - **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
 - **Se maneja con el dedo.** Desliza un movimiento para eliminarlo o editarlo, y un aviso del banco para registrarlo.
 - **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que elimines o ignores.
+- **Se cierra con tu huella.** También con tu rostro o el PIN del teléfono, si lo activas.
+- **Respaldo sin nube.** Guarda todo en un archivo con contraseña, o exporta tus movimientos para Excel.
 - **Se adapta a ti.** Modo claro u oscuro, montos ocultos y letra grande.
 - **Funciona sin internet.** Todo queda primero en tu teléfono.
 - **Se actualiza desde la app.** Avisa cuando hay una versión nueva; tú decides cuándo instalarla.
@@ -85,8 +89,11 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [x] Respaldo de tarjetas, límites y categorías en tu hoja
 - [x] Cuadrar el saldo de una tarjeta con el del banco
 - [ ] Ordenar las categorías a tu gusto
-- [ ] Huella y respaldo cifrado en un archivo
-- [ ] Metas de ahorro y varias monedas
+- [x] Metas de ahorro
+- [x] Pagos fijos con recordatorio
+- [x] Huella y respaldo cifrado en un archivo
+- [x] Primeros pasos para quien la instala
+- [ ] Varias monedas
 - [x] Seguimiento de cripto, acciones y fondos
 - [x] Buscador, lista de seguimiento e historial de precios
 - [x] Probar los precios de acciones con una clave real
@@ -114,7 +121,7 @@ No compartas tu token. DataBursatil da 200,000 créditos gratis al mes; MiVaro p
 
 ### Conectar una hoja de Google
 
-Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, límites, categorías e inversiones, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
+Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, metas, pagos fijos, límites, categorías e inversiones, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
 
 1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
 2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).
@@ -165,3 +172,7 @@ python docs/tecnica/generar.py --revisar
 ## Licencia
 
 [GPL-3.0](LICENSE): puedes usarla, cambiarla y compartirla; si distribuyes una versión cambiada, publica su código. Las letras Quicksand y Manrope usan la SIL Open Font License, y los iconos de [Phosphor](https://phosphoricons.com), la MIT. Sus textos están en [`assets/fuentes`](assets/fuentes/).
+
+---
+
+Hecha por **tinnlaroli**. Conoce mis otros proyectos en [tinnlaroli.dev](https://tinnlaroli.dev).

@@ -135,7 +135,7 @@ No hay reportes automáticos de errores: mandarían datos fuera del teléfono.
 | **Capas** | Presentación, dominio, datos | Cambiar una pantalla o la hoja sin tocar las reglas | Hecho en Kotlin |
 | **MVVM** | Un `ChangeNotifier` por pantalla | Probar la lógica de la pantalla sin dibujarla | Propuesto: hoy la lógica vive en los `State`, con `PrincipalState` como centro |
 | **Observador** | Base → puente → pantallas | Un gasto aprobado desde la notificación aparece solo | Hecho con `Avisar.alCambiar` |
-| **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Hechos los cinco que se usan; faltan las metas |
+| **Repositorio** | `Movimientos`, `Cuentas`, `Catalogos`, `Metas`, `Inversiones`, `Avisos` | El dominio pide datos sin saber de SQL | Hechos, además de `Fijos` |
 | **Fachada** | `Puente` | Una sola entrada para Flutter, con pocas acciones claras | Hecho |
 | **Estrategia** | `LectorAhorro`, `LectorGeneral` y uno por banco si hace falta | Agregar un banco sin tocar a los demás | Hecho |
 | **Estrategia** | `FuentePrecio`: una por proveedor, más la manual | Cambiar o sumar un proveedor sin tocar inversiones | Hecho con CoinGecko y DataBursatil |
@@ -156,14 +156,14 @@ No hay reportes automáticos de errores: mandarían datos fuera del teléfono.
 
 | Riesgo | Protección | Estado |
 |---|---|---|
-| Otra persona toma el teléfono desbloqueado | Huella con `BiometricPrompt`; de respaldo, el PIN o patrón del teléfono | Falta |
+| Otra persona toma el teléfono desbloqueado | Huella con `BiometricPrompt`; de respaldo, el PIN o patrón del teléfono | Hecho, si se activa |
 | Aprobar desde la pantalla bloqueada | En Android 12 o superior el botón pide desbloquear; en versiones anteriores abre la app | Falta |
-| Capturas o vista de apps recientes con montos | `FLAG_SECURE` cuando el bloqueo está activo | Falta |
+| Capturas o vista de apps recientes con montos | Con el candado activo: `FLAG_SECURE`, o desde Android 13 solo se tapa la vista de recientes | Hecho; desde Android 13 sí permite capturas |
 | Alguien obtiene la clave de la hoja | Se puede cambiar con `cambiarClave`. Quien tenga dirección y clave puede leer y modificar la hoja | Parcial: se guarda en el espacio privado, sin cifrado adicional |
 | El permiso da acceso a todas las notificaciones | Se descarta por app antes de leer el texto | Hecho |
 | Datos personales en el repo | Ejemplos inventados y revisión en cada cambio | Parcial: la revisión busca claves y correos |
 | Claves de fuentes de precios | Las pone cada persona; no van a la hoja, a las pantallas ni a los errores | Parcial: falta cifrarla con Android Keystore |
-| Respaldo en manos ajenas | Cifrado con una contraseña que elige la persona; si la olvida, no se recupera | Falta |
+| Respaldo en manos ajenas | AES-256-GCM, con la llave sacada de la contraseña por PBKDF2 (600,000 vueltas). Si se olvida, no se recupera | Hecho |
 | Una versión alterada de la app | APK firmado, huella comprobada al descargar y [huella de la firma publicada](../../SECURITY.md) | Hecho |
 | Robo de inversiones | La app nunca pide claves de casas de bolsa ni frases de recuperación | Por diseño |
 

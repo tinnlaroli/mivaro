@@ -8,6 +8,7 @@ import 'datos.dart';
 import 'iconos.dart';
 import 'main.dart';
 import 'piezas.dart';
+import 'respaldo.dart';
 import 'vista.dart';
 
 const _repo = 'https://github.com/tinnlaroli/mivaro';
@@ -83,6 +84,27 @@ class PantallaAjustes extends StatelessWidget {
                 '${cuantos(e.ingresos.length + e.egresos.length, 'categoría')} y ${cuantos(e.grupos.length, 'grupo')}',
                 () => _abrir(context, PantallaCatalogos(app)),
               ),
+              _Renglon(
+                Iconos.repetir,
+                'Pagos fijos',
+                e.fijos.isEmpty ? 'Renta, luz, suscripciones: te aviso antes' : e.fijos.length == 1 ? '1 guardado' : '${e.fijos.length} guardados',
+                app.abrirFijos,
+              ),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.calendario),
+                title: const Text('Mostrar pagos fijos en Inicio'),
+                value: e.verFijos,
+                onChanged: (v) => app.hacer(() => Nativo.verFijos(v)),
+              ),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.meta),
+                title: const Text('Mostrar metas de ahorro'),
+                subtitle: const Text('Al quitarlas de la vista no se borra nada'),
+                value: e.verMetas,
+                onChanged: (v) => app.hacer(() => Nativo.verMetas(v)),
+              ),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: margen),
                 secondary: const IconoCirculo(Iconos.accion),
@@ -124,6 +146,18 @@ class PantallaAjustes extends StatelessWidget {
                 listo: e.conectado && e.error.isEmpty ? true : null,
               ),
               _Renglon(Iconos.bajar, 'Descargar la plantilla', 'Hoja lista para usar, en GitHub', () => Nativo.texto('abrir', '$_repo/tree/main/plantilla')),
+              _Renglon(Iconos.guardar, 'Respaldo en un archivo', 'Con contraseña, para no perder nada', () => _abrir(context, PantallaRespaldo(app))),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: margen),
+                secondary: const IconoCirculo(Iconos.huella),
+                title: const Text('Pedir huella al abrir'),
+                subtitle: const Text('O el rostro o PIN de tu teléfono'),
+                value: e.candado,
+                onChanged: (v) => app.hacer(() async {
+                  if (await Nativo.ponerCandado(v)) candadoPuesto.value = v;
+                  return null;
+                }),
+              ),
               const Seccion('Actualizaciones'),
               _Renglon(
                 Iconos.actualizar,
@@ -140,6 +174,7 @@ class PantallaAjustes extends StatelessWidget {
                 onChanged: (v) => app.hacer(() => Nativo.buscarVersiones(v)),
               ),
               const Seccion('Acerca de'),
+              _Renglon(Iconos.persona, 'Hecha por tinnlaroli', 'tinnlaroli.dev', () => Nativo.texto('abrir', 'https://tinnlaroli.dev')),
               _Renglon(Iconos.codigo, 'Código abierto', 'Mira cómo funciona o ayuda a mejorarla', () => Nativo.texto('abrir', _repo)),
               _Renglon(
                 Iconos.informacion,

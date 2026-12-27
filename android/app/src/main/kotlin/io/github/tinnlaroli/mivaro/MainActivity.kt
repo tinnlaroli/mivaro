@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -28,8 +30,10 @@ import io.github.tinnlaroli.mivaro.dominio.inversion.Precio
 import io.github.tinnlaroli.mivaro.dominio.inversion.TipoActivo
 import io.github.tinnlaroli.mivaro.sistema.Actualizar
 import io.github.tinnlaroli.mivaro.sistema.Avisar
+import io.github.tinnlaroli.mivaro.sistema.Candado
 import io.github.tinnlaroli.mivaro.sistema.Escucha
 import io.github.tinnlaroli.mivaro.sistema.Instalacion
+import io.github.tinnlaroli.mivaro.sistema.Recordar
 import io.github.tinnlaroli.mivaro.sistema.Sincronizar
 import org.json.JSONArray
 import org.json.JSONObject
@@ -62,6 +66,11 @@ class MainActivity : FlutterActivity() {
                 // Estos dos no pasan por la base: el tema se pide antes de dibujar y el selector espera a la persona.
                 if (c.method == "tema") return@setMethodCallHandler r.success(Ajustes(this@MainActivity).tema)
                 if (c.method == "elegirArchivo") return@setMethodCallHandler elegirArchivo(r)
+                if (c.method == "crearArchivo") return@setMethodCallHandler crearArchivo(c.arguments as String, r)
+                if (c.method == "candado") return@setMethodCallHandler r.success(Ajustes(this@MainActivity).candado)
+                if (c.method == "fuera") return@setMethodCallHandler r.success(if (salio == 0L) 0L else SystemClock.elapsedRealtime() - salio)
+                if (c.method == "desbloquear") return@setMethodCallHandler candado.pedir("Abre MiVaro") { r.success(it) }
+                if (c.method == "ponerCandado") return@setMethodCallHandler ponerCandado(c.arguments as Boolean, r)
                 if (c.method in DE_RED) return@setMethodCallHandler enRed(c.method, c.arguments, r)
                 hilo.execute {
                     try {
@@ -73,9 +82,33 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        candado.taparRecientes(Ajustes(this).candado)
         Avisar.alCambiar = refrescar
         Instalacion.alTerminar = alInstalar
         Sincronizar.pedirla(this)
+        hilo.execute { Recordar.programar(this) }
+    }
+
+    private val candado by lazy { Candado(this) }
+
+    /** Cuándo se dejó de ver, con el reloj que sigue corriendo aunque el teléfono duerma. */
+    private var salio = 0L
+
+    override fun onStop() {
+        salio = SystemClock.elapsedRealtime()
+        super.onStop()
+    }
+
+    /** Para ponerlo y para quitarlo hay que demostrar que se es el dueño. */
+    private fun ponerCandado(si: Boolean, r: MethodChannel.Result) {
+        if (si && !candado.sePuede) return r.error("error", "Primero ponle un PIN o una huella a tu teléfono, en sus ajustes", null)
+        candado.pedir(if (si) "Confirma que eres tú" else "Quitar el candado") { bien ->
+            if (bien) {
+                Ajustes(this).candado = si
+                candado.taparRecientes(si)
+            }
+            r.success(bien)
+        }
     }
 
     /** Historias de precio que ya se pidieron desde que se abrió, para no repetirlas si vinieron incompletas. */
@@ -217,8 +250,50 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    @Volatile private var destino: Uri? = null
+
+    /** Pregunta dónde guardar; se escribe después con [escribirArchivo]. */
+    private fun crearArchivo(nombre: String, r: MethodChannel.Result) {
+        esperaArchivo?.success(false)
+        esperaArchivo = r
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(
+                Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, nombre)
+                    .setType(if (nombre.endsWith(".csv")) "text/csv" else "application/octet-stream"),
+                CREAR,
+            )
+        } catch (_: ActivityNotFoundException) {
+            esperaArchivo = null
+            r.error("error", "Este teléfono no tiene un explorador de archivos", null)
+        }
+    }
+
+    /** Escribe y vuelve a leer: un respaldo a medias es peor que ninguno. */
+    fun escribirArchivo(datos: ByteArray) {
+        val uri = destino ?: throw IllegalStateException("Vuelve a elegir dónde guardarlo")
+        destino = null
+        val bien = runCatching {
+            contentResolver.openOutputStream(uri, "wt")!!.use { it.write(datos) }
+            contentResolver.openInputStream(uri)!!.use { it.readBytes() }.contentEquals(datos)
+        }.getOrDefault(false)
+        if (bien) return
+        try {
+            DocumentsContract.deleteDocument(contentResolver, uri)
+        } catch (_: Exception) {
+        }
+        throw IllegalStateException("No se pudo guardar ahí. Prueba en otra carpeta.")
+    }
+
     @Deprecated("La clase de Flutter todavía usa esta forma")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == Candado.PEDIDO) return candado.alVolver(resultCode)
+        if (requestCode == CREAR) {
+            destino = data?.data
+            esperaArchivo?.success(resultCode == RESULT_OK && destino != null)
+            esperaArchivo = null
+            return
+        }
         if (requestCode != ARCHIVO) {
             @Suppress("DEPRECATION")
             return super.onActivityResult(requestCode, resultCode, data)
@@ -250,6 +325,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val ARCHIVO = 2
+        const val CREAR = 3
         const val MEDIA_HORA = 30 * 60_000L
         val DE_RED = setOf("buscarVersion", "actualizar", "precios", "buscarCripto", "mirar", "ponerClaveBolsa", "creditosBolsa")
     }

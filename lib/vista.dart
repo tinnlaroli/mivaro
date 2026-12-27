@@ -6,6 +6,9 @@ import 'datos.dart';
 final temaElegido = ValueNotifier(ThemeMode.system);
 final montosOcultos = ValueNotifier(false);
 
+/// Pide la huella o el PIN al abrir.
+final candadoPuesto = ValueNotifier(false);
+
 const temas = {'sistema': ThemeMode.system, 'claro': ThemeMode.light, 'oscuro': ThemeMode.dark};
 
 /// Monto para mostrar, o puntos si se eligió ocultarlos.

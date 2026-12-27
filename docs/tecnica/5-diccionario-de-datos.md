@@ -2,7 +2,7 @@
 
 Se genera con `python docs/tecnica/generar.py` a partir de [Esquema.sq](../../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq). **No lo edites a mano.**
 
-22 tablas, 4 vistas y 13 índices. Por qué son así: [Base de datos](4-base-de-datos.md).
+22 tablas, 4 vistas y 14 índices. Por qué son así: [Base de datos](4-base-de-datos.md).
 
 - **Dinero:** entero en la unidad menor de su moneda. **Cantidad:** entero en cienmillonésimas.
 - **PK** llave primaria, **FK** llave foránea, **UK** no se repite.
@@ -17,10 +17,10 @@ Se genera con `python docs/tecnica/generar.py` a partir de [Esquema.sq](../../an
 | [pase](#pase) | Dinero que cambia de cuenta sin entrar ni salir. |
 | [corte](#corte) | El día y el monto en que una cuenta coincidió con el banco (RF-34). |
 | [limite](#limite) | Tope mensual de una categoría. |
-| [fijo](#fijo) | Pagos e ingresos que se repiten. **Todavía no se usa** (RF-22). |
-| [fijo_vez](#fijo_vez) | Fechas de un fijo ya atendidas. **Todavía no se usa** (RF-22). |
-| [meta](#meta) | Para qué se ahorra. **Todavía no se usa** (RF-40). |
-| [aporte](#aporte) | Dinero apartado para una meta. **Todavía no se usa** (RF-41). |
+| [fijo](#fijo) | Pagos e ingresos que se repiten (RF-22). |
+| [fijo_vez](#fijo_vez) | Fechas de un fijo ya registradas o saltadas (RF-22). |
+| [meta](#meta) | Para qué se ahorra (RF-40). |
+| [aporte](#aporte) | Dinero apartado para una meta; no cambia el saldo de su cuenta (RF-41). |
 | [activo](#activo) | Lo que se tiene o se sigue: acciones, fondos, índices y cripto. |
 | [operacion](#operacion) | Compras, ventas y entradas de un activo. |
 | [precio](#precio) | Un precio por activo y día. |
@@ -204,7 +204,7 @@ Tope mensual de una categoría.
 
 ## fijo
 
-Pagos e ingresos que se repiten. **Todavía no se usa** (RF-22).
+Pagos e ingresos que se repiten (RF-22).
 
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
@@ -229,7 +229,7 @@ Pagos e ingresos que se repiten. **Todavía no se usa** (RF-22).
 
 ## fijo_vez
 
-Fechas de un fijo ya atendidas. **Todavía no se usa** (RF-22).
+Fechas de un fijo ya registradas o saltadas (RF-22).
 
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
@@ -242,7 +242,7 @@ Fechas de un fijo ya atendidas. **Todavía no se usa** (RF-22).
 
 ## meta
 
-Para qué se ahorra. **Todavía no se usa** (RF-40).
+Para qué se ahorra (RF-40).
 
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
@@ -252,10 +252,11 @@ Para qué se ahorra. **Todavía no se usa** (RF-40).
 | `moneda` | TEXT | FK [moneda](#moneda) | No |  | Moneda del monto |
 | `objetivo` | INTEGER |  | Sí |  | Cuánto se quiere juntar; vacío = sin tope. Regla: `objetivo > 0` |
 | `limite` | TEXT |  | Sí |  | Fecha deseada |
-| `activa` | INTEGER |  | No | `1` | 0 = archivada |
+| `activa` | INTEGER |  | No | `1` | 0 = ya se cumplió: su dinero quedó libre |
 | `sync` | INTEGER |  | No | `1` | 0 igual que la copia, 1 por subir, 2 por borrar en la copia |
 | `rev` | INTEGER |  | No | `0` | Sube con cada cambio local; evita dar por subido algo que cambió durante el envío |
 | `error` | TEXT |  | No | `''` | Por qué la hoja no lo aceptó; vacío si no hay problema |
+| `color` | TEXT |  | No | `'mostaza'` | Color de su bolsillo |
 
 **Reglas**
 
@@ -263,7 +264,7 @@ Para qué se ahorra. **Todavía no se usa** (RF-40).
 
 ## aporte
 
-Dinero apartado para una meta. **Todavía no se usa** (RF-41).
+Dinero apartado para una meta; no cambia el saldo de su cuenta (RF-41).
 
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
@@ -282,7 +283,7 @@ Dinero apartado para una meta. **Todavía no se usa** (RF-41).
 - `FOREIGN KEY (meta_id, moneda) REFERENCES meta(id, moneda)`
 - `FOREIGN KEY (cuenta_id, moneda) REFERENCES cuenta(id, moneda)`
 
-**Índices:** `aporte_meta` (meta_id)
+**Índices:** `aporte_meta` (meta_id), `aporte_cuenta` (cuenta_id)
 
 ## activo
 
@@ -447,7 +448,7 @@ Lo eliminado que falta avisar a la hoja.
 | Columna | Tipo | Llave | ¿Vacía? | De inicio | Significado |
 |---|---|---|---|---|---|
 | `id` | TEXT | PK | No |  | Identificador de lo eliminado |
-| `tipo` | TEXT |  | No |  | Qué era: `cuenta`, `pase`, `corte`, `limite`, `categoria`, `grupo`, `activo`, `operacion` |
+| `tipo` | TEXT |  | No |  | Qué era: `cuenta`, `pase`, `corte`, `limite`, `categoria`, `grupo`, `activo`, `operacion`, `meta`, `aporte`, `fijo` |
 
 ## Vistas
 

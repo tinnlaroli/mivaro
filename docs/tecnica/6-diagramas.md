@@ -1,6 +1,6 @@
 # 6. Diagramas
 
-Cómo está construida la app en la versión 0.3.8. Lo que falta construir está al final, en [Propuestos](#propuestos).
+Cómo está construida la app en la versión 0.4.0. Lo que falta construir está al final, en [Propuestos](#propuestos).
 
 | Vista | Diagramas |
 |---|---|
@@ -144,6 +144,63 @@ classDiagram
 ```
 
 La cantidad se guarda en cienmillonésimas. El costo es promedio: al vender la mitad, se va la mitad del costo.
+
+## Clases: metas y pagos fijos
+
+```mermaid
+classDiagram
+  direction LR
+  class Meta {
+    +String nombre
+    +Long objetivo
+    +LocalDate limite
+    +Boolean activa
+  }
+  class Aporte {
+    +String cuenta
+    +LocalDate fecha
+    +Long centavos
+  }
+  class Fijo {
+    +String concepto
+    +Boolean ingreso
+    +Long centavos
+    +LocalDate desde
+    +List~LocalDate~ fechas
+  }
+  class Cada {
+    <<enumeration>>
+    SEMANA
+    QUINCENA
+    MES
+    ANIO
+    +pendientes(desde, hechas, hoy) List~LocalDate~
+  }
+  class Metas {
+    +guardar(meta) String
+    +apartar(meta, cuenta, centavos) String
+    +libre(cuenta) Long
+    +terminar(id, cumplida)
+  }
+  class Fijos {
+    +guardar(fijo) String
+    +registrar(id, fecha, movimiento) String
+    +saltar(id, fecha)
+    +deshacer(id, fecha, movimiento)
+  }
+  class Recordar {
+    <<Worker>>
+  }
+  class Movimientos
+  Meta "1" --> "*" Aporte
+  Fijo --> Cada
+  Metas ..> Meta
+  Fijos ..> Fijo
+  Fijos --> Movimientos : anota en
+  Recordar ..> Fijos : cada mañana
+```
+
+Las fechas de un fijo no se guardan: salen de `desde` y `cada`, menos las ya atendidas.
 
 ## Clases: datos
 
@@ -416,6 +473,29 @@ sequenceDiagram
   T-->>U: Pide confirmar
 ```
 
+## Secuencia: abrir con huella
+
+```mermaid
+sequenceDiagram
+  actor U as Persona
+  participant A as App
+  participant C as Candado
+  participant T as Android
+  U->>A: Abrir
+  A->>C: ¿Bloqueada? (inicio o más de 1 min fuera)
+  C->>T: BiometricPrompt
+  T-->>U: Pide la huella
+  alt Huella o PIN del teléfono correctos
+    T-->>C: Autenticada
+    C-->>A: Mostrar contenido
+  else Cancela o falla
+    T-->>C: Error
+    C-->>A: Seguir tapada, botón Desbloquear
+  end
+```
+
+Pasa por aquí también lo que se abre desde el panel rápido. Un gasto detectado se guarda aunque la app esté bloqueada.
+
 ## Estados de un aviso
 
 ```mermaid
@@ -531,6 +611,12 @@ flowchart LR
   TA --> PA["Pasar dinero"]
   CR --> IV["Inversión"]
   CR --> BU["Buscar"]
+  CR --> MT["Meta"]
+  MT --> AP["Apartar o sacar"]
+  AJ --> FI["Pagos fijos"]
+  IN --> FI
+  AJ --> RE["Respaldo en un archivo"]
+  CA -- primera vez --> PR["Primeros pasos"] --> IN
   BU --> IV
   IV --> OP["Compra o venta"]
   NO["Notificación, panel rápido<br>o icono"] --> MA
@@ -540,22 +626,11 @@ flowchart LR
 
 Diseños acordados que todavía no se construyen. Pueden cambiar.
 
-### Clases: metas, monedas y patrimonio
+### Clases: monedas y patrimonio
 
 ```mermaid
 classDiagram
   direction LR
-  class Meta {
-    +String nombre
-    +Dinero objetivo
-    +LocalDate limite
-    +falta(apartado) Dinero
-    +porMes(apartado, hoy) Dinero
-  }
-  class Aporte {
-    +LocalDate fecha
-    +Dinero monto
-  }
   class Cambio {
     +convertir(Dinero, moneda) Estimado
   }
@@ -571,8 +646,6 @@ classDiagram
   }
   class Cuenta
   class Historia
-  Meta "1" --> "*" Aporte
-  Aporte --> Cuenta : aparta en
   Patrimonio ..> Cuenta
   Patrimonio ..> Historia : valor de inversiones
   Patrimonio ..> Cambio
@@ -580,26 +653,3 @@ classDiagram
 ```
 
 `Estimado` es un tipo distinto de `Dinero`: así un valor aproximado no puede usarse por error como saldo.
-
-### Secuencia: abrir con huella
-
-```mermaid
-sequenceDiagram
-  actor U as Persona
-  participant A as App
-  participant C as Candado
-  participant T as Android
-  U->>A: Abrir
-  A->>C: ¿Bloqueada? (inicio o más de 1 min fuera)
-  C->>T: BiometricPrompt
-  T-->>U: Pide la huella
-  alt Huella o PIN del teléfono correctos
-    T-->>C: Autenticada
-    C-->>A: Mostrar contenido
-  else Cancela o falla
-    T-->>C: Error
-    C-->>A: Seguir tapada, botón Desbloquear
-  end
-```
-
-Anotar desde el panel rápido también pide huella. Un gasto detectado se guarda aunque la app esté bloqueada.

@@ -142,6 +142,31 @@ class Inventados {
           ...precio(tipo.length, a, b, 'databursatil'), 'valores': List.filled(365, 0), 'operaciones': <Object>[],
         },
     ];
+    String adelante(int d) => dia(-d);
+    datos['metas'] = [
+      for (final (id, n, i, c, o, l, a) in [
+        ('mv', 'Viaje a Oaxaca', 'airplane', 'azul', 900000, adelante(170), const [(6, 'ah', 90000), (36, 'ah', 120000), (66, 'ah', 140000)]),
+        ('me', 'Emergencias', 'umbrella', 'verde', 0, '', const [(20, 'nu', 150000)]),
+        ('mc', 'Celular', 'device-mobile', 'morado', 250000, '', const [(3, 'nu', 80000), (33, 'nu', 85000), (63, 'nu', 45000)]),
+      ])
+        {
+          'id': id, 'nombre': n, 'icono': i, 'color': c, 'objetivo': o, 'limite': l, 'activa': true,
+          'aportes': [for (final (d, t, m) in a) {'id': '$id$d', 'cuenta': t, 'fecha': dia(d), 'centavos': m}],
+        },
+    ];
+    datos['fijos'] = [
+      for (final (n, m, c, cada, l) in [
+        ('Internet', 45000, 'Casa y servicios', 'mes', [2, 32]), ('Streaming', 21900, 'Personal y salidas', 'mes', [5, 35]), ('Renta', 280000, 'Casa y servicios', 'mes', [9, 40]),
+      ])
+        {
+          'id': n, 'concepto': n, 'ingreso': false, 'categoria': c, 'cuenta': 'nu', 'centavos': m, 'cada': cada, 'desde': adelante(l.first), 'activo': true,
+          'fechas': [for (final d in l) adelante(d)],
+        },
+    ];
+    (datos['fijos']! as List).add({
+      'id': 'Sueldo', 'concepto': 'Sueldo', 'ingreso': true, 'categoria': 'Sueldo', 'cuenta': 'nu', 'centavos': 520000, 'cada': 'quincena', 'desde': adelante(6), 'activo': true,
+      'fechas': [adelante(6), adelante(20)],
+    });
     datos['rubros'] = [
       for (final (lista, tipo, iconos) in const [('egresos', 'egreso', 'iconos'), ('ingresos', 'ingreso', 'iconos'), ('grupos', 'grupo', 'iconosGrupo')])
         for (final n in datos[lista]! as List)
@@ -171,8 +196,9 @@ Future<void> cargarLetras() async {
 }
 
 /// Abre la app con datos inventados. Los cambios al resultado se ven la próxima vez que la app pida el estado.
-Future<Inventados> abrir(WidgetTester t, Brightness b, {Key? camara, bool asentar = true}) async {
+Future<Inventados> abrir(WidgetTester t, Brightness b, {Key? camara, bool asentar = true, bool nueva = false}) async {
   final datos = Inventados();
+  if (nueva) datos.estado['primeraVez'] = true;
   t.view
     ..physicalSize = camara == null ? const Size(1080, 2160) : const Size(360, 720)
     ..devicePixelRatio = camara == null ? 2.7 : 1;

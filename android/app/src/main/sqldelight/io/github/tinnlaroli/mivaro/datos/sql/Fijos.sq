@@ -1,0 +1,67 @@
+todos:
+SELECT f.id, f.concepto, f.ingreso, c.nombre AS categoria, f.cuenta_id, f.centavos, f.cada, f.desde, f.activo
+FROM fijo f JOIN categoria c ON c.id = f.categoria_id WHERE f.sync <> 2 ORDER BY f.rowid;
+
+uno:
+SELECT f.concepto, f.ingreso, c.nombre AS categoria, f.cuenta_id, f.moneda, f.centavos
+FROM fijo f JOIN categoria c ON c.id = f.categoria_id WHERE f.id = ?;
+
+veces:
+SELECT fijo_id, fecha FROM fijo_vez;
+
+vecesDe:
+SELECT fecha FROM fijo_vez WHERE fijo_id = ? AND fecha >= ? ORDER BY fecha;
+
+estaHecha:
+SELECT COUNT(*) FROM fijo_vez WHERE fijo_id = ? AND fecha = ?;
+
+existe:
+SELECT COUNT(*) FROM fijo WHERE id = ?;
+
+insertar:
+INSERT INTO fijo (id, concepto, ingreso, categoria_id, cuenta_id, moneda, centavos, cada, desde, activo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+cambiar:
+UPDATE fijo SET concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria, cuenta_id = :cuenta, centavos = :centavos,
+  cada = :cada, desde = :desde, activo = :activo, sync = 1, rev = rev + 1 WHERE id = :id;
+
+marcar:
+INSERT OR IGNORE INTO fijo_vez (fijo_id, fecha) VALUES (?, ?);
+
+desmarcar:
+DELETE FROM fijo_vez WHERE fijo_id = ? AND fecha = ?;
+
+olvidarVeces:
+DELETE FROM fijo_vez WHERE fijo_id = ?;
+
+tocar:
+UPDATE fijo SET sync = 1, rev = rev + 1 WHERE id = ?;
+
+borrar:
+DELETE FROM fijo WHERE id = ?;
+
+-- Se quitó la tarjeta o la categoría que usaba.
+soltarCuenta:
+UPDATE fijo SET cuenta_id = NULL, sync = 1, rev = rev + 1 WHERE cuenta_id = ?;
+
+moverCategoria:
+UPDATE fijo SET categoria_id = :a, sync = 1, rev = rev + 1 WHERE categoria_id = :de;
+
+-- ---------- Copia en la hoja ----------
+
+porSubir:
+SELECT f.id, f.concepto, f.ingreso, f.categoria_id, c.nombre AS categoria, f.cuenta_id, f.moneda, f.centavos, f.cada, f.desde, f.activo, f.rev
+FROM fijo f JOIN categoria c ON c.id = f.categoria_id WHERE f.sync <> 0;
+
+subido:
+UPDATE fijo SET sync = 0 WHERE id = ? AND rev = ?;
+
+resubir:
+UPDATE fijo SET sync = 1 WHERE id = ?;
+
+bajarNuevo:
+INSERT INTO fijo (id, concepto, ingreso, categoria_id, cuenta_id, moneda, centavos, cada, desde, activo, sync) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0);
+
+bajar:
+UPDATE fijo SET concepto = :concepto, ingreso = :ingreso, categoria_id = :categoria, cuenta_id = :cuenta, centavos = :centavos,
+  cada = :cada, desde = :desde, activo = :activo WHERE id = :id;

@@ -4,7 +4,7 @@
 
 | Nivel | Qué cubre | Dónde | Cómo se corre |
 |---|---|---|---|
-| Núcleo | Detección, base, migraciones, sincronización, respaldo, Excel, inversiones y precios | `android/app/src/test` | `./gradlew :app:testDebugUnitTest`, en `android/` |
+| Núcleo | Detección, base, migraciones, sincronización, respaldos, cifrado, metas, pagos fijos, Excel, inversiones y precios | `android/app/src/test` | `./gradlew :app:testDebugUnitTest`, en `android/` |
 | Pantallas | Formularios, gestos, navegación, accesibilidad y mensajes | `test/` | `flutter test` |
 | Esquema | Restricciones y migración 1 a 2, con SQL directo | `docs/probar_esquema.py` | `python docs/probar_esquema.py` |
 | Hoja | El script contra una hoja simulada | `apps-script/prueba.js` | `node apps-script/prueba.js` |
@@ -40,6 +40,9 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 | RF-19 | `mes.dart` | `cuentas del mes y saldo por día` |
 | RF-20 | `movimientos.dart` | `buscar sin acentos y por monto` |
 | RF-21 | `categoria.dart`, `Catalogos.kt` | `poner un límite desde el mes`, `limitePorCategoria` |
+| RF-22 | `Fijos.kt`, `fijos.dart`, `Recordar.kt` | `lasFechasDeUnFijo`, `registrarSaltarYDeshacerUnFijo`, `agregar un pago fijo`, `Inicio dice lo que queda de verdad y registra con un toque`; el recordatorio, manual |
+| RF-23 | `Copia.kt`, `Cifrado.kt`, `respaldo.dart` | `elRespaldoLlevaCadaTabla`, `laContrasenaVaCompletaYConAcentos`, `csvParaExcel`, `pide la contraseña dos veces` |
+| RF-24 | `candado.dart`, `Candado.kt` | `no deja ver nada hasta que Android confirma`, `perdona un minuto y conserva lo que estaba abierto`, `se pone en Ajustes, y sin huella no cambia`; la huella real, manual |
 | RF-25 | `piezas.dart`, `Ajustes.kt` | `elegir tema, ocultar montos y deshacer` |
 | RF-26 | `Libro.kt`, `Sincronizar.kt`, `Codigo.gs` | `subirYBajar`, `contratoConLaHoja`, `elEnvioEnCursoNoSeCorta`, `ningunaPeticionSePierde`, `loQueCambiaDuranteElEnvioSeVuelveASubir`, `losMovimientosSubenEnTandasYUnErrorNoLasDetiene` |
 | RF-27 | `Codigo.gs` | `apps-script/prueba.js` |
@@ -50,13 +53,16 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 | RF-32 | `Catalogos.kt`, `Respaldo.kt` | `filasDanadasOEscritasAManoNoRompenNada` |
 | RF-33 | `Cuentas.kt`, `tarjetas.dart` | `crear una de crédito guarda la deuda en negativo` |
 | RF-34 | `cuadrar.dart`, `Cuentas.kt` | `cuadrarDiceLaDiferenciaSinCambiarNada`, `loQueQuedaPorAclararNoTocaElTotalYSeVaAlAclararlo`, `losCuadresPasanDeUnTelefonoAOtro`, `anotar la compra que faltaba hace que cuadre solo` |
+| RF-40 | `Metas.kt`, `metas.dart` | `unaMetaNecesitaNombreYPuedeNoTenerTope`, `crear una meta, apartar y deshacer`, `cumplirUnaMetaSueltaSuDinero` |
+| RF-41 | `Metas.kt` | `apartarNoMueveElDinero`, `metasYFijosPasanDeUnTelefonoAOtro` |
+| RF-42 | `metas.dart` | `avisa si se gastó lo apartado` |
 | RF-43 | `Inversiones.kt` | `una acción lleva precio a mano y su compra se borra y se deshace`, `laEscritaAManoSeConecta` |
 | RF-44 | `Inversiones.kt`, `inversiones.dart` | `comprarSacaDineroPeroNoEsGasto`, `comprar cripto con una tarjeta`, `datosInvalidosNoEntran` |
 | RF-45 | `Inversiones.kt` | `loQueYaTeniasNoMueveDinero` |
 | RF-46 | `Posicion.kt` | `costoPromedioYGananciaRealizada`, `valorDeCadaDia` |
 | RF-47 | `precios/`, `MainActivity.kt` | `actualizarTraeElPrecioYLaHistoriaQueFalta`, `dataBursatil`, `horarioDeLaBolsa`, `soloSePideLoQueFalta`; con servicios reales, manual |
 | RF-48 | `Inversiones.kt` | `una acción lleva precio a mano y su compra se borra y se deshace` |
-| RF-50 | `Respaldo.kt` | `unTelefonoNuevoRecuperaTodo`, `losCambiosPasanDeUnTelefonoAOtro`, `lasInversionesPasanDeUnTelefonoAOtro`, `siLaPestanaAppSePierdeElTelefonoLaVuelveALlenar` |
+| RF-50 | `Respaldo.kt` | `unTelefonoNuevoRecuperaTodo`, `losCambiosPasanDeUnTelefonoAOtro`, `lasInversionesPasanDeUnTelefonoAOtro`, `siLaPestanaAppSePierdeElTelefonoLaVuelveALlenar`, `respaldarYRecuperarEnOtroTelefono`, `unRespaldoMaloNoCambiaNada`, `recuperar pregunta antes de borrar lo que hay` |
 | RF-52 | `ajustes.dart` | `en Inicio va aparte, y si se apagan no aparecen` |
 | RF-54 | `inversiones.dart`, `CatalogoBolsa.kt` | `ver el precio, seguir y dejar de seguir`, `las opciones salen mientras se escribe`, `seguirSinComprar`, `unIndiceSeSiguePeroNoSeCompra` |
 | RF-55 | `importar.dart`, `ArchivoExcel.kt` | `importaElEjemploUnaSolaVez`, `archivosQueNoSirven`, `conectarLaHojaNoRepiteLoImportado` |
@@ -85,7 +91,7 @@ Solo requerimientos con algo construido. "Manual" quiere decir que no hay una pr
 
 | Qué se protege | Pruebas |
 |---|---|
-| Actualizar sin perder datos | `migraLaVersion1`, `laVersion3SeparaElEmojiSinPerderNada`, `laVersion4SubeLoQueSoloEstabaEnElTelefono`, `desdeLaVersion5` |
+| Actualizar sin perder datos | `migraLaVersion1`, `laVersion3SeparaElEmojiSinPerderNada`, `laVersion4SubeLoQueSoloEstabaEnElTelefono`, `desdeLaVersion5`, `laVersion8AceptaMetasYFijos` |
 | Formato con las pantallas | `contratoConLasPantallas` |
 | Formato con la hoja | `contratoConLaHoja`, `conUnScriptViejoNoSePierdeNadaYSeAvisa` |
 
@@ -101,6 +107,10 @@ Antes de publicar una versión que toque cada parte:
 | Corte real de la lectura | Inicio lo avisa y un toque la reconecta | Pendiente |
 | Precio de una cripto y de una acción | Aparecen con fecha y gráfica | Pendiente |
 | Botones de la notificación con el teléfono bloqueado | Registran o ignoran una sola vez | Pendiente |
+| Pedir huella al abrir, al volver y con el PIN | Tapa la app y abre solo a su dueño | Pendiente |
+| Recordatorio de un pago fijo | Llega por la mañana y Registrar lo anota una vez | Pendiente |
+| Guardar un respaldo y recuperarlo | El archivo abre y todo queda igual | Pendiente |
+| Primeros pasos en una instalación limpia | Alguien ajeno llega a Inicio sin ayuda | Pendiente |
 | Restaurar en otro teléfono real | Mismos saldos | Pendiente |
 
 ## Lo que todavía no se cubre

@@ -75,13 +75,13 @@ class Segmentos extends StatelessWidget {
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
                     foregroundColor: i == elegido ? sobre : t.colorScheme.onSurfaceVariant,
-                    padding: icono == null ? const EdgeInsets.symmetric(horizontal: 4) : null,
+                    padding: icono == null || n > 2 ? const EdgeInsets.symmetric(horizontal: 4) : null,
                   ),
                   onPressed: () {
                     if (i != elegido) alElegir(i);
                   },
                   icon: icono == null ? null : Icon(icono, size: 20),
-                  label: Text(nombre),
+                  label: n > 2 ? FittedBox(fit: BoxFit.scaleDown, child: Text(nombre)) : Text(nombre),
                 ),
               ),
             ),
