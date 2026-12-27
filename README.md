@@ -124,9 +124,24 @@ Si te gusta la idea, **una estrella** ayuda a que más gente la encuentre.
 
 ## Qué sigue
 
-- [ ] Confirmar la detección con avisos reales de cada banco
-- [ ] Varias monedas
-- [ ] Dividendos
+**Primero**
+
+- [ ] **Confirmar la detección con cada banco.** Juntar avisos reales, sin datos personales, y agregar una prueba por cada formato.
+- [ ] **Reconocer el cobro de un pago fijo.** Si llega el cargo de la luz, relacionarlo con el pago guardado por comercio, fecha y monto. Llega con su concepto y solo falta aprobarlo; al hacerlo, el pago queda hecho y no se cuenta dos veces.
+- [ ] **Separar lo que puedes gastar de tu ahorro y tus deudas.** Elegir qué tarjetas cuentan en el total, y mostrar aparte el ahorro, lo que tienes y lo que debes.
+
+**Después**
+
+- [ ] **Entender tus gastos.** Calcular en el teléfono en qué días, comercios y categorías gastas más, y avisar si algo subió frente a tus meses anteriores.
+- [ ] **Ideas de ahorro.** Encontrar gastos chicos que se repiten y suscripciones que quizá ya no usas, y proponer una meta con esos números.
+- [ ] **Tarjetas de crédito: fechas y pago.** Guardar el corte y la fecha límite, recordarla, y separar el mínimo, lo necesario para no generar intereses y la deuda total.
+- [ ] **Tarjetas de crédito: compras a meses.** Registrar el plazo de cada compra, cuántas mensualidades faltan y cuánto suman en los próximos meses.
+- [ ] **Tarjetas de crédito: desglose.** Agrupar las compras de cada periodo, marcar lo pagado y calcular el crédito disponible.
+
+**Más adelante**
+
+- [ ] **Varias monedas.** Llevar el saldo de cada moneda por separado y guardar el tipo de cambio con su fecha.
+- [ ] **Dividendos.** Anotar lo que paga una inversión y sumarlo a su ganancia.
 
 Lo que ya está hecho y el plan completo, en [estado actual](docs/estado-actual.md) y [etapas](docs/etapas.md).
 

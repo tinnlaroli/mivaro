@@ -81,7 +81,26 @@ Adding your bank is the best way to help, no coding required: [share what its al
 
 If you like the idea, **a star** helps others find it.
 
-**Next:** confirming detection with each bank, multiple currencies and dividends.
+## What's next
+
+**First**
+
+- [ ] **Confirm detection with each bank.** Collect real notifications, without personal data, and add a test for each format.
+- [ ] **Recognize the charge of a recurring payment.** When the electricity charge arrives, match it to the saved payment by store, date and amount. It comes with its description and only needs your approval; the payment is then marked as done and is not counted twice.
+- [ ] **Keep what you can spend apart from savings and debts.** Choose which cards count toward the total, and show savings, what you own and what you owe separately.
+
+**Then**
+
+- [ ] **Understand your spending.** Work out on the phone which days, stores and categories you spend the most on, and say when something went up compared with previous months.
+- [ ] **Savings ideas.** Find small repeated expenses and subscriptions you may no longer use, and suggest a goal based on those numbers.
+- [ ] **Credit cards: dates and payment.** Store the closing and due dates, send a reminder, and separate the minimum, the amount that avoids interest and the whole debt.
+- [ ] **Credit cards: installments.** Record the term of each purchase, how many payments are left and what they add up to in the coming months.
+- [ ] **Credit cards: breakdown.** Group the purchases of each statement, mark what is paid and work out the available credit.
+
+**Later**
+
+- [ ] **Multiple currencies.** Keep a separate balance for each currency and store the exchange rate with its date.
+- [ ] **Dividends.** Record what an investment pays and add it to its gains.
 
 ## Build
 
