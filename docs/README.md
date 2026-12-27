@@ -13,6 +13,7 @@ App nativa para Android, de código abierto, para controlar gastos, ahorro e inv
 | [Código abierto](codigo-abierto.md) | Licencia, distribución y compromisos |
 | [Logo](logo/README.md) | Archivos y reglas de uso |
 | [Portada](portada/portada.py) | Programa que arma las imágenes del README y la de compartir |
+| [Dibujos de las guías](guias/ilustrar.py) | Programa que dibuja los pasos de las guías |
 
 ## Decisiones
 

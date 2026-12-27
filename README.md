@@ -147,6 +147,8 @@ Lo que ya está hecho y el plan completo, en [estado actual](docs/estado-actual.
 
 ## Guías
 
+<a name="conectar-una-hoja-de-google"></a>
+
 - [Traer tus cuentas de Excel o conectar una hoja de Google](docs/guias/hoja-de-calculo.md)
 - [Ver precios de acciones e índices](docs/guias/precios-de-acciones.md)
 - [Documentación técnica](docs/tecnica/README.md): requerimientos, arquitectura, base de datos, diagramas y pruebas

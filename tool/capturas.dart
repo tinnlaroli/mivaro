@@ -2,6 +2,8 @@
 //   flutter test --update-goldens tool/capturas.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mivaro/ajustes.dart';
+import 'package:mivaro/bolsa.dart';
 import 'package:mivaro/main.dart';
 import 'package:mivaro/respaldo.dart';
 
@@ -170,6 +172,46 @@ void main() {
       await t.pumpAndSettle();
       await guardar(t, 'categoria-editar$sufijo');
     });
+
+    // Las que acompañan docs/guias, solo en claro.
+    if (sufijo.isEmpty) {
+      testWidgets('guias', (t) async {
+        final datos = await abrir(t, b);
+        final yo = t.state<PrincipalState>(find.byType(Principal));
+        final nav = t.state<NavigatorState>(find.byType(Navigator));
+        Future<void> ir(Widget p) async {
+          await yo.cargar();
+          nav.push(MaterialPageRoute<void>(builder: (_) => p));
+          await t.pumpAndSettle();
+        }
+
+        yo.importar();
+        await t.pumpAndSettle();
+        await guardar(t, 'importar');
+        nav.pop();
+        await t.pumpAndSettle();
+        await ir(PantallaHoja(yo));
+        await guardar(t, 'hoja-lista');
+        nav.pop();
+        await t.pumpAndSettle();
+        datos.estado['conectado'] = false;
+        await ir(PantallaHoja(yo));
+        await t.enterText(find.byType(TextField), 'https://script.google.com/tu-codigo');
+        await t.pumpAndSettle();
+        await guardar(t, 'hoja');
+        nav.pop();
+        await t.pumpAndSettle();
+        await ir(PantallaBolsa(yo));
+        await guardar(t, 'bolsa-lista');
+        nav.pop();
+        await t.pumpAndSettle();
+        datos.estado['conBolsa'] = false;
+        await ir(PantallaBolsa(yo));
+        await t.enterText(find.byKey(const Key('clave bolsa')), 'x' * 30);
+        await t.pumpAndSettle();
+        await guardar(t, 'bolsa');
+      });
+    }
 
     testWidgets('otras$sufijo', (t) async {
       await abrir(t, b);

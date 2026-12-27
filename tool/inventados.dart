@@ -206,7 +206,8 @@ Future<Inventados> abrir(WidgetTester t, Brightness b, {Key? camara, bool asenta
   addTearDown(t.view.reset);
   t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('mivaro'),
-    (c) async => switch (c.method) { 'estado' => jsonEncode(datos.estado), 'aprobar' => true, 'buscarBolsa' => hallazgosInventados, _ => null },
+    (c) async => switch (c.method) { 'estado' => jsonEncode(datos.estado), 'aprobar' => true, 'buscarBolsa' => hallazgosInventados, 'creditosBolsa' => 199480, 'elegirArchivo' => true,
+      'leerArchivo' => jsonEncode({'total': 48, 'nuevos': 46, 'entro': 3120000, 'gastado': 2154000, 'inicial': 0, 'desde': '2027-01-02', 'hasta': '2027-03-28'}), _ => null },
   );
   await t.pumpWidget(RepaintBoundary(
     key: camara,

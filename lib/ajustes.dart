@@ -425,7 +425,7 @@ class _PantallaHojaState extends State<PantallaHoja> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
-                    onPressed: () => Nativo.texto('abrir', '$_repo#conectar-una-hoja-de-google'),
+                    onPressed: () => Nativo.texto('abrir', '$_repo/blob/main/docs/guias/hoja-de-calculo.md#conectar-una-hoja-de-google'),
                     child: const Text('Ver los pasos completos'),
                   ),
                 ),
