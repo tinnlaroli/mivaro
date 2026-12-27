@@ -18,7 +18,8 @@ Ni nombres, ni números de cuenta, ni capturas de tus movimientos, ni el código
 ## Antes de enviar un cambio
 
 - `./compilar.ps1` termina bien.
-- `node apps-script/prueba.js` y `python docs/probar_esquema.py` terminan bien.
+- `node apps-script/prueba.js`, `python docs/probar_esquema.py` y `python docs/tecnica/generar.py --revisar` terminan bien.
+- Si cambiaste una tabla, una acción del puente o cómo se hace algo, actualiza la [documentación técnica](docs/tecnica/README.md#mantenerla-al-día).
 - El código y los textos van en español, con frases cortas.
 - Los colores y letras salen de `lib/tema.dart` y siguen [DESIGN.md](DESIGN.md).
 - Si cambiaste una pantalla de las capturas, actualízalas con `flutter test --update-goldens tool/capturas.dart`.

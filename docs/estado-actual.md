@@ -1,4 +1,4 @@
-# 1. Estado actual
+# Estado actual
 
 Versión 0.3.7. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
 

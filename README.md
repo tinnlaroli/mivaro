@@ -91,7 +91,7 @@ Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [segu
 - [ ] Probar los precios de acciones con una clave real
 - [ ] Dividendos
 
-El plan completo está en [etapas](docs/7-etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
+El plan completo está en [etapas](docs/etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
 
 ## Ayuda con tu banco
 
@@ -147,12 +147,17 @@ node apps-script/prueba.js
 python docs/probar_esquema.py
 ```
 
+```powershell
+python docs/tecnica/generar.py --revisar
+```
+
 - `lib/`: pantallas en Flutter. Colores y letras en `tema.dart`.
 - `android/app/src/main/kotlin/`: reglas (`dominio/`), base local y hoja (`datos/`), y detección, notificaciones y sincronización (`sistema/`). Es nativo para funcionar con la app cerrada.
 - `android/app/src/main/sqldelight/`: esquema de la base y sus consultas en SQL.
 - `apps-script/`: script de la hoja y su prueba.
 - `plantilla/`: hoja vacía, ejemplo y el programa que las crea.
-- `docs/`: [requerimientos, base de datos, arquitectura, UML y pantallas](docs/README.md).
+- `docs/tecnica/`: [documentación técnica](docs/tecnica/README.md): requerimientos, casos de uso, arquitectura, base de datos, diagramas, interfaces y pruebas.
+- `docs/`: [estado actual, etapas, pantallas y decisiones](docs/README.md).
 
 </details>
 

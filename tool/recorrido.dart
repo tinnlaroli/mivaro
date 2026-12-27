@@ -1,6 +1,6 @@
 // Graba un recorrido por la app, cuadro por cuadro y con datos inventados, en build/recorrido:
 //   flutter test --update-goldens tool/recorrido.dart
-// Después se une con ffmpeg; ver docs/6-pantallas.md.
+// Después se une con ffmpeg; ver docs/pantallas.md.
 import 'dart:io';
 import 'dart:ui' as ui;
 

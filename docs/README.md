@@ -1,18 +1,16 @@
-# Diseño de MiVaro
+# Documentos de MiVaro
 
 App nativa para Android, de código abierto, para controlar gastos, ahorro e inversiones. Los montos y nombres de los ejemplos son inventados.
 
-1. [Estado actual](1-estado-actual.md): qué existe hoy y qué no se ha comprobado.
-2. [Requerimientos](2-requerimientos.md): qué debe hacer y cómo se sabe que cumple.
-3. [Base de datos](3-base-de-datos.md): esquema, reglas y [SQL](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq).
-4. [Arquitectura y patrones](4-arquitectura.md): capas, patrones de diseño, precios, contrato con la hoja y seguridad.
-5. [Diagramas UML](5-uml.md): casos de uso, clases, secuencia, estados, actividad y despliegue.
-6. [Pantallas](6-pantallas.md): mockups y [sistema visual](../DESIGN.md).
-7. [Etapas](7-etapas.md): en qué orden construirla.
-8. [Código abierto](8-codigo-abierto.md): distribución, privacidad y qué falta.
-9. [Logo](logo/README.md): archivos y reglas de uso.
-
-Para ver todos los diagramas ya dibujados, abre [diagramas.html](diagramas.html).
+| Carpeta o documento | Qué tiene |
+|---|---|
+| **[Documentación técnica](tecnica/README.md)** | Requerimientos, casos de uso, arquitectura, base de datos, diagramas, interfaces y pruebas |
+| [Estado actual](estado-actual.md) | Qué existe hoy y qué no se ha comprobado |
+| [Etapas](etapas.md) | En qué orden se construye |
+| [Pantallas](pantallas.md) | Capturas, planos y [sistema visual](../DESIGN.md) |
+| [Publicar](publicar.md) | Cómo sacar una versión, y las [novedades de cada una](versiones) |
+| [Código abierto](codigo-abierto.md) | Licencia, distribución y compromisos |
+| [Logo](logo/README.md) | Archivos y reglas de uso |
 
 ## Decisiones
 

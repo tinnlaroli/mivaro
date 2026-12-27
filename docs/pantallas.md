@@ -1,4 +1,4 @@
-# 6. Pantallas
+# Pantallas
 
 ## Las que ya existen
 

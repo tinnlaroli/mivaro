@@ -3,5 +3,6 @@
 *.jar binary
 *.ttf binary
 *.png binary
-docs/diagramas.html linguist-generated
+docs/tecnica/diagramas.html linguist-generated
+docs/tecnica/5-diccionario-de-datos.md linguist-generated
 *.xlsx binary

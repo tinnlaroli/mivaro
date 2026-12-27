@@ -1,6 +1,6 @@
-# 3. Base de datos
+# 4. Base de datos
 
-SQLite dentro del teléfono: 22 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. El esquema completo está en [Esquema.sq](../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq) y los pasos desde versiones anteriores en [resources](../android/app/src/main/resources).
+SQLite dentro del teléfono: 22 tablas y 4 vistas. Es la fuente de la app; la hoja de Google es una copia opcional. Cada columna está explicada en el [diccionario de datos](5-diccionario-de-datos.md). El esquema completo está en [Esquema.sq](../../android/app/src/main/sqldelight/io/github/tinnlaroli/mivaro/datos/sql/Esquema.sq).
 
 Los diagramas omiten columnas de control. `sync`, `rev` y `error` están en todas las tablas que se copian.
 
@@ -173,6 +173,11 @@ erDiagram
   MOV |o--o| AVISO : "nace de"
   PASE |o--o| AVISO : "nace de"
   CATEGORIA ||--o{ REGLA : "se propone"
+  CATEGORIA ||--o{ PISTA : "hace el papel de"
+  PISTA {
+    text nombre PK "el del catálogo inicial"
+    text categoria_id FK
+  }
   APP {
     text paquete PK
     text nombre
@@ -188,8 +193,8 @@ erDiagram
     int centavos
     text lugar
     text duda
-    text estado
-    text motivo "ajeno, repetido"
+    text estado "pendiente, no entendido, registrado, movido, descartado"
+    text motivo "ajeno, repetido, sin motivo"
     text mov_id FK
     text pase_id FK
   }
@@ -201,7 +206,7 @@ erDiagram
   }
 ```
 
-Línea punteada: relación que resuelve la app; un aviso se conserva aunque se deje de leer esa app.
+Dos tablas no se dibujan porque no tienen llaves foráneas: `antes` y `quitado`. Línea punteada: relación que resuelve la app; un aviso se conserva aunque se deje de leer esa app.
 
 ## Qué guarda cada tabla
 
@@ -212,15 +217,15 @@ Línea punteada: relación que resuelve la app; un aviso se conserva aunque se d
 | `cuenta` | Tarjetas, efectivo, ahorro, inversión y deudas | Sí |
 | `mov` | Gastos e ingresos | Sí, en la pestaña de su mes |
 | `pase` | Dinero que cambia de lugar o de moneda | Sí |
-| `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Sí |
+| `corte` | Cuánto había de verdad en una cuenta y cuánto decía la app | Todavía no se usa |
 | `limite` | Tope mensual por categoría | Sí |
 | `quitado` | Lo que se quitó aquí y falta avisar a la hoja | Va como marca de quitado |
 | `antes` | El nombre anterior de una categoría o un grupo, mientras la hoja todavía lo use | No |
-| `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Sí |
-| `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Sí |
+| `fijo`, `fijo_vez` | Lo que se repite y las fechas ya atendidas | Todavía no se usan |
+| `meta`, `aporte` | Para qué se ahorra y cuánto se ha apartado | Todavía no se usan |
 | `activo`, `operacion` | Qué se tiene invertido y cómo se llegó ahí | Sí |
-| `precio`, `tipo_cambio` | Últimos valores de referencia | No; se vuelven a descargar. El último escrito a mano va con su `activo` |
-| `aviso`, `app`, `regla` | Detección y lo aprendido | No; van en el respaldo, sin el texto de los avisos |
+| `precio`, `tipo_cambio` | Últimos valores de referencia. `tipo_cambio` todavía no se usa | No; se vuelven a descargar. El último escrito a mano va con su `activo` |
+| `aviso`, `app`, `regla`, `pista` | Detección y lo aprendido | No |
 
 Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posicion`.
 
@@ -267,7 +272,36 @@ Las vistas dan los resultados: `saldo_cuenta`, `gasto_mes`, `apartado` y `posici
 
 ## Fuera de la base
 
-Las preferencias (moneda principal, funciones activas, bloqueo, ocultar montos) van en `SharedPreferences`. La clave de la hoja y las de fuentes de precios se cifran con una llave del Android Keystore y no van en el respaldo.
+Van en `SharedPreferences`, en el espacio privado de la app y sin copia en la nube (`allowBackup="false"`):
+
+| Qué | Por qué no en la base |
+|---|---|
+| Tema, ocultar montos, qué funciones se ven | Son de este teléfono |
+| Apps elegidas y nombre propio | Son de este teléfono y privadas |
+| Dirección y clave de la hoja, clave de DataBursatil | Secretos: no deben copiarse. Hoy no tienen cifrado adicional |
+| Último envío, último aviso, última búsqueda de versión y de precios | Se pueden perder sin consecuencias |
+
+La lista de la bolsa es un archivo aparte que se vuelve a descargar.
+
+## Migraciones
+
+`Esquema.kt` trae cualquier base hasta la versión actual dentro de una sola transacción: si algo falla, queda como estaba.
+
+| Paso | Qué cambió | Cómo |
+|---|---|---|
+| 1 a 2 | Tablas nuevas para cuentas, pases, metas, inversiones y catálogos | `migracion-1-a-2.sql` |
+| 2 a 3 | El emoji deja de ser parte del nombre; los repetidos se juntan | Código en `Esquema.kt` |
+| 3 a 4 | Las tarjetas y los límites se copian a la hoja | `migracion-3-a-4.sql` |
+| 4 a 5 | Se copian categorías y grupos; llegan `pista` y `antes` | `migracion-4-a-5.sql` |
+| 5 a 6 | Se copian las inversiones; una operación puede no tener tarjeta | `migracion-5-a-6.sql` |
+
+Para cambiar el esquema:
+1. Edita `Esquema.sq` y sube `version` en `Esquema.kt`.
+2. Escribe `migracion-N-a-M.sql` en `android/app/src/main/resources` y llámala desde `migrate`.
+3. Agrega una prueba que parta de una base con datos de la versión anterior.
+4. Corre `python docs/tecnica/generar.py` para actualizar el diccionario.
+
+No se baja de versión: una app anterior no abre una base más nueva.
 
 ## Comprobación
 

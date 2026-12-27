@@ -66,7 +66,7 @@ class HojaAppsScript(private val url: String, private val clave: String) : HojaR
         c.disconnect()
     }
 
-    /** Formato del contrato, en docs/4-arquitectura.md. */
+    /** Formato del contrato, en docs/tecnica/7-interfaces.md. */
     companion object {
         fun escribir(clave: String, cambios: List<Movimiento>, extras: List<Extra> = emptyList()): JSONObject =
             JSONObject().put("clave", clave).put("cambios", JSONArray(cambios.map { m ->

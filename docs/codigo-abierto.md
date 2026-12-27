@@ -1,4 +1,4 @@
-# 8. Código abierto
+# Código abierto
 
 ## Licencia
 

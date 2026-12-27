@@ -1,4 +1,4 @@
-# 2. Requerimientos
+# 1. Requerimientos
 
 ## Objetivo
 
@@ -24,7 +24,7 @@ Saber cuánto dinero hay, dónde está, en qué se va y cuánto crece, anotando 
 
 ## Funcionales
 
-Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" significa programado; falta validarlo en el teléfono.
+Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: programado y con pruebas, o comprobado en un teléfono. **Parcial**: falta algo del criterio. **Falta**: sin construir. Qué prueba cubre cada uno está en [Pruebas y trazabilidad](8-pruebas.md#trazabilidad).
 
 ### Anotar
 
@@ -53,7 +53,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RF-07 | Mover dinero entre cuentas | A | Hecho | Retiro, cambio por efectivo o pase propio: el total no cambia |
 | RF-08 | Agregar, editar y archivar cuentas | A | Parcial | Solo se archiva una cuenta en cero; su historial se conserva |
 | RF-09 | Repartir el dinero sin asignar | A | Hecho | Escribo cuánto hay en cada cuenta y la app hace los pases |
-| RF-33 | Llevar tarjetas de crédito y préstamos | B | Falta | Comprar a crédito es gasto y aumenta la deuda; pagar la tarjeta no es otro gasto |
+| RF-33 | Llevar tarjetas de crédito y préstamos | B | Parcial: crédito sí, préstamos no | Comprar a crédito es gasto y aumenta la deuda; pagar la tarjeta no es otro gasto |
 | RF-34 | Cuadrar una cuenta | A | Falta | Escribo lo que hay; si no coincide, muestra la diferencia y los movimientos desde la última vez que cuadró |
 
 ### Monedas
@@ -122,13 +122,23 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RF-28 | Decir si algo no se subió y qué hacer | A | Hecho | El movimiento afectado muestra la causa |
 | RF-50 | Restaurar un respaldo | A | Parcial: con la hoja conectada; falta desde un archivo | En un teléfono nuevo quedan los mismos saldos |
 | RF-51 | Llevar libros separados | C | Falta | "Mi dinero" y "El de la casa" no comparten cuentas, categorías ni hoja |
-| RF-52 | Mostrar solo lo que se usa | A | Falta | Metas, inversiones, monedas y detección se activan por separado; apagadas no aparecen |
+| RF-52 | Mostrar solo lo que se usa | A | Parcial: solo inversiones se apagan | Metas, inversiones, monedas y detección se activan por separado; apagadas no aparecen |
+
+### Instalar, importar y mantener
+
+| Id | Requerimiento | Prioridad | Estado | Se acepta si |
+|---|---|---|---|---|
+| RF-55 | Importar movimientos de un archivo de Excel | B | Hecho | Muestra qué traería antes de guardar y no repite lo que ya está |
+| RF-56 | Actualizar la app desde la app | B | Hecho | Avisa, comprueba la huella e instala encima sin perder datos |
+| RF-57 | Elegir modo claro, oscuro o automático | C | Hecho | El cambio es inmediato y se recuerda |
+| RF-58 | Decir si se dejaron de recibir avisos y reconectar | A | Parcial: falta comprobarlo en un corte real | Inicio lo muestra y un toque lo resuelve |
+| RF-59 | Elegir color y diseño de cada tarjeta | C | Hecho | Se conserva al cambiar de teléfono |
 
 ## No funcionales
 
 | Id | Requerimiento | Medida |
 |---|---|---|
-| RNF-01 | Sin internet | Todo funciona en modo avión, salvo actualizar precios y sincronizar |
+| RNF-01 | Sin internet | Todo funciona en modo avión, salvo precios, versiones y sincronizar |
 | RNF-02 | Rapidez | Abre en menos de 2 s y guarda en menos de 0.5 s en el Galaxy A35 con 10,000 movimientos |
 | RNF-03 | Privacidad | Solo se lee el texto de las apps elegidas; no hay servidores propios ni analítica |
 | RNF-04 | Retención | El texto original de un aviso decidido se borra a los 90 días; la decisión permanece |
@@ -136,7 +146,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. "Hecho" signif
 | RNF-06 | Batería | No aparece entre las apps de mayor consumo en una semana de uso |
 | RNF-07 | Accesibilidad | Botones de 48 dp, contraste AA, letra al 200%, TalkBack y "quitar animaciones"; el color nunca es la única señal |
 | RNF-08 | Compatibilidad | Android 8 o superior; se valida en el Galaxy A35 |
-| RNF-09 | Consultas de precios | Solo se envía el símbolo; nunca cantidades, saldos ni nombre |
+| RNF-09 | Consultas de precios | Solo se envía qué se consulta y, en bolsa, la clave propia; nunca cantidades ni saldos |
 | RNF-10 | Idiomas | Los textos viven fuera del código; empieza en español de México y admite traducciones |
 | RNF-11 | Sin datos personales en el repo | Una revisión automática bloquea claves, correos y números de cuenta |
 

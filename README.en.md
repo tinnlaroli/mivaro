@@ -46,13 +46,13 @@ Download the `.apk` from the [latest release](https://github.com/tinnlaroli/miva
 
 ## Next
 
-Testing with real banks, reconciling card balances, sorting categories, fingerprint lock, encrypted file backups, savings goals, multiple currencies, and dividends. See the [roadmap](docs/7-etapas.md) (in Spanish).
+Testing with real banks, reconciling card balances, sorting categories, fingerprint lock, encrypted file backups, savings goals, multiple currencies, and dividends. See the [roadmap](docs/etapas.md) (in Spanish).
 
 If this is useful to you, **a star** helps others find it.
 
 ## Contribute
 
-Adding your bank is the best way to help, no coding required: [share what its notification looks like](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), using made-up data. Issues and pull requests in English are fine. See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
+Adding your bank is the best way to help, no coding required: [share what its notification looks like](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), using made-up data. Issues and pull requests in English are fine. See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) and the [technical docs](docs/tecnica/README.md) (in Spanish).
 
 ## Build
 
