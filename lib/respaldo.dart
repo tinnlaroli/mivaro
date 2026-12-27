@@ -126,7 +126,7 @@ class _ClaveState extends State<_Clave> {
     final t = Theme.of(context), nueva = widget.nueva, corta = clave.text.length < 8;
     final lista = nueva ? !corta && clave.text == otra.text : clave.text.isNotEmpty;
     Widget campo(TextEditingController c, String nombre, Key k, {String? error, String? ayuda}) => TextField(
-          key: k, controller: c, obscureText: !ver, autofocus: c == clave, enableSuggestions: false, autocorrect: false,
+          key: k, controller: c, obscureText: !ver, autofocus: c == clave, enableSuggestions: false, autocorrect: false, enableIMEPersonalizedLearning: false,
           enabled: !abriendo,
           onChanged: (_) => setState(() => falla = null),
           onSubmitted: (_) { if (!nueva && lista) abrir(); },

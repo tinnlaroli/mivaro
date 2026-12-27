@@ -1,5 +1,6 @@
 package io.github.tinnlaroli.mivaro.sistema
 
+import io.github.tinnlaroli.mivaro.datos.precios.textoConTope
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -74,7 +75,7 @@ class Actualizar(ctx: Context) {
         try {
             c.setRequestProperty("Accept", "application/vnd.github+json")
             when (c.responseCode) {
-                200 -> ajustes.version = Version.deGitHub(JSONObject(c.inputStream.bufferedReader().readText()))?.aJson()?.toString().orEmpty()
+                200 -> ajustes.version = Version.deGitHub(JSONObject(c.inputStream.use(::textoConTope)))?.aJson()?.toString().orEmpty()
                 404 -> ajustes.version = "" // todavía no hay ninguna publicada
                 else -> throw IOException("GitHub respondió ${c.responseCode}. Intenta más tarde.")
             }

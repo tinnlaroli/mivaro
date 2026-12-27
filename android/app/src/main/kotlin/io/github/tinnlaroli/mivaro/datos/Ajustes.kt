@@ -12,8 +12,35 @@ class Ajustes(ctx: Context) {
         get() = p.getString("url", "")!!
         set(v) = p.edit().putString("url", v).apply()
     var clave: String
-        get() = p.getString("clave", "")!!
-        set(v) = p.edit().putString("clave", v).apply()
+        get() = secreto("clave")
+        set(v) = guardarSecreto("clave", v)
+
+    private fun hay(nombre: String) = p.contains(nombre + CIFRADA) || p.getString(nombre, "")!!.isNotEmpty()
+
+    /** Vacío si no hay, o si Android ya no puede abrirlo. Lo que se guardó sin cifrar antes de la 0.4.1 se cifra al leerlo. */
+    private fun secreto(nombre: String): String {
+        val cerrado = p.getString(nombre + CIFRADA, null)
+        if (cerrado == null) return p.getString(nombre, "")!!.also { if (it.isNotEmpty()) guardarSecreto(nombre, it) }
+        abiertos[cerrado]?.let { return it }
+        return try { Caja.delTelefono.abrir(cerrado).also { abiertos[cerrado] = it } } catch (_: Exception) { "" }
+    }
+
+    private fun guardarSecreto(nombre: String, v: String) {
+        val e = p.edit().remove(nombre).remove(nombre + CIFRADA)
+        if (v.isNotEmpty()) {
+            // Se comprueba que abra. Si el almacén de llaves del teléfono falla, es mejor conservarla como antes que perderla.
+            val cerrado = runCatching { Caja.delTelefono.run { cerrar(v).also { check(abrir(it) == v) } } }.getOrNull()
+            if (cerrado != null) e.putString(nombre + CIFRADA, cerrado) else e.putString(nombre, v)
+        }
+        e.apply()
+    }
+
+    private companion object {
+        const val CIFRADA = "Cifrada"
+
+        /** Para no pedirle la llave a Android cada vez que se dibuja la pantalla. */
+        val abiertos = java.util.concurrent.ConcurrentHashMap<String, String>()
+    }
     var apps: Set<String>
         get() = p.getStringSet("apps", null)?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("apps", v).putBoolean("appsElegidas", true).apply()
@@ -130,10 +157,11 @@ class Ajustes(ctx: Context) {
 
     /** Clave personal de DataBursatil. Se queda en el teléfono: no va a la hoja ni a las pantallas. */
     var claveBolsa: String
-        get() = p.getString("claveBolsa", "")!!
-        set(v) = p.edit().putString("claveBolsa", v).apply()
+        get() = secreto("claveBolsa")
+        set(v) = guardarSecreto("claveBolsa", v)
 
-    val conectado get() = url.isNotEmpty() && clave.isNotEmpty()
+    /** Si la clave ya no se puede abrir sigue contando: así la hoja la rechaza y la app pide conectarla otra vez. */
+    val conectado get() = url.isNotEmpty() && hay("clave")
 
     /** El código es "https://script.google.com/macros/s/…/exec#clave". */
     fun conectar(codigo: String) {

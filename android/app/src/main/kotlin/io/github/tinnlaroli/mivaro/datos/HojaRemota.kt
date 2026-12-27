@@ -1,5 +1,6 @@
 package io.github.tinnlaroli.mivaro.datos
 
+import io.github.tinnlaroli.mivaro.datos.precios.textoConTope
 import io.github.tinnlaroli.mivaro.dominio.diario.Movimiento
 import io.github.tinnlaroli.mivaro.dominio.diario.Sync
 import io.github.tinnlaroli.mivaro.dominio.dinero.Dinero
@@ -58,7 +59,7 @@ class HojaAppsScript(private val url: String, private val clave: String) : HojaR
 
     private fun contenido(c: HttpURLConnection): JSONObject = try {
         when (val n = c.responseCode) {
-            200 -> JSONObject(c.inputStream.bufferedReader().readText())
+            200 -> JSONObject(c.inputStream.use(::textoConTope))
             429, in 500..599 -> throw IOException("HTTP $n")
             else -> throw JSONException("HTTP $n")
         }

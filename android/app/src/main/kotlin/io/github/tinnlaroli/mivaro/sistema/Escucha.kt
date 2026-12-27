@@ -61,11 +61,12 @@ class Escucha : NotificationListenerService() {
             activeNotifications.orEmpty().any { it.key != sbn.key && it.groupKey == sbn.groupKey }
         ) return
         val e = n.extras
-        fun texto(llave: String) = e.getCharSequence(llave)?.toString().orEmpty()
-        val mensajes = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)?.messages?.map { it.text?.toString().orEmpty() }
+        // Ningún banco escribe tanto; así un texto enorme no detiene la lectura de los demás.
+        fun texto(llave: String) = e.getCharSequence(llave)?.toString().orEmpty().take(4000)
+        val mensajes = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)?.messages?.takeLast(50)?.map { it.text?.toString().orEmpty().take(4000) }
         val t = Textos(
             texto(Notification.EXTRA_TITLE), texto(Notification.EXTRA_BIG_TEXT), texto(Notification.EXTRA_TEXT),
-            mensajes ?: e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it?.toString().orEmpty() }.orEmpty(),
+            mensajes ?: e.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.take(50)?.map { it?.toString().orEmpty().take(4000) }.orEmpty(),
         )
         val app = nombreDe(sbn.packageName)
         val juntos = t.juntos

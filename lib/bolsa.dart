@@ -123,6 +123,7 @@ class _PantallaBolsaState extends State<PantallaBolsa> {
                   obscureText: !visible,
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
                   enabled: !conectando,
                   onChanged: (_) => setState(() => falla = null),
                   decoration: InputDecoration(

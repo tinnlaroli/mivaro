@@ -9,6 +9,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.time.LocalDate
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -34,13 +35,25 @@ class Copia(driver: SqlDriver) : TransacterImpl(driver) {
 
     fun abrir(archivo: ByteArray, clave: String): Contenida {
         val j = try {
-            JSONObject(GZIPInputStream(ByteArrayInputStream(Cifrado.abrir(archivo, clave))).use { it.readBytes() }.decodeToString())
+            JSONObject(GZIPInputStream(ByteArrayInputStream(Cifrado.abrir(archivo, clave))).use(::descomprimir).decodeToString())
         } catch (_: JSONException) {
             throw ArchivoInvalido("El archivo está dañado")
         }
         if (j.optLong("version") > Esquema.version) throw ArchivoInvalido("Ese respaldo es de una versión más nueva. Actualiza MiVaro primero.")
         if (j.optLong("version") < 8 || !j.has("tablas")) throw ArchivoInvalido("El archivo está dañado")
         return Contenida(j)
+    }
+
+    /** Con tope: unos KB bien hechos se pueden inflar hasta llenar la memoria. */
+    private fun descomprimir(e: InputStream): ByteArray {
+        val s = ByteArrayOutputStream()
+        val parte = ByteArray(65_536)
+        while (true) {
+            val n = e.read(parte)
+            if (n < 0) return s.toByteArray()
+            s.write(parte, 0, n)
+            if (s.size() > MAXIMO) throw ArchivoInvalido("El archivo es demasiado grande")
+        }
     }
 
     /** Cambia todo lo que hay por lo del respaldo, o no cambia nada si algo falla. */
@@ -104,6 +117,8 @@ class Copia(driver: SqlDriver) : TransacterImpl(driver) {
     }
 
     companion object {
+        private const val MAXIMO = 128 shl 20
+
         /** Cada una después de las que menciona, para poder llenarlas en este orden y vaciarlas al revés. */
         val TABLAS = listOf(
             "moneda", "grupo", "categoria", "cuenta", "mov", "pase", "corte", "limite", "fijo", "fijo_vez", "meta", "aporte",

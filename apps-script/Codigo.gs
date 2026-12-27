@@ -1,6 +1,6 @@
 /**
  * Puente entre la app MiVaro y tu hoja de Google.
- * Se pega en la hoja: Extensiones > Apps Script. Ver README.
+ * Se pega en la hoja: Extensiones > Apps Script. Ver docs/guias/hoja-de-calculo.md.
  */
 const PRIMERA = 7; // primera fila de movimientos en cada mes
 const ULTIMA = 299; // hasta donde suman el Resumen y Grupos
@@ -145,8 +145,8 @@ function quitarFila(h, fila) {
   const f = filas(h), ultima = f[f.length - 1].fila;
   if (fila < ultima) {
     const abajo = h.getRange(fila + 1, 1, ultima - fila, COLS).getValues();
-    h.getRange(fila, 1, abajo.length, 5).setValues(abajo.map(v => [v[0], texto(v[1]), v[2], v[3], v[4]]));
-    h.getRange(fila, 7, abajo.length, 4).setValues(abajo.map(v => [texto(v[6]), v[7], v[8], texto(v[9])]));
+    h.getRange(fila, 1, abajo.length, 5).setValues(abajo.map(v => [v[0], texto(v[1]), texto(v[2]), v[3], v[4]]));
+    h.getRange(fila, 7, abajo.length, 4).setValues(abajo.map(v => [texto(v[6]), texto(v[7]), texto(v[8]), texto(v[9])]));
   }
   vaciar(h, ultima, 1);
 }
@@ -177,10 +177,10 @@ function guardar(ss, c) {
   const monto = c.centavos / 100;
   const categoria = comoEnHoja(ss, h, fila, 3, c.categoria), grupo = comoEnHoja(ss, h, fila, 8, c.grupo);
   const fecha = Utilities.parseDate(c.fecha, ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
-  h.getRange(fila, 1, 1, 5).setValues([[fecha, texto(c.concepto), categoria, c.ingreso ? monto : '', c.ingreso ? '' : monto]]);
+  h.getRange(fila, 1, 1, 5).setValues([[fecha, texto(c.concepto), texto(categoria), c.ingreso ? monto : '', c.ingreso ? '' : monto]]);
   h.getRange(fila, 6).setFormula(
     '=IF(AND(D' + fila + '="",E' + fila + '=""),"",$B$4+SUM(D$7:D' + fila + ')-SUM(E$7:E' + fila + '))');
-  h.getRange(fila, 7, 1, 4).setValues([[texto(c.notas), grupo, c.id, texto(cuenta)]]);
+  h.getRange(fila, 7, 1, 4).setValues([[texto(c.notas), texto(grupo), texto(c.id), texto(cuenta)]]);
   if (cuenta) h.getRange(PRIMERA - 1, COL_CUENTA).setValue('Cuenta');
   h.getRange(PRIMERA - 1, COL_ID).setValue('ID app');
   h.hideColumns(COL_ID);
@@ -317,7 +317,7 @@ function guardarExtras(ss, cambios, hechos, errores) {
     const filas = [...todos.values()];
     if (filas.length + 1 > h.getMaxRows()) h.insertRowsAfter(h.getMaxRows(), filas.length + 1 - h.getMaxRows());
     // Se escribe encima y luego se limpia lo que sobre, para no dejar la pestaña vacía si algo falla.
-    if (filas.length) h.getRange(2, 1, filas.length, 3).setValues(filas.map(v => [texto(v[0]), v[1], v[2]]));
+    if (filas.length) h.getRange(2, 1, filas.length, 3).setValues(filas.map(v => [texto(v[0]), texto(v[1]), texto(v[2])]));
     if (n > filas.length) h.getRange(2 + filas.length, 1, n - filas.length, 3).clearContent();
   }
   const extras = [];

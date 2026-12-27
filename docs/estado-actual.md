@@ -1,6 +1,6 @@
 # Estado actual
 
-Versión 0.4.0. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
+Versión 0.4.1. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
 
 ## Qué está programado
 
@@ -28,7 +28,7 @@ Versión 0.4.0. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **
 |---|---|---|
 | 80 de Flutter: cálculos, flujos, candado, respaldo, primeros pasos, gestos, avisos, transiciones, letra al 200%, contraste y tamaño de botones | Pasan | La parte nativa está simulada |
 | 12 del detector | Pasan | Los textos imitan **correos** de los bancos, no notificaciones reales |
-| 100 de la base, las tarjetas, las metas, los pagos fijos, el respaldo cifrado, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
+| 103 de la base, las tarjetas, las metas, los pagos fijos, el respaldo cifrado, las inversiones, el turno de envío, las categorías, las versiones, la migración, los archivos de Excel, las claves cifradas y el contrato con la hoja | Pasan | Corren en la computadora, no con el SQLite de Android |
 | Script de la hoja | Pasa | Usa una hoja simulada, no Google |
 
 No hay pruebas automáticas de la conexión con la hoja desde Android ni de los botones de la notificación. La huella, el recordatorio de pagos y guardar el archivo tampoco se han probado en un teléfono.

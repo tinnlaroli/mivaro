@@ -114,8 +114,12 @@ object ArchivoExcel {
         override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
     }
 
-    private fun analizar(xml: ByteArray, h: DefaultHandler) =
+    /** Un Excel de verdad nunca declara un DOCTYPE. Con uno se puede pedir que se expanda hasta llenar la memoria. */
+    private fun analizar(xml: ByteArray, h: DefaultHandler) {
+        // Sin los ceros, se reconoce también si viene en UTF-16.
+        if ("<!DOCTYPE" in String(xml, Charsets.ISO_8859_1).replace("\u0000", "")) throw ArchivoInvalido("El archivo está dañado. Vuelve a descargarlo.")
         SAXParserFactory.newInstance().newSAXParser().parse(ByteArrayInputStream(xml), h)
+    }
 
     private fun recorrer(xml: ByteArray, f: (String, Attributes) -> Unit) = analizar(xml, object : Lector() {
         override fun startElement(uri: String?, local: String?, q: String, a: Attributes) = f(q, a)
@@ -158,7 +162,7 @@ object ArchivoExcel {
             override fun characters(c: CharArray, i: Int, n: Int) { if (dentro) actual.append(c, i, n) }
             override fun endElement(uri: String?, local: String?, q: String) {
                 dentro = false
-                if (q != "c" || actual.isEmpty() || donde.length < 2 || !donde[1].isDigit() || tipo == "e") return
+                if (q != "c" || actual.isEmpty() || donde.length < 2 || donde.length > 8 || !donde.drop(1).all { it in '0'..'9' } || tipo == "e") return
                 val valor = if (tipo == "s") textos.getOrNull(actual.toString().trim().toIntOrNull() ?: -1) ?: return else actual.toString()
                 filas.getOrPut(donde.drop(1).toInt()) { HashMap() }[donde[0]] = valor
             }
@@ -166,8 +170,12 @@ object ArchivoExcel {
         return filas
     }
 
-    private fun centavos(s: String?): Long? =
-        s?.replace(Regex("[$,\\s]"), "")?.toBigDecimalOrNull()?.multiply(BigDecimal(100))?.setScale(0, RoundingMode.HALF_UP)?.toLong()
+    private fun centavos(s: String?): Long? {
+        val n = s?.take(40)?.replace(Regex("[$,\\s]"), "")?.toBigDecimalOrNull() ?: return null
+        // "1E999999999" cabe en una celda, pero escrito completo llena la memoria.
+        if (n.signum() == 0 || n.precision() - n.scale().toLong() !in -20..13) return 0
+        return n.multiply(BigDecimal(100)).setScale(0, RoundingMode.HALF_UP).toLong()
+    }
 
     /** Excel guarda las fechas como días desde el 30 de diciembre de 1899; a mano pueden venir como texto. */
     private fun fecha(s: String?): LocalDate? {

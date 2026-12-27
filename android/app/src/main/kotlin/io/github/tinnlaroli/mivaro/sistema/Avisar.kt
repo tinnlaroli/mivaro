@@ -1,6 +1,7 @@
 package io.github.tinnlaroli.mivaro.sistema
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,10 +10,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.tinnlaroli.mivaro.MainActivity
 import io.github.tinnlaroli.mivaro.R
+import io.github.tinnlaroli.mivaro.datos.Ajustes
 import io.github.tinnlaroli.mivaro.datos.Libro
 import io.github.tinnlaroli.mivaro.dominio.aviso.Aviso
 import io.github.tinnlaroli.mivaro.dominio.aviso.Tipo
@@ -50,17 +53,21 @@ object Avisar {
             .setContentIntent(editar(ctx, a.id))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         // En dólares no se puede registrar directo: falta el monto en pesos.
-        if (!a.enDolares) b.addAction(0, "Registrar", accion(ctx, REGISTRAR, a.id))
-        b.addAction(0, "Editar", editar(ctx, a.id)).addAction(0, "Ignorar", accion(ctx, IGNORAR, a.id))
+        if (!a.enDolares) b.addAction(boton("Registrar", accion(ctx, REGISTRAR, a.id)))
+        b.addAction(0, "Editar", editar(ctx, a.id)).addAction(boton("Ignorar", accion(ctx, IGNORAR, a.id)))
         mostrar(ctx, a.id, b)
     }
 
-    fun registrado(ctx: Context, a: Aviso) = mostrar(
-        ctx, a.id,
-        base(ctx).setContentTitle("Registrado: ${pesos(a.monto)}")
-            .setContentText("Quedan ${pesos(Libro.de(ctx).movimientos.saldo())}")
-            .setSilent(true).setTimeoutAfter(6000),
-    )
+    /** Con el teléfono bloqueado, Android pide desbloquear antes: nadie más debe poder cambiar las cuentas. */
+    private fun boton(texto: String, toque: PendingIntent) =
+        NotificationCompat.Action.Builder(0, texto, toque).setAuthenticationRequired(true).build()
+
+    fun registrado(ctx: Context, a: Aviso) {
+        val b = base(ctx).setContentTitle("Registrado: ${pesos(a.monto)}").setSilent(true).setTimeoutAfter(6000)
+        // Quien oculta sus montos o cierra la app con huella no espera ver su saldo en una notificación.
+        if (Ajustes(ctx).run { !ocultar && !candado }) b.setContentText("Quedan ${pesos(Libro.de(ctx).movimientos.saldo())}")
+        mostrar(ctx, a.id, b)
+    }
 
     fun quitar(ctx: Context, id: Long) = NotificationManagerCompat.from(ctx).cancel(numero(id))
 
@@ -118,6 +125,11 @@ object Avisar {
 /** Botones Registrar e Ignorar de la notificación. */
 class Respuesta : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
+        // Antes de Android 12 el botón no sabe pedir el desbloqueo.
+        if (Build.VERSION.SDK_INT < 31 && ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked) {
+            Toast.makeText(ctx, "Primero desbloquea tu teléfono", Toast.LENGTH_SHORT).show()
+            return
+        }
         val id = i.getLongExtra("aviso", -1)
         val avisos = Libro.de(ctx).avisos
         val a = avisos.uno(id) ?: return

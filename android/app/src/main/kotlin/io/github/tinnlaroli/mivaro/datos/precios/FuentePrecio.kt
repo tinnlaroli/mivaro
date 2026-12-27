@@ -40,18 +40,25 @@ private const val TOPE = 40 * 1024 * 1024
 
 internal fun bajar(url: String): String {
     val c = URL(url).openConnection() as HttpURLConnection
+    // Una redirección podría llevarse la clave que va en la dirección.
+    c.instanceFollowRedirects = false
     c.connectTimeout = 15_000
     c.readTimeout = 40_000
     c.setRequestProperty("Accept", "application/json")
     try {
         val n = c.responseCode
         if (n != 200) throw FallaDeFuente(n, c.errorStream?.use { it.readNBytesHasta(4096) }?.decodeToString().orEmpty())
-        val b = c.inputStream.use { it.readNBytesHasta(TOPE + 1) }
-        if (b.size > TOPE) throw IOException("La respuesta es demasiado grande")
-        return b.decodeToString()
+        return c.inputStream.use(::textoConTope)
     } finally {
         c.disconnect()
     }
+}
+
+/** Una respuesta sin fin no debe llenar la memoria. */
+internal fun textoConTope(e: java.io.InputStream): String {
+    val b = e.readNBytesHasta(TOPE + 1)
+    if (b.size > TOPE) throw IOException("La respuesta es demasiado grande")
+    return b.decodeToString()
 }
 
 private fun java.io.InputStream.readNBytesHasta(tope: Int): ByteArray {

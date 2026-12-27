@@ -5,12 +5,14 @@ App nativa para Android, de código abierto, para controlar gastos, ahorro e inv
 | Carpeta o documento | Qué tiene |
 |---|---|
 | **[Documentación técnica](tecnica/README.md)** | Requerimientos, casos de uso, arquitectura, base de datos, diagramas, interfaces y pruebas |
+| [Hoja de cálculo](guias/hoja-de-calculo.md) y [precios de acciones](guias/precios-de-acciones.md) | Guías para usar la app |
 | [Estado actual](estado-actual.md) | Qué existe hoy y qué no se ha comprobado |
 | [Etapas](etapas.md) | En qué orden se construye |
 | [Pantallas](pantallas.md) | Capturas, planos y [sistema visual](../DESIGN.md) |
 | [Publicar](publicar.md) | Cómo sacar una versión, y las [novedades de cada una](versiones) |
 | [Código abierto](codigo-abierto.md) | Licencia, distribución y compromisos |
 | [Logo](logo/README.md) | Archivos y reglas de uso |
+| [Portada](portada/portada.py) | Programa que arma las imágenes del README y la de compartir |
 
 ## Decisiones
 

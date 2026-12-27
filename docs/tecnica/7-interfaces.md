@@ -198,7 +198,7 @@ Las dos fuentes implementan `FuentePrecio`. Solo se envía qué se consulta, nun
 - Solo viaja la clave de la acción o la cripto, nunca la cantidad. Aun así, la fuente puede saber cuáles interesan; por eso no se consulta nada hasta que alguien busca o sigue una, y se apaga en Ajustes.
 - La lista de la bolsa se baja cada tres meses y se busca en el teléfono (`CatalogoBolsa`). El buscador de cripto sí pregunta a CoinGecko, después de una pausa al escribir.
 - Para gastar pocos créditos: con la bolsa cerrada no se pregunta, todas las acciones van en una consulta, de la historia solo se piden los días que faltan y lo recién visto no se repite. Lo que la fuente tampoco tiene se recuerda para no insistir. Ajustes muestra cuántos quedan.
-- La clave de DataBursatil se guarda en los ajustes privados de la app. No va a la hoja, a las pantallas ni a los mensajes de error.
+- La clave de DataBursatil se guarda cifrada en los ajustes privados de la app. No va a la hoja, a las pantallas ni a los mensajes de error.
 - Se descartaron Twelve Data, porque la bolsa mexicana es de pago; Google Finance, porque no deja leer el historial desde una app, y Yahoo Finance, porque su acceso no es oficial.
 - El valor se muestra con "aprox.", su fecha y su origen.
 - La ganancia usa costo promedio. No sirve como cálculo de impuestos.

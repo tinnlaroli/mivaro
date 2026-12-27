@@ -10,6 +10,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/sin_copia"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
@@ -23,6 +24,10 @@
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme"/>
+            <!-- Otra app no debe poder pedir una pantalla por su dirección. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false"/>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/accesos"/>

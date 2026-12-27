@@ -656,6 +656,45 @@ class LibroTest {
         assertTrue("no crea categorías", libro.catalogos.categorias().size == CatalogoInicial.ingresos.size + CatalogoInicial.egresos.size)
     }
 
+    private fun excelTramposo(celdas: String, antes: String = "", juego: java.nio.charset.Charset = Charsets.UTF_8): java.io.InputStream {
+        val s = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(s).use { z ->
+            fun parte(n: String, x: String, j: java.nio.charset.Charset = Charsets.UTF_8) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(x.toByteArray(j)) }
+            parte("xl/workbook.xml", "<workbook><sheets><sheet name='Enero 2027' r:id='a'/></sheets></workbook>")
+            parte("xl/_rels/workbook.xml.rels", "<Relationships><Relationship Id='a' Target='h.xml'/></Relationships>")
+            parte("xl/h.xml", "$antes<worksheet><row>$celdas</row></worksheet>", juego)
+        }
+        return s.toByteArray().inputStream()
+    }
+
+    @Test(timeout = 20_000) fun unExcelTramposoNoTrabaLaApp() {
+        fun celda(r: String, v: String) = "<c r='$r' t='str'><v>$v</v></c>"
+        assertEquals(1250L, ArchivoExcel.leer(excelTramposo(celda("E7", "12.50"))).movimientos.single().monto.centavos)
+        // Un número que ocupa pocas letras, pero que escrito completo no cabe en el teléfono.
+        for (n in listOf("1E999999999", "1E-999999999", "9".repeat(30))) assertTrue(ArchivoExcel.leer(excelTramposo(celda("E7", n))).movimientos.isEmpty())
+        assertTrue(ArchivoExcel.leer(excelTramposo(celda("E99999999999", "5"))).movimientos.isEmpty())
+        val bomba = "<!DOCTYPE x [<!ENTITY a 'ja'><!ENTITY b '&a;&a;&a;'>]>"
+        for (j in listOf(Charsets.UTF_8, Charsets.UTF_16)) assertThrows(ArchivoInvalido::class.java) { ArchivoExcel.leer(excelTramposo(celda("B7", "&b;"), bomba, j)) }
+    }
+
+    @Test(timeout = 60_000) fun unRespaldoInfladoNoLlenaLaMemoria() {
+        val s = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(s).use { z -> val b = ByteArray(1 shl 20); repeat(200) { z.write(b) } }
+        assertThrows(ArchivoInvalido::class.java) { libro.copia.abrir(io.github.tinnlaroli.mivaro.datos.Cifrado.cerrar(s.toByteArray(), "caballo azul", 1000), "caballo azul") }
+    }
+
+    @Test fun lasClavesSeGuardanCifradas() {
+        fun llave() = javax.crypto.KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        val una = llave()
+        val caja = io.github.tinnlaroli.mivaro.datos.Caja { una }
+        val c = caja.cerrar("clave ñ")
+        assertFalse("clave" in c)
+        assertEquals("clave ñ", caja.abrir(c))
+        assertFalse("dos veces lo mismo no se ve igual", c == caja.cerrar("clave ñ"))
+        assertThrows(Exception::class.java) { io.github.tinnlaroli.mivaro.datos.Caja(::llave).abrir(c) }
+        assertThrows(Exception::class.java) { caja.abrir(c.replaceRange(20, 21, if (c[20] == 'A') "B" else "A")) }
+    }
+
     @Test fun archivosQueNoSirven() {
         assertThrows(ArchivoInvalido::class.java) { ArchivoExcel.leer("hola".byteInputStream()) }
         assertThrows(ArchivoInvalido::class.java) { ArchivoExcel.leer(java.io.File("build.gradle.kts").inputStream()) }

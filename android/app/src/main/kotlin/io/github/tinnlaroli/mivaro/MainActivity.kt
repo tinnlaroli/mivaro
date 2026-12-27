@@ -224,7 +224,11 @@ class MainActivity : FlutterActivity() {
 
     /** Se usa una sola vez, para no reabrir el formulario si Android recrea la pantalla. */
     private fun tomarRuta(i: Intent?) {
-        i?.getStringExtra("ruta")?.let { ruta = it; i.removeExtra("ruta") }
+        i?.getStringExtra("ruta")?.let {
+            // Cualquier app puede abrir esta ventana: solo se aceptan las rutas propias.
+            if (RUTA.matches(it)) ruta = it
+            i.removeExtra("ruta")
+        }
         if (i?.action == Intent.ACTION_SEND) {
             // Una hoja compartida desde Google Sheets o Archivos.
             @Suppress("DEPRECATION")
@@ -324,6 +328,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
+        val RUTA = Regex("nuevo|fijos|aviso:\\d{1,18}")
         const val ARCHIVO = 2
         const val CREAR = 3
         const val MEDIA_HORA = 30 * 60_000L

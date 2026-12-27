@@ -42,6 +42,7 @@ class Hoja {
         assert.strictEqual(v.length, n);
         v.forEach((x, i) => {
           assert.strictEqual(x.length, m);
+          assert.ok(!x.some(y => /^[=+@-]/.test(y)), 'un dato no debe entrar como fórmula');
           x.forEach((y, j) => { h.c[f - 1 + i][c - 1 + j] = typeof y === 'string' ? y.replace(/^'/, '') : y; });
         });
       },
@@ -171,5 +172,11 @@ assert.deepStrictEqual(resumen.c.slice(33, 35).map(f => f[0]), ['\u{1F357} Paseo
 assert.strictEqual(categoriaDe(r, 'h'), 'Alimentos $&');
 r = enviar([mov({ id: 'j', categoria: 'Paseos' })]);
 assert.strictEqual(categoriaDe(r, 'j'), '\u{1F357} Paseos');
+
+// Nada de lo que llega se vuelve fórmula, tampoco al mover filas.
+const formula = '=IMPORTXML("https://ejemplo.test")';
+r = enviar([mov({ id: formula, concepto: formula, categoria: formula, grupo: formula, notas: formula, cuenta: formula })], undefined, [{ id: 'x', tipo: formula, datos: 1 }]);
+assert.strictEqual(categoriaDe(r, formula), formula);
+enviar([{ id: 'j', borrar: true }]);
 
 console.log('Codigo.gs: todo bien');

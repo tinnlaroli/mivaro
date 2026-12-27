@@ -15,7 +15,7 @@
 ## Llevarla a la app
 
 - **Una vez:** Ajustes > Traer de Excel o Google Sheets. También puedes compartir el archivo .xlsx con MiVaro. Antes de guardar te muestra qué encontró, y no repite lo que ya tienes.
-- **Siempre al día:** [conecta la hoja de Google](../README.md#conectar-una-hoja-de-google).
+- **Siempre al día:** [conecta la hoja de Google](../docs/guias/hoja-de-calculo.md#conectar-una-hoja-de-google).
 
 No cambies el nombre de las pestañas de cada mes ni el orden de las columnas: así las reconocen la app y el script.
 

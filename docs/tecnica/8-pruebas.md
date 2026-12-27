@@ -106,7 +106,8 @@ Antes de publicar una versión que toque cada parte:
 | Cerrar la app desde recientes y recibir un aviso | La lectura sigue conectada | Conexión comprobada; falta un aviso real |
 | Corte real de la lectura | Inicio lo avisa y un toque la reconecta | Pendiente |
 | Precio de una cripto y de una acción | Aparecen con fecha y gráfica | Pendiente |
-| Botones de la notificación con el teléfono bloqueado | Registran o ignoran una sola vez | Pendiente |
+| Botones de la notificación con el teléfono bloqueado | Piden desbloquear, y registran o ignoran una sola vez | Pendiente |
+| Actualizar con la hoja y DataBursatil ya conectadas | Las dos siguen conectadas, sin volver a pegar nada | Pendiente |
 | Pedir huella al abrir, al volver y con el PIN | Tapa la app y abre solo a su dueño | Pendiente |
 | Recordatorio de un pago fijo | Llega por la mañana y Registrar lo anota una vez | Pendiente |
 | Guardar un respaldo y recuperarlo | El archivo abre y todo queda igual | Pendiente |

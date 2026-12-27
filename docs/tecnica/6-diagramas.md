@@ -1,6 +1,6 @@
 # 6. Diagramas
 
-Cómo está construida la app en la versión 0.4.0. Lo que falta construir está al final, en [Propuestos](#propuestos).
+Cómo está construida la app en la versión 0.4.1. Lo que falta construir está al final, en [Propuestos](#propuestos).
 
 | Vista | Diagramas |
 |---|---|

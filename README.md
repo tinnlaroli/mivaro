@@ -1,138 +1,143 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/horizontal-noche.svg">
-  <img src="docs/logo/horizontal.svg" alt="MiVaro" width="340">
-</picture>
+<img src="docs/portada/portada.png" alt="MiVaro: tu banco te avisa, MiVaro lo anota, solo si tú dices que sí" width="100%">
 
-### Tu banco te avisa. MiVaro lo anota, si tú dices que sí.
+### Finanzas personales para Android que se llenan casi solas.
 
-Finanzas personales para Android. Sin cuentas, sin servidor y sin anuncios.
+Gratis y de código abierto. Sin contraseñas del banco, sin registro, sin anuncios.
+
+[![Descargar](https://img.shields.io/badge/Descargar_para_Android-2D6B4A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/tinnlaroli/mivaro/releases/latest)
 
 [![Pruebas](https://github.com/tinnlaroli/mivaro/actions/workflows/pruebas.yml/badge.svg)](https://github.com/tinnlaroli/mivaro/actions/workflows/pruebas.yml)
+[![Versión](https://img.shields.io/github/v/release/tinnlaroli/mivaro?label=versi%C3%B3n&color=2D6B4A)](https://github.com/tinnlaroli/mivaro/releases/latest)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-2D6B4A)](LICENSE)
 ![Android 8 o superior](https://img.shields.io/badge/Android-8%2B-2D6B4A)
-[![Se aceptan aportes](https://img.shields.io/badge/aportes-bienvenidos-C8A030)](CONTRIBUTING.md)
 
 **Español** · [English](README.en.md)
 
+</div>
+
+## Cómo funciona
+
+| 1. Pagas y tu banco te avisa | 2. MiVaro te pregunta | 3. Ves lo que te queda |
+|:---:|:---:|:---:|
+| <img src="docs/portada/paso-1.png" alt="Notificación de un banco: compraste con tu tarjeta 85 pesos en Didi" width="100%"> | <img src="docs/portada/paso-2.png" alt="MiVaro propone el gasto con tres botones: Registrar, Editar e Ignorar" width="100%"> | <img src="docs/portada/paso-3.png" alt="Inicio: cuánto te queda y cuánto está libre de verdad" width="100%"> |
+| Con la notificación de siempre. No conectas tu cuenta. | Lee el monto y el comercio, y propone la categoría. | Solo cuenta lo que tú aprobaste. |
+
+¿Tu banco no avisa o pagaste en efectivo? Lo anotas a mano en segundos.
+
+> [!IMPORTANT]
+> **Versión 0.4, en desarrollo.** Ya se usa en un teléfono real, pero **la detección todavía no está confirmada con varias compras seguidas de ningún banco.** Pruébala, dinos qué falla y no la uses como tu único registro.
+
+## Mírala
+
+<div align="center">
 <img src="docs/capturas/recorrido.gif" alt="Recorrido: registrar un aviso, anotar un gasto, eliminar otro deslizándolo y ver en qué se fue el mes" width="24%">
-<img src="docs/capturas/tarjetas.png" alt="Cartera: tus tarjetas con débito, crédito, ahorro y efectivo" width="24%">
+<img src="docs/capturas/tarjetas.png" alt="Cartera: tarjetas de débito, crédito, ahorro y efectivo" width="24%">
 <img src="docs/capturas/metas.png" alt="Metas de ahorro: bolsillos que se llenan con lo que apartas" width="24%">
 <img src="docs/capturas/mes-oscuro.png" alt="Mes en modo oscuro: ingresos, egresos y un mosaico por categoría" width="24%">
 
-<sub>Pantallas de la versión en desarrollo, con datos inventados.</sub>
-
+<sub>Pantallas reales con datos inventados.</sub>
 </div>
-
-> [!WARNING]
-> **Versión 0.4, en desarrollo.** Pasa sus pruebas y ya se usa en un teléfono real con una hoja de Google, pero la detección con avisos de bancos sigue a prueba. No la uses como tu único registro.
-
-## Instalar
-
-1. Descarga el `.apk` de la [última versión](https://github.com/tinnlaroli/mivaro/releases/latest) en un teléfono con Android 8 o superior.
-2. Ábrelo y permite instalar desde tu navegador.
-3. Android puede bloquear el permiso de leer notificaciones: abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
-
-Las siguientes versiones llegan a la app y se instalan desde ahí, sin perder tus datos.
-
-## Por qué
-
-Anotar cada gasto a mano cansa, y muchas apps que lo hacen solas piden la contraseña del banco o suben tus datos a su servidor. MiVaro usa algo que tu teléfono ya recibe: **la notificación del banco**. La lee ahí mismo, te propone el gasto y tú decides.
-
-## Qué hace hoy
-
-- **Te dice a dónde se va.** Gráfica de tu saldo, mosaico de gastos, comparación por mes y límites por categoría.
-- **Tu cartera en la app.** Débito, crédito, ahorro y efectivo como tarjetas que deslizas, con lo que hay en cada una. Elige su color y su diseño.
-- **Ahorra para algo.** Crea una meta, aparta dinero sin moverlo de tu tarjeta y mira cómo se llena. Te dice cuánto apartar al mes para llegar a tiempo.
-- **Sabe lo que viene.** Guarda la renta, la luz o tus suscripciones: te avisa un día antes y te dice cuánto te queda libre de verdad.
-- **Cuadra con tu banco.** Escribe lo que dice tu banco y MiVaro te muestra la diferencia y los movimientos donde puede estar.
-- **Sigue acciones, índices y cripto, aunque no hayas comprado.** Búscalos por nombre y mira su precio y su gráfica de hasta un año. Si compraste, anota cuánto y ve lo que ganas o pierdes. Si no inviertes, se apaga.
-- **Categorías a tu manera.** Crea, renombra o elimina categorías y grupos, con 99 iconos para elegir. Tus movimientos no se pierden.
-- **Anota rápido.** Monto, categoría y listo. También desde el panel rápido o dejando presionado el icono.
-- **Detecta sin adueñarse.** Lee solo los avisos de las apps que elijas. Nada se registra sin tu aprobación. Si Android corta la lectura, te avisa.
-- **Avisa si algo no cuadra.** Posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
-- **Aprende de ti.** Si corriges un comercio, la próxima vez lo propone bien.
-- **Se maneja con el dedo.** Desliza un movimiento para eliminarlo o editarlo, y un aviso del banco para registrarlo.
-- **Encuentra todo.** Busca por concepto, monto o categoría, y deshaz lo que elimines o ignores.
-- **Se cierra con tu huella.** También con tu rostro o el PIN del teléfono, si lo activas.
-- **Respaldo sin nube.** Guarda todo en un archivo con contraseña, o exporta tus movimientos para Excel.
-- **Se adapta a ti.** Modo claro u oscuro, montos ocultos y letra grande.
-- **Funciona sin internet.** Todo queda primero en tu teléfono.
-- **Se actualiza desde la app.** Avisa cuando hay una versión nueva; tú decides cuándo instalarla.
-- **Se lleva con tu hoja de cálculo.** Trae tus movimientos de Excel o conecta una hoja de Google, solo si quieres.
-
-## Tus datos
 
 | | |
 |---|---|
-| Servidor propio, cuentas, anuncios o analítica | No hay |
-| Contraseñas del banco | Nunca las pide |
-| Notificaciones de otras apps | Las descarta sin leer su texto |
-| Texto de los avisos | No sale del teléfono y se borra 90 días después de que decides |
-| Mover dinero, comprar, vender o recomendar inversiones | No lo hace |
-| Precio de cripto | Viene de [CoinGecko](https://www.coingecko.com/), sin cuenta. Recibe lo que escribes en el buscador y qué cripto sigues, nunca cuánto tienes |
-| Precio de acciones e índices | Opcional. Viene de [DataBursatil](https://databursatil.com/) con tu propia clave gratuita, que se queda en tu teléfono |
+| **Libres de verdad** | Lo que te queda sin contar lo apartado ni la renta, la luz o las suscripciones que vienen |
+| **Tarjetas** | Débito, crédito, ahorro y efectivo, y una ayuda para cuadrarlas con tu banco |
+| **Metas de ahorro** | Aparta dinero sin moverlo y mira cuánto falta |
+| **En qué se fue** | Gráficas por mes y categoría, con límites si los quieres |
+| **Inversiones** | Precio e historial de cripto y acciones. Solo para mirar: no compra ni vende |
+| **A tu manera** | Categorías propias, modo oscuro, montos ocultos y letra grande |
 
-Los detalles y los límites conocidos están en [privacidad](PRIVACY.md) y [seguridad](SECURITY.md).
+<details>
+<summary><b>Todo lo que hace</b></summary>
 
-## Qué sigue
+- Avisa si algo no cuadra: posibles repetidos, retiros, pases entre tus cuentas y cobros en dólares.
+- Aprende: si corriges un comercio, la próxima vez lo propone bien.
+- Te recuerda tus pagos fijos un día antes y el mismo día.
+- Busca por concepto, monto o categoría, y deshace lo que elimines o ignores.
+- Se maneja con el dedo: desliza para registrar, editar o eliminar.
+- Se cierra con tu huella, tu rostro o el PIN del teléfono, si lo activas.
+- Guarda un respaldo con contraseña o exporta tus movimientos para Excel.
+- Trae tus cuentas de Excel o se conecta con tu hoja de Google, solo si quieres.
+- Funciona sin internet y avisa cuando hay una versión nueva.
 
-- [x] Base de datos con cuentas, metas, monedas e inversiones
-- [x] Instalarla en un teléfono real
-- [ ] Probar la detección con avisos reales de bancos
-- [x] Gráficas, búsqueda, límites, deshacer y modo oscuro
-- [x] Plantilla e importación desde Excel
-- [x] Tarjetas, ahorro y efectivo
-- [x] Instalador firmado y actualizaciones desde la app
-- [x] Categorías y grupos propios
-- [x] Respaldo de tarjetas, límites y categorías en tu hoja
-- [x] Cuadrar el saldo de una tarjeta con el del banco
-- [ ] Ordenar las categorías a tu gusto
-- [x] Metas de ahorro
-- [x] Pagos fijos con recordatorio
-- [x] Huella y respaldo cifrado en un archivo
-- [x] Primeros pasos para quien la instala
-- [ ] Varias monedas
-- [x] Seguimiento de cripto, acciones y fondos
-- [x] Buscador, lista de seguimiento e historial de precios
-- [x] Probar los precios de acciones con una clave real
-- [ ] Dividendos
+</details>
 
-El plan completo está en [etapas](docs/etapas.md). Si te interesa, **deja una estrella** para seguir el proyecto y ayudar a que más gente lo encuentre.
+## Instálala
+
+1. Descarga el `.apk` de la [última versión](https://github.com/tinnlaroli/mivaro/releases/latest) en un teléfono con **Android 8 o superior**.
+2. Ábrelo y permite instalar desde tu navegador.
+3. La app te lleva de la mano en los primeros pasos.
+
+Las siguientes versiones se instalan desde la app, sin perder tus datos.
+
+<details>
+<summary><b>Android no me deja activar la detección</b></summary>
+
+Android protege ese permiso en las apps que no vienen de Play Store. Abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.
+
+</details>
+
+## Preguntas que te vas a hacer
+
+**¿Por qué pide leer mis notificaciones?**<br>
+Porque de ahí saca tus compras. Android da acceso a todas, así que MiVaro revisa primero de qué app viene cada una y **descarta sin leer** las que no elegiste. El texto no sale de tu teléfono. Puedes no dar el permiso y usarla a mano. [Este es el código que lo hace](android/app/src/main/kotlin/io/github/tinnlaroli/mivaro/sistema/Escucha.kt).
+
+**¿Pide la contraseña de mi banco?**<br>
+Nunca. Tampoco puede mover tu dinero.
+
+**¿Dónde quedan mis datos?**<br>
+En tu teléfono. No hay servidor de MiVaro ni registro. Si conectas una hoja de Google, se copian también a esa hoja, que es tuya.
+
+**¿Cómo sé que el instalador es seguro?**<br>
+GitHub lo compila a partir de este código, a la vista de todos, y va firmado. Puedes [comprobar la firma](SECURITY.md#comprobar-el-instalador), leer la [revisión de seguridad](docs/tecnica/9-seguridad.md) o [compilarla tú](#compilarla-tú).
+
+**¿Funciona con mi banco?**<br>
+Entiende frases comunes de los bancos en México, como "Compraste", "Pagaste" o "Recibiste". Todavía no hay una lista de bancos confirmados: [ayúdanos a hacerla](#ayuda-con-tu-banco).
+
+**¿Se hizo con IA?**<br>
+Sí. MiVaro se armó con Claude Opus 5.6, de Anthropic. El código está abierto y tiene pruebas automáticas para que cualquiera pueda revisarlo; si ves un error, [cuéntanos](https://github.com/tinnlaroli/mivaro/issues).
+
+**¿Y en iPhone?**<br>
+No. iOS no permite que una app lea las notificaciones de otra.
+
+## Tus datos
+
+| Se conecta con | Cuándo | Qué recibe |
+|---|---|---|
+| Servidor de MiVaro | No existe | Nada |
+| GitHub | Una vez al día, para buscar versiones. Se puede apagar | Nada tuyo, salvo tu dirección de internet |
+| Tu hoja de Google | Solo si la conectas | Tus movimientos, tarjetas, metas y ajustes. Nunca el texto de los avisos |
+| [CoinGecko](https://www.coingecko.com/) | Solo si buscas o sigues una cripto | Cuál, nunca cuánto tienes |
+| [DataBursatil](https://databursatil.com/) | Solo si pones tu clave gratuita | Tu clave y qué acción, nunca cuánto tienes |
+
+Todo el detalle está en [privacidad](PRIVACY.md), y los límites conocidos, en [seguridad](SECURITY.md).
 
 ## Ayuda con tu banco
 
-Es lo que más sirve, y **no necesitas programar**: [comparte cómo avisa tu banco](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), con datos inventados. Si programas, sigue la [guía](CONTRIBUTING.md#agregar-un-banco).
+Es lo que más sirve y **no necesitas programar**: [cuéntanos cómo avisa tu banco](https://github.com/tinnlaroli/mivaro/issues/new?template=agregar-banco.yml), con datos inventados. Si programas, sigue la [guía](CONTRIBUTING.md#agregar-un-banco).
 
-## Precios de acciones
+¿Encontraste una falla de seguridad? Repórtala [en privado](SECURITY.md).
 
-Las cripto funcionan sin configurar nada. Para acciones mexicanas y de otros países, fondos e índices:
+Si te gusta la idea, **una estrella** ayuda a que más gente la encuentre.
 
-1. Crea una cuenta gratuita en [databursatil.com](https://databursatil.com/). Pide ser mayor de edad y es una por persona.
-2. Inicia sesión y copia tu token, de 30 letras y números, desde el Dashboard.
-3. En MiVaro abre **Ajustes > Precios de acciones**, pégalo y toca **Conectar**.
+## Qué sigue
 
-No compartas tu token. DataBursatil da 200,000 créditos gratis al mes; MiVaro pide solo lo que falta, no pregunta con la bolsa cerrada y en esa pantalla ves cuántos te quedan. Es un proyecto ajeno a MiVaro y puede cambiar; si deja de responder, se conserva el último precio. Los precios son informativos y pueden llegar con retraso.
+- [ ] Confirmar la detección con avisos reales de cada banco
+- [ ] Ordenar las categorías a tu gusto
+- [ ] Varias monedas
+- [ ] Dividendos
 
-## Tu hoja de cálculo
+Lo que ya está hecho y el plan completo, en [estado actual](docs/estado-actual.md) y [etapas](docs/etapas.md).
 
-¿Ya llevas tus cuentas en Excel o Google Sheets? Descarga la [plantilla](plantilla/), pasa tus movimientos y elige **Ajustes > Traer de Excel o Google Sheets**. La app muestra lo que encontró antes de guardarlo y no repite lo que ya tienes.
+## Guías
 
-### Conectar una hoja de Google
+- [Traer tus cuentas de Excel o conectar una hoja de Google](docs/guias/hoja-de-calculo.md)
+- [Ver precios de acciones e índices](docs/guias/precios-de-acciones.md)
+- [Documentación técnica](docs/tecnica/README.md): requerimientos, arquitectura, base de datos, diagramas y pruebas
 
-Opcional: lo que anotes en la app se copia a tu hoja, y lo que edites allá llega a la app. También se copian tus tarjetas, saldos, metas, pagos fijos, límites, categorías e inversiones, en una pestaña oculta llamada App: si cambias de teléfono, conecta la hoja y regresan.
-
-1. Sube la [plantilla](plantilla/) a Google Drive y ábrela con Google Sheets.
-2. Abre **Extensiones > Apps Script** y pega [`apps-script/Codigo.gs`](apps-script/Codigo.gs).
-3. **Implementar > Nueva implementación > Aplicación web**. En "Ejecutar como" elige tu cuenta y en "Quién tiene acceso", **Cualquier usuario**.
-4. Ejecuta la función `mostrarCodigo` y pega el código en **Ajustes > Hoja de Google**.
-
-**El código contiene una clave secreta:** quien lo tenga puede leer y cambiar tus movimientos. No lo compartas. Para anularlo, ejecuta `cambiarClave`. Prueba primero con una copia de tu hoja.
-
-Si las categorías de tu hoja tienen emojis, la app los respeta. Si ya habías pegado el script, reemplázalo por el actual y en **Implementar > Gestionar implementaciones** edita la que tienes y elige **Nueva versión**: así tu código de conexión no cambia. Con el script actual, renombrar una categoría en la app también la cambia en las listas de tu hoja.
-
-## Compilar
+## Compilarla tú
 
 Necesitas Flutter, Java 17 o superior y el SDK de Android, con `ANDROID_HOME` apuntando a él. En Windows:
 
@@ -172,7 +177,3 @@ python docs/tecnica/generar.py --revisar
 ## Licencia
 
 [GPL-3.0](LICENSE): puedes usarla, cambiarla y compartirla; si distribuyes una versión cambiada, publica su código. Las letras Quicksand y Manrope usan la SIL Open Font License, y los iconos de [Phosphor](https://phosphoricons.com), la MIT. Sus textos están en [`assets/fuentes`](assets/fuentes/).
-
----
-
-Hecha por **tinnlaroli**. Conoce mis otros proyectos en [tinnlaroli.dev](https://tinnlaroli.dev).

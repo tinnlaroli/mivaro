@@ -174,7 +174,6 @@ class PantallaAjustes extends StatelessWidget {
                 onChanged: (v) => app.hacer(() => Nativo.buscarVersiones(v)),
               ),
               const Seccion('Acerca de'),
-              _Renglon(Iconos.persona, 'Hecha por tinnlaroli', 'tinnlaroli.dev', () => Nativo.texto('abrir', 'https://tinnlaroli.dev')),
               _Renglon(Iconos.codigo, 'Código abierto', 'Mira cómo funciona o ayuda a mejorarla', () => Nativo.texto('abrir', _repo)),
               _Renglon(
                 Iconos.informacion,
@@ -435,6 +434,7 @@ class _PantallaHojaState extends State<PantallaHoja> {
                   controller: codigo,
                   autocorrect: false,
                   enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
                   onChanged: (_) => setState(() {}),
                   decoration: const InputDecoration(
                     labelText: 'Código de conexión',

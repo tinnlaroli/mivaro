@@ -12,6 +12,7 @@ Describe cómo está hecha la app hoy. Lo que todavía no se construye aparece m
 | [6. Diagramas](6-diagramas.md) | Clases, secuencia, estados, actividad, despliegue y navegación | Desarrollo |
 | [7. Interfaces](7-interfaces.md) | Puente entre Flutter y Kotlin, hoja de Google, precios y GitHub | Desarrollo, integración |
 | [8. Pruebas y trazabilidad](8-pruebas.md) | Qué se prueba, qué no, y qué prueba cubre cada requerimiento | Pruebas, desarrollo |
+| [9. Seguridad](9-seguridad.md) | Qué se protege, qué se revisó con OWASP y qué queda | Desarrollo, seguridad |
 
 GitHub dibuja los diagramas al abrir cada documento. Para verlos juntos y sin internet, descarga [diagramas.html](diagramas.html).
 

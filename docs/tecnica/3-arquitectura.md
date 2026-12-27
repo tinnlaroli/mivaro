@@ -157,15 +157,17 @@ No hay reportes automáticos de errores: mandarían datos fuera del teléfono.
 | Riesgo | Protección | Estado |
 |---|---|---|
 | Otra persona toma el teléfono desbloqueado | Huella con `BiometricPrompt`; de respaldo, el PIN o patrón del teléfono | Hecho, si se activa |
-| Aprobar desde la pantalla bloqueada | En Android 12 o superior el botón pide desbloquear; en versiones anteriores abre la app | Falta |
+| Aprobar desde la pantalla bloqueada | En Android 12 o superior el botón pide desbloquear; en versiones anteriores no hace nada hasta que se desbloquee | Hecho; falta probarlo en un teléfono |
 | Capturas o vista de apps recientes con montos | Con el candado activo: `FLAG_SECURE`, o desde Android 13 solo se tapa la vista de recientes | Hecho; desde Android 13 sí permite capturas |
-| Alguien obtiene la clave de la hoja | Se puede cambiar con `cambiarClave`. Quien tenga dirección y clave puede leer y modificar la hoja | Parcial: se guarda en el espacio privado, sin cifrado adicional |
+| Alguien obtiene la clave de la hoja | Se puede cambiar con `cambiarClave`. Quien tenga dirección y clave puede leer y modificar la hoja | Hecho: cifrada con Android Keystore |
 | El permiso da acceso a todas las notificaciones | Se descarta por app antes de leer el texto | Hecho |
 | Datos personales en el repo | Ejemplos inventados y revisión en cada cambio | Parcial: la revisión busca claves y correos |
-| Claves de fuentes de precios | Las pone cada persona; no van a la hoja, a las pantallas ni a los errores | Parcial: falta cifrarla con Android Keystore |
+| Claves de fuentes de precios | Las pone cada persona; no van a la hoja, a las pantallas ni a los errores | Hecho: cifradas con Android Keystore |
 | Respaldo en manos ajenas | AES-256-GCM, con la llave sacada de la contraseña por PBKDF2 (600,000 vueltas). Si se olvida, no se recupera | Hecho |
 | Una versión alterada de la app | APK firmado, huella comprobada al descargar y [huella de la firma publicada](../../SECURITY.md) | Hecho |
 | Robo de inversiones | La app nunca pide claves de casas de bolsa ni frases de recuperación | Por diseño |
+
+La revisión completa está en [9. Seguridad](9-seguridad.md).
 
 La huella evita miradas; no cifra la base. De eso se encargan el espacio privado de la app y el cifrado del teléfono.
 
