@@ -91,7 +91,7 @@ Prioridad: **A** indispensable, **B** importante, **C** después. **Hecho**: pro
 
 | Id | Requerimiento | Prioridad | Estado | Se acepta si |
 |---|---|---|---|---|
-| RF-10 | Detectar cobros, envíos, depósitos y retiros | A | Parcial | Acierta monto y tipo en al menos 9 de 10 avisos reales de cada banco |
+| RF-10 | Detectar cobros, envíos, depósitos y retiros | A | Parcial: ya detecta compras reales, falta medirlo con cada banco | Acierta monto y tipo en al menos 9 de 10 avisos reales de cada banco |
 | RF-11 | Pedir aprobación con una notificación | A | Hecho | Aparece en menos de 5 segundos, aun con la app cerrada |
 | RF-12 | Proponer la cuenta según el banco que avisó | A | Hecho | Un cobro de Mercado Pago ya trae esa cuenta |
 | RF-13 | Decir qué fue: gasto, ingreso, cambio por efectivo, entre mis cuentas, ajeno o repetido | A | Falta | Solo gasto e ingreso cambian el total; queda guardada la decisión |

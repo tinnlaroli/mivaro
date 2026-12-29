@@ -1,6 +1,6 @@
 # Estado actual
 
-Versión 0.4.2. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **La detección con bancos reales falló después del primer aviso; falta comprobar la corrección con compras.**
+Versión 0.4.2. Ya se usa en un Galaxy A35 y ya sincroniza con una hoja real. **Ya detecta y registra compras reales en ese teléfono; falta comprobarla con más bancos.**
 
 ## Qué está programado
 
@@ -35,7 +35,7 @@ No hay pruebas automáticas de la conexión con la hoja desde Android ni de los 
 
 ## Qué falta o preocupa
 
-1. **Con bancos reales, el primer aviso se detectó y los siguientes no.** En el teléfono se confirmó que Android tenía desconectada la lectura, aunque el permiso seguía dado. La app ya lo dice al abrirse, permite reconectarla (ese botón falta probarlo en un corte real), repasa la barra al abrirse y separa los avisos que llegan juntos. El texto real de cada banco sigue siendo desconocido. Si un banco no pone el monto, no hay nada que detectar. Es el riesgo principal.
+1. **La detección ya funciona con compras reales en un teléfono, pero falta comprobarla con cada banco.** Antes de la 0.3.7 se detectó la primera compra y las siguientes no, porque Android había desconectado la lectura aunque el permiso seguía dado. Ahora la app lo dice al abrirse, permite reconectarla (ese botón falta probarlo en un corte real), repasa la barra y separa los avisos que llegan juntos. Falta anotar qué bancos funcionan y convertir sus textos en pruebas. Si un banco no pone el monto, no hay nada que detectar. Es el riesgo principal.
 2. **Ignorar no pregunta el motivo.** La base ya puede guardarlo, pero un cambio por efectivo, un pase entre cuentas y un gasto ajeno terminan igual.
 3. **Un aviso ya registrado no regresa a pendientes.** Ignorar, editar y eliminar sí se deshacen.
 4. **No hay manejo de reembolsos**: hay que cambiar el monto a mano.

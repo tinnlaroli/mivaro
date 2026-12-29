@@ -16,6 +16,6 @@ Cada etapa termina con algo que se puede usar y comprobar. Primero lo diario; ah
 
 La etapa 1 va primero porque puede cambiar lo demás: si un banco no avisa con monto, para ese banco habría que anotar a mano.
 
-**Avance:** la etapa 2 está lista. De las siguientes ya se adelantaron las pantallas principales, la búsqueda, los límites, deshacer, las tarjetas y cómo cuadrarlas, las categorías y grupos propios, las metas de ahorro, los pagos fijos, la huella, el respaldo cifrado, los primeros pasos, las inversiones con buscador, seguimiento e historial de precios, la importación desde Excel, la plantilla y el instalador firmado. La etapa 1 sigue pendiente: falta probar con avisos reales de cada banco.
+**Avance:** la etapa 2 está lista. De las siguientes ya se adelantaron las pantallas principales, la búsqueda, los límites, deshacer, las tarjetas y cómo cuadrarlas, las categorías y grupos propios, las metas de ahorro, los pagos fijos, la huella, el respaldo cifrado, los primeros pasos, las inversiones con buscador, seguimiento e historial de precios, la importación desde Excel, la plantilla y el instalador firmado. La etapa 1 va a la mitad: ya se detectan y registran compras reales; falta saber qué bancos funcionan y convertir sus textos en pruebas.
 
 De la etapa 7 faltan las monedas.

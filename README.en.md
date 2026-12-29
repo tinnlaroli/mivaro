@@ -28,7 +28,7 @@ Free and open source. No bank passwords, no sign-up, no ads.
 No bank alert, or paid in cash? Log it by hand in seconds.
 
 > [!IMPORTANT]
-> **Version 0.4, in development.** It is already in use on a real phone, but **detection has not been confirmed yet with several purchases in a row from any bank.** Try it, tell us what breaks, and don't rely on it as your only record.
+> **Version 0.4, in development.** **It already detects and logs real purchases on one phone**, but it still needs testing with more banks and other models. Try it, tell us what breaks, and don't rely on it as your only record.
 
 ## Take a look
 
@@ -85,7 +85,7 @@ If you like the idea, **a star** helps others find it.
 
 **First**
 
-- [ ] **Confirm detection with each bank.** Collect real notifications, without personal data, and add a test for each format.
+- [ ] **Confirm detection with more banks.** It already works with real purchases on one phone; still to do: collect real notifications from each bank, without personal data, and add a test for each format.
 - [ ] **Recognize the charge of a recurring payment.** When the electricity charge arrives, match it to the saved payment by store, date and amount. It comes with its description and only needs your approval; the payment is then marked as done and is not counted twice.
 - [ ] **Keep what you can spend apart from savings and debts.** Choose which cards count toward the total, and show savings, what you own and what you owe separately.
 

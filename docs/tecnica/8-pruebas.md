@@ -102,10 +102,10 @@ Antes de publicar una versión que toque cada parte:
 | Prueba | Se acepta si | Última vez |
 |---|---|---|
 | Instalar encima de la versión anterior | Se conservan datos y conexión con la hoja | Hecha |
-| Compra real con cada banco | Pregunta en menos de 5 segundos, con el monto correcto | Pendiente tras la 0.3.7 |
+| Compra real con cada banco | Pregunta en menos de 5 segundos, con el monto correcto | Funciona con compras reales en un Galaxy A35; falta hacerlo con cada banco |
 | Cerrar la app desde recientes y recibir un aviso | La lectura sigue conectada | Conexión comprobada; falta un aviso real |
 | Corte real de la lectura | Inicio lo avisa y un toque la reconecta | Pendiente |
-| Precio de una cripto y de una acción | Aparecen con fecha y gráfica | Pendiente |
+| Precio de una cripto y de una acción | Aparecen con fecha y gráfica | DataBursatil funciona en un Galaxy A35; falta la cripto |
 | Botones de la notificación con el teléfono bloqueado | Piden desbloquear, y registran o ignoran una sola vez | Pendiente |
 | Actualizar con la hoja y DataBursatil ya conectadas | Las dos siguen conectadas, sin volver a pegar nada | Pendiente |
 | Pedir huella al abrir, al volver y con el PIN | Tapa la app y abre solo a su dueño | La huella funciona en un Galaxy A35; falta el PIN |

@@ -27,7 +27,7 @@ Gratis y de código abierto. Sin contraseñas del banco, sin registro, sin anunc
 ¿Tu banco no avisa o pagaste en efectivo? Lo anotas a mano en segundos.
 
 > [!IMPORTANT]
-> **Versión 0.4, en desarrollo.** Ya se usa en un teléfono real, pero **la detección todavía no está confirmada con varias compras seguidas de ningún banco.** Pruébala, dinos qué falla y no la uses como tu único registro.
+> **Versión 0.4, en desarrollo.** **Ya detecta y registra compras reales en un teléfono**, pero falta comprobarla con más bancos y otros modelos. Pruébala, dinos qué falla y no la uses como tu único registro.
 
 ## Mírala
 
@@ -94,7 +94,7 @@ En tu teléfono. No hay servidor de MiVaro ni registro. Si conectas una hoja de 
 GitHub lo compila a partir de este código, a la vista de todos, y va firmado. Puedes [comprobar la firma](SECURITY.md#comprobar-el-instalador), leer la [revisión de seguridad](docs/tecnica/9-seguridad.md) o [compilarla tú](#compilarla-tú).
 
 **¿Funciona con mi banco?**<br>
-Entiende frases comunes de los bancos en México, como "Compraste", "Pagaste" o "Recibiste". Todavía no hay una lista de bancos confirmados: [ayúdanos a hacerla](#ayuda-con-tu-banco).
+Ya funciona con compras reales y entiende frases comunes de los bancos en México, como "Compraste", "Pagaste" o "Recibiste". Como cada banco avisa distinto, todavía no hay una lista de cuáles están confirmados: [ayúdanos a hacerla](#ayuda-con-tu-banco).
 
 **¿Se hizo con IA?**<br>
 Sí. MiVaro se armó con Claude Opus 5.6, de Anthropic. El código está abierto y tiene pruebas automáticas para que cualquiera pueda revisarlo; si ves un error, [cuéntanos](https://github.com/tinnlaroli/mivaro/issues).
@@ -126,7 +126,7 @@ Si te gusta la idea, **una estrella** ayuda a que más gente la encuentre.
 
 **Primero**
 
-- [ ] **Confirmar la detección con cada banco.** Juntar avisos reales, sin datos personales, y agregar una prueba por cada formato.
+- [ ] **Confirmar la detección con más bancos.** Ya funciona con compras reales en un teléfono; falta juntar avisos reales, sin datos personales, de cada banco y agregar una prueba por cada formato.
 - [ ] **Reconocer el cobro de un pago fijo.** Si llega el cargo de la luz, relacionarlo con el pago guardado por comercio, fecha y monto. Llega con su concepto y solo falta aprobarlo; al hacerlo, el pago queda hecho y no se cuenta dos veces.
 - [ ] **Separar lo que puedes gastar de tu ahorro y tus deudas.** Elegir qué tarjetas cuentan en el total, y mostrar aparte el ahorro, lo que tienes y lo que debes.
 

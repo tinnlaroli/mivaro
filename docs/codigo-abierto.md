@@ -7,7 +7,8 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 ## Qué falta para la primera versión instalable
 
 - [x] Instalarla en un teléfono real.
-- [ ] Probar la detección con avisos reales de bancos.
+- [x] Probar la detección con compras reales en un teléfono.
+- [ ] Confirmar qué bancos funcionan.
 - [x] Firmar con una llave propia, guardada fuera del repo.
 - [x] [Plantilla de hoja de cálculo](../plantilla/README.md).
 - [x] Categorías editables desde la app (RF-29, RF-30).
