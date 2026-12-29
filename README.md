@@ -141,6 +141,7 @@ Si te gusta la idea, **una estrella** ayuda a que más gente la encuentre.
 - [ ] **Confirmar la detección con más bancos.** Ya funciona con compras reales en un teléfono; falta juntar avisos reales, sin datos personales, de cada banco y agregar una prueba por cada formato.
 - [ ] **Reconocer el cobro de un pago fijo.** Si llega el cargo de la luz, relacionarlo con el pago guardado por comercio, fecha y monto. Llega con su concepto y solo falta aprobarlo; al hacerlo, el pago queda hecho y no se cuenta dos veces.
 - [ ] **Separar lo que puedes gastar de tu ahorro y tus deudas.** Elegir qué tarjetas cuentan en el total, y mostrar aparte el ahorro, lo que tienes y lo que debes.
+- [ ] **Hacer cuentas al poner el monto.** Sumar, restar, multiplicar y dividir en el mismo teclado de Anotar, viendo el resultado antes de guardar. Sirve para juntar varios tickets, quitar lo que pagó alguien más o dividir la cuenta.
 
 **Después**
 
