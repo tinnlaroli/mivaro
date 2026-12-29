@@ -45,3 +45,4 @@ No hay pruebas automáticas de la conexión con la hoja desde Android ni de los 
 8. **La tarjeta que se propone para cada banco y lo aprendido de los avisos viven solo en el teléfono.** El orden de la cartera tampoco pasa de un teléfono a otro.
 9. **Solo maneja pesos.**
 10. **DataBursatil ya funciona con una clave real en un teléfono;** falta medir cuántos créditos gasta. No da historial de índices, así que su gráfica se arma con los días que se siguen. Faltan dividendos y divisiones. El precio de CoinGecko se comprobó desde la computadora, no desde un teléfono.
+11. **Play Protect bloqueó la instalación en un teléfono**, porque la app lee notificaciones y no viene de una tienda. Tuvieron que apagarlo para instalarla. Falta pedir la revisión a Google y decidir otra forma de repartirla.

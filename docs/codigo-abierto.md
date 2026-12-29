@@ -9,6 +9,7 @@ GPL-3.0: cualquiera puede usar, cambiar y vender la app, pero quien distribuya u
 - [x] Instalarla en un teléfono real.
 - [x] Probar la detección con compras reales en un teléfono.
 - [ ] Confirmar qué bancos funcionan.
+- [ ] Que Play Protect no bloquee la instalación.
 - [x] Firmar con una llave propia, guardada fuera del repo.
 - [x] [Plantilla de hoja de cálculo](../plantilla/README.md).
 - [x] Categorías editables desde la app (RF-29, RF-30).

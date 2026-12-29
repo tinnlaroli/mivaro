@@ -56,6 +56,8 @@ It also has search, undo, fingerprint lock, password-protected backups, CSV expo
 
 Download the `.apk` from the [latest release](https://github.com/tinnlaroli/mivaro/releases/latest) on **Android 8 or later**. Later versions install from inside the app.
 
+**If Play Protect blocks it:** in some countries [Google automatically blocks](https://developers.google.com/android/play-protect/warning-dev-guidance) apps downloaded from a browser that can read notifications, because scams abuse the same permission. MiVaro needs it to detect purchases. If you are offered a scan, accept it. If it is blocked, we don't ask you to turn Play Protect off; if you know `adb`, you can [check the signature](SECURITY.md#comprobar-el-instalador) and use `adb install` from a computer. Please [tell us](https://github.com/tinnlaroli/mivaro/issues) what the message said, your model and country.
+
 If Android blocks notification access, open **App info > ⋮ > Allow restricted settings**.
 
 ## Questions you'll probably have

@@ -73,6 +73,18 @@ Gratis y de código abierto. Sin contraseñas del banco, sin registro, sin anunc
 Las siguientes versiones se instalan desde la app, sin perder tus datos.
 
 <details>
+<summary><b>Play Protect bloqueó la instalación</b></summary>
+
+Le pasa a algunas personas. En ciertos países, [Google bloquea en automático](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=es-419) las apps descargadas del navegador que pueden leer notificaciones, porque los fraudes usan ese mismo permiso. MiVaro lo necesita para detectar tus compras; [aquí explicamos qué lee y qué no](#preguntas-que-te-vas-a-hacer).
+
+- **Si te ofrece analizar la app,** acepta y sigue con la instalación.
+- **Si la bloquea,** no te pedimos apagar Play Protect: te cuida de apps peligrosas. Si sabes usar `adb`, puedes instalarla desde una computadora con `adb install`, después de [comprobar la firma](SECURITY.md#comprobar-el-instalador).
+
+Cuéntanos en un [reporte](https://github.com/tinnlaroli/mivaro/issues) qué decía el mensaje, tu modelo y tu país.
+
+</details>
+
+<details>
 <summary><b>Android no me deja activar la detección</b></summary>
 
 Android protege ese permiso en las apps que no vienen de Play Store. Abre **Información de la app > ⋮ > Permitir configuración restringida**. En Samsung quizá haya que apagar un momento el Bloqueador automático; vuelve a encenderlo al terminar.

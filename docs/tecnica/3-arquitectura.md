@@ -196,6 +196,8 @@ Las decisiones de producto están en el [índice de documentos](../README.md#dec
 | Una fuente gratuita cierra o cambia | Precios viejos | Siempre hay precio manual y se ve la fecha |
 | El aviso real no trae monto o cambia de texto | No detecta | Etapa 1: recolectar avisos reales y convertirlos en pruebas |
 | Android desconecta la lectura de avisos. **Ya pasó** en un teléfono real | Se dejan de detectar compras | Se avisa en Inicio, se reconecta con un toque y se repasa la barra al abrir. Se guía para quitar el límite de batería |
+| Play Protect bloquea la instalación porque la app lee notificaciones y no viene de una tienda. **Ya pasó** con una persona | No se puede instalar sin apagar esa protección, y no se debe pedir eso | Explicarlo en el README, [solicitar revisión a Google](https://developers.google.com/android/play-protect/warning-dev-guidance) y evaluar una tienda |
+| Google exigirá verificar a los desarrolladores [en todo el mundo en 2027](https://developer.android.com/developer-verification) | Una app sin verificar será más difícil de instalar | Decidir el tipo de cuenta antes de que aplique en México |
 | Un aviso llega dos veces | Gasto doble | Advertencia de repetido y deshacer |
 | Se cambia la estructura de la hoja | Falla la sincronización | Revisar encabezados y mostrar una causa clara |
 | Se pierde la llave de firma | No se puede actualizar sin reinstalar | Existe una llave propia fuera del repo; hay que tener más de una copia |
